@@ -84,14 +84,25 @@ each return period. Summarised by country and by upstream-area class (1,000 to 5
 
 ## Compute and data flow
 
-- The Google reanalysis is read in its 128-basin chunks (about 2,300 chunks for the point
-  set, about 20 GB from the public bucket), keeping only the kept basins; GloFAS from the
-  mirror by whole shards for the matched cells (a few GB). Both are too large for a laptop
-  pull and run as a Databricks single-node job on the pattern of the mirror loader, writing
-  the per-point annual maxima and daily statistics to the `global` container as parquet.
-  Scoring and figures run anywhere from those parquets.
+- Both stores are chunked for exactly this access and are read from the laptop; no
+  Databricks job. Measured on 11 November 2026, one thread: a Google 128-basin chunk
+  (8.4 MB raw, the whole time axis) reads in 0.86 s from the public bucket; a GloFAS
+  64-cell inner chunk in 0.27 s and a whole 4,096-cell shard in 1.8 s from the blob mirror.
+  The 61 countries' 296,925 basins with predictions sit in 4,532 Google chunks (38 GB raw,
+  about an hour single-threaded, a quarter of that with eight readers); their matched
+  GloFAS cells at 1,000 km² and above (233,780 before the area check) sit in 854 of the
+  store's 1,520 shard rows, so the GloFAS side is 8,540 whole-shard reads or 236,010
+  inner-chunk reads, one to two hours with a handful of concurrent readers. Egress is
+  within Azure's free monthly allowance and the Google bucket is public.
+- The run is resumable by construction: one parquet per country written to the `global`
+  container as each country finishes, and a rerun skips the countries whose file exists.
+  A laptop that sleeps loses one country, not the run.
+- Only reductions are kept: per point and year the annual maximum of each model, and per
+  point the agreement statistics. The daily series are not copied out, because both stores
+  already serve any point's history in under a second; that is what the mirror is for, and
+  an upload from the laptop runs at 0.8 MB/s.
 - A two-country dry run (Nepal and Somalia, where the framework stations give a check)
-  runs locally first.
+  runs first: 833 and 3,038 points, 130 and 423 Google chunks, 58 and 103 shard rows.
 
 ## Outputs
 
