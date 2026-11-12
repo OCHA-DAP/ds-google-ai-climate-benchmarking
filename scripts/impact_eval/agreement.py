@@ -8,7 +8,8 @@ whose levels agree within a factor 1.5; and the share of points whose daily Spea
 river should correlate whatever the models' skill), reported and never filtered on. Rows per country, per upstream-area class
 (1,000-5,000, 5,000-50,000, over 50,000 km2) and overall. Incomplete points are excluded.
 
-Outputs: outputs/impact_eval/{agreement_points.parquet, agreement_summary.csv}
+Outputs: outputs/impact_eval/{agreement_points.parquet, agreement_summary.csv}, copied to
+global/impact_eval/summary/ on the blob.
 
 Usage:
     uv run scripts/impact_eval/agreement.py [--countries NPL SOM]
@@ -21,7 +22,7 @@ import argparse
 import numpy as np
 import pandas as pd
 
-from common import OUT, RPS, require
+from common import OUT, RPS, publish_table, require, sync_from_blob
 
 CLASSES = [1000, 5000, 50000, np.inf]
 LABELS = ["1k-5k", "5k-50k", ">50k"]
@@ -48,13 +49,16 @@ def summarise(d: pd.DataFrame, keys: list[str]) -> pd.DataFrame:
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--countries", nargs="*")
+    p.add_argument("--from-blob", action="store_true", help="fetch the per-country files from global/impact_eval first")
     a = p.parse_args()
     isos = a.countries or sorted(pd.read_csv(require(OUT / "countries.csv", "run countries.py")).iso3)
+    if a.from_blob:
+        sync_from_blob("agreement", isos)
     files = [OUT / "agreement" / f"{i}.parquet" for i in isos if (OUT / "agreement" / f"{i}.parquet").exists()]
     if not files:
         raise FileNotFoundError("no agreement files: run pull.py first")
     ag = pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
-    ag.to_parquet(OUT / "agreement_points.parquet", index=False)
+    publish_table(ag, "agreement_points.parquet")
     d = ag[ag.complete].copy()
     d["size_class"] = pd.cut(d.uparea_glofas_km2, CLASSES, labels=LABELS)
     d["all"] = "all"
@@ -67,7 +71,7 @@ def main() -> int:
         ],
         ignore_index=True,
     )
-    out.to_csv(OUT / "agreement_summary.csv", index=False)
+    publish_table(out, "agreement_summary.csv")
     cols = ["unit", "size_class", "n_points", "rho_daily_median", "share_rho_daily_lt_0.3", "rho_amax_median", "ratio_rp5_median", "ratio_rp5_within_1.5", "kappa_rp5_median", "both_rp5", "google_only_rp5", "glofas_only_rp5"]
     print(out[out.unit.isin(["all"] + isos) & (out.size_class != "all") | (out.unit == "all")][cols].to_string(index=False, float_format=lambda v: f"{v:.2f}"))
     return 0

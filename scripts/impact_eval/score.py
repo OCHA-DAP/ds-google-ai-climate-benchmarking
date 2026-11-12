@@ -23,7 +23,8 @@ Per country, model and RP:
   slot).
 Pooled rows rank score and impact within country first, then pool the country-years.
 
-Outputs: outputs/impact_eval/{country_year.csv, impact_stats.csv, top_emdat_years.csv}
+Outputs: outputs/impact_eval/{country_year.csv, impact_stats.csv, top_emdat_years.csv}, copied to
+global/impact_eval/summary/ on the blob. --from-blob first fetches the per-country files.
 
 Usage:
     uv run scripts/impact_eval/score.py [--countries NPL SOM]
@@ -40,7 +41,7 @@ import pandas as pd
 from ocha_stratus import emdat
 from scipy.stats import spearmanr
 
-from common import OUT, RPS, YEARS, require
+from common import OUT, RPS, YEARS, publish_table, require, sync_from_blob
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from grrr_releases import weibull_threshold  # noqa: E402
@@ -147,9 +148,13 @@ def stats_for(d: pd.DataFrame, label: str, rng) -> list[dict]:
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--countries", nargs="*")
+    p.add_argument("--from-blob", action="store_true", help="fetch the per-country files from global/impact_eval first")
     a = p.parse_args()
     co = pd.read_csv(require(OUT / "countries.csv", "run countries.py"))
     isos = a.countries or sorted(co.iso3)
+    if a.from_blob:
+        sync_from_blob("point_year", isos)
+        sync_from_blob("agreement", isos)
     have = [i for i in isos if (OUT / "point_year" / f"{i}.parquet").exists()]
     missing = sorted(set(isos) - set(have))
     if missing:
@@ -176,7 +181,7 @@ def main() -> int:
     ce = pd.read_csv(OUT / "cerf_country_year.csv").rename(columns={"usd": "cerf_usd", "applications": "cerf_applications"})
     cy = cy.merge(ce, on=["iso3", "year"], how="left")
     cy.loc[cy.year >= CERF_FROM, ["cerf_usd", "cerf_applications"]] = cy.loc[cy.year >= CERF_FROM, ["cerf_usd", "cerf_applications"]].fillna(0)
-    cy.to_csv(OUT / "country_year.csv", index=False)
+    publish_table(cy, "country_year.csv")
 
     rng = np.random.default_rng(0)
     rows = []
@@ -190,13 +195,13 @@ def main() -> int:
     pooled["cerf_usd"] = pooled.cerf_raw
     rows += stats_for(pooled, "pooled_within_country_ranks", rng)
     st = pd.DataFrame(rows)
-    st.to_csv(OUT / "impact_stats.csv", index=False)
+    publish_table(st, "impact_stats.csv")
 
     top = []
     for iso, d in cy[cy.year >= EMDAT_FROM].groupby("iso3"):
         t = d.nlargest(5, "emdat_affected")[["iso3", "year", "emdat_affected", "cerf_usd"] + [f"score_{m}_rp{rp}" for rp in (2, 5) for m in MODELS]]
         top.append(t)
-    pd.concat(top).to_csv(OUT / "top_emdat_years.csv", index=False)
+    publish_table(pd.concat(top), "top_emdat_years.csv")
 
     show = st[st.measure == "cerf_allocation_year"][["unit", "rp", "rho_emdat_google", "rho_emdat_glofas", "n_impact_years", "hits_google", "hits_glofas", "fa_google", "fa_glofas", "csi_google", "csi_glofas"]]
     print(show.to_string(index=False, float_format=lambda v: f"{v:.2f}"))

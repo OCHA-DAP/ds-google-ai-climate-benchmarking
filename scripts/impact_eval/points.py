@@ -35,7 +35,7 @@ import numpy as np
 import pandas as pd
 import zarr
 
-from common import AREA_TOL, OUT, RADIUS_KM, UPAREA_MIN_KM2, blob_name, blob_write_parquet, require
+from common import AREA_TOL, OUT, RADIUS_KM, UPAREA_MIN_KM2, blob_name, blob_write_parquet, publish_table, require
 from hydrobasins import BLOB as HYBAS_BLOB
 from common import blob_read_parquet
 import glofas_mirror as gm
@@ -160,7 +160,7 @@ def main() -> int:
         .reset_index()
     )
     summ.insert(1, "outlets", out.groupby("iso3").size().reindex(summ.iso3).values)
-    summ.to_csv(OUT / "points_summary.csv", index=False)
+    publish_table(summ, "points_summary.csv")
     tot = out.drop_reason.fillna("kept").value_counts()
     print(tot.to_string())
     print(f"kept {out.keep.sum():,} of {len(out):,} outlets -> {OUT/'points.parquet'} and global/{blob_name('points.parquet')}")

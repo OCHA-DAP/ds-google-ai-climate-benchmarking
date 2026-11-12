@@ -53,3 +53,35 @@ def env(name: str) -> str:
     if not v:
         raise OSError(f"{name} is not set")
     return v
+
+
+def blob_write_csv(df: pd.DataFrame, name: str) -> None:
+    gm._container(write=True).get_blob_client(name).upload_blob(df.to_csv(index=False).encode(), overwrite=True)
+
+
+def publish_table(df: pd.DataFrame, filename: str) -> None:
+    """A derived table goes to outputs/ and to global/impact_eval/summary/ on the blob."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    if filename.endswith(".parquet"):
+        df.to_parquet(OUT / filename, index=False)
+        blob_write_parquet(df, blob_name("summary", filename))
+    else:
+        df.to_csv(OUT / filename, index=False)
+        blob_write_csv(df, blob_name("summary", filename))
+
+
+def sync_from_blob(kind: str, isos: list[str]) -> list[str]:
+    """Fill outputs/impact_eval/<kind>/ from the blob for the countries whose file is there;
+    returns the isos that have one. Lets score and agreement run on a machine that did not pull."""
+    (OUT / kind).mkdir(parents=True, exist_ok=True)
+    have = []
+    for iso in isos:
+        local = OUT / kind / f"{iso}.parquet"
+        if local.exists():
+            have.append(iso)
+            continue
+        name = blob_name(kind, f"{iso}.parquet")
+        if blob_exists(name):
+            blob_read_parquet(name).to_parquet(local, index=False)
+            have.append(iso)
+    return have
