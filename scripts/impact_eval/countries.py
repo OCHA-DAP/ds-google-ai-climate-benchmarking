@@ -10,6 +10,9 @@ application, keyed on applicationCode), keeps window "Rapid Response" and emerge
 
 Usage:
     uv run scripts/impact_eval/countries.py [--feed path/to/All.json]
+
+The feed as fetched on 2026-11-12 is kept at common.RAW_CERF_FEED on the project blob, so the
+country list can be rebuilt without OneGMS; pass it with --feed after downloading.
 """
 
 from __future__ import annotations

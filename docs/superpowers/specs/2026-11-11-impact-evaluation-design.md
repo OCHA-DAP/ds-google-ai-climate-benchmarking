@@ -60,7 +60,7 @@ number per country and year from a set of river points.
    of two. Google's drainage area is `UP_AREA` from the HydroBASINS level-12 attribute
    table (the `subhybas_` id is the HydroBASINS id); the outlet file carries none, and the
    team blob held HydroBASINS only at levels 3 and 4, so level 12 is built once from the
-   HydroSHEDS zips and published at `global/hydrobasins/v1c/lev12_attributes.parquet`.
+   HydroSHEDS zips and published at `global/hydrobasins/v1c/processed/lev12_attributes.parquet`.
    When several outlets land on one cell, the one whose area agrees best keeps it and the
    rest are dropped as `cell_taken`, so a kept point is one river cell in both models. The
    drop count and reason are reported per country, because a mismatched pair poisons every

@@ -24,7 +24,7 @@ Per country, model and RP:
 Pooled rows rank score and impact within country first, then pool the country-years.
 
 Outputs: outputs/impact_eval/{country_year.csv, impact_stats.csv, top_emdat_years.csv}, copied to
-global/impact_eval/summary/ on the blob. --from-blob first fetches the per-country files.
+projects/ds-google-ai-climate-benchmarking/processed/impact_eval/summary/ on the blob. --from-blob first fetches the per-country files.
 
 Usage:
     uv run scripts/impact_eval/score.py [--countries NPL SOM]
@@ -148,7 +148,7 @@ def stats_for(d: pd.DataFrame, label: str, rng) -> list[dict]:
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--countries", nargs="*")
-    p.add_argument("--from-blob", action="store_true", help="fetch the per-country files from global/impact_eval first")
+    p.add_argument("--from-blob", action="store_true", help="fetch the per-country files from the project blob prefix first")
     a = p.parse_args()
     co = pd.read_csv(require(OUT / "countries.csv", "run countries.py"))
     isos = a.countries or sorted(co.iso3)

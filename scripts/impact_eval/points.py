@@ -4,7 +4,7 @@ Inputs
     outputs/distributed_model_2026_11_basins_by_country.csv   check_grrr_coverage.py: outlet, country, has_prediction
     outputs/impact_eval/countries.csv                          stage 1
     global/glofas/v4/reanalysis/cells.parquet                  the mirror's cell index (row-major, land only)
-    global/hydrobasins/v1c/lev12_attributes.parquet            hydrobasins.py: UP_AREA per HYBAS_ID
+    global/hydrobasins/v1c/processed/lev12_attributes.parquet  hydrobasins.py: UP_AREA per HYBAS_ID
 
 Rule (spec, "Points", amended 11 Nov 2026): the GloFAS cell is the land cell within RADIUS_KM
 of the outlet whose upstream area is closest (in log ratio) to the sub-basin's HydroBASINS
@@ -117,7 +117,7 @@ def main() -> int:
         raise KeyError("outlets not in the reanalysis store's gauge_id axis")
     out["gauge_idx"] = idx.loc[out.gauge_id].values
 
-    hy = blob_read_parquet(HYBAS_BLOB).set_index("HYBAS_ID")
+    hy = blob_read_parquet(HYBAS_BLOB, container="global").set_index("HYBAS_ID")
     hid = out.gauge_id.str.replace("subhybas_", "", regex=False).astype("int64")
     if not hid.isin(hy.index).all():
         n = (~hid.isin(hy.index)).sum()

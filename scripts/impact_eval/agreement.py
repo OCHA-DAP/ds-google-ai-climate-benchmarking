@@ -9,7 +9,7 @@ river should correlate whatever the models' skill), reported and never filtered 
 (1,000-5,000, 5,000-50,000, over 50,000 km2) and overall. Incomplete points are excluded.
 
 Outputs: outputs/impact_eval/{agreement_points.parquet, agreement_summary.csv}, copied to
-global/impact_eval/summary/ on the blob.
+projects/ds-google-ai-climate-benchmarking/processed/impact_eval/summary/ on the blob.
 
 Usage:
     uv run scripts/impact_eval/agreement.py [--countries NPL SOM]
@@ -49,7 +49,7 @@ def summarise(d: pd.DataFrame, keys: list[str]) -> pd.DataFrame:
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--countries", nargs="*")
-    p.add_argument("--from-blob", action="store_true", help="fetch the per-country files from global/impact_eval first")
+    p.add_argument("--from-blob", action="store_true", help="fetch the per-country files from the project blob prefix first")
     a = p.parse_args()
     isos = a.countries or sorted(pd.read_csv(require(OUT / "countries.csv", "run countries.py")).iso3)
     if a.from_blob:

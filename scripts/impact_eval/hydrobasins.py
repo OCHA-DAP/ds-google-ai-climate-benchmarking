@@ -6,7 +6,7 @@ sub-basin outlet) comes from the HydroBASINS attribute table. The team blob hold
 only at levels 3 and 4 (Pakistan and Nigeria work), so level 12 is built once from the
 HydroSHEDS standard zips and published beside them:
 
-    global/hydrobasins/v1c/lev12_attributes.parquet
+    global/hydrobasins/v1c/processed/lev12_attributes.parquet   (container `global`: reusable across projects)
         HYBAS_ID, NEXT_DOWN, MAIN_BAS, SUB_AREA, UP_AREA, PFAF_ID, region
 
 Usage:
@@ -24,7 +24,7 @@ import pyogrio
 
 from common import OUT, blob_read_parquet, blob_write_parquet
 
-BLOB = "hydrobasins/v1c/lev12_attributes.parquet"
+BLOB = "hydrobasins/v1c/processed/lev12_attributes.parquet"  # container `global`
 COLS = ["HYBAS_ID", "NEXT_DOWN", "MAIN_BAS", "SUB_AREA", "UP_AREA", "PFAF_ID"]
 REGIONS = ["af", "ar", "as", "au", "eu", "gr", "na", "sa", "si"]
 
@@ -54,7 +54,7 @@ def main() -> int:
     p.add_argument("--check", action="store_true")
     a = p.parse_args()
     if a.check:
-        df = blob_read_parquet(BLOB)
+        df = blob_read_parquet(BLOB, container="global")
         print(f"{BLOB}: {len(df):,} basins, regions {sorted(df.region.unique())}")
         return 0
     if a.zips is None:
@@ -62,7 +62,7 @@ def main() -> int:
     df = build(a.zips)
     OUT.mkdir(parents=True, exist_ok=True)
     df.to_parquet(OUT / "hydrobasins_lev12_attributes.parquet", index=False)
-    blob_write_parquet(df, BLOB)
+    blob_write_parquet(df, BLOB, container="global")
     print(f"{len(df):,} basins -> global/{BLOB}")
     return 0
 
