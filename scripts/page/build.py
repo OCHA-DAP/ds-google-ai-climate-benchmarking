@@ -514,7 +514,7 @@ a{{color:var(--accent)}} a:focus-visible{{outline:2px solid var(--accent);outlin
 .foot{{margin-top:40px;font-size:13px;color:var(--muted)}}
 </style>
 <main>
-<div class="eyebrow">Google.org grant · Deliverable 1 · floods · working page, updated 9 November 2026, gauge and impact tests both as a 2x2 against the model each framework ran on</div>
+<div class="eyebrow">Google.org grant · Deliverable 1 · floods · working page, updated 12 November 2026, section 4 added: both reanalyses against the impact record in every CERF rapid-response flood country, and against each other</div>
 <h1>Google Flood Benchmark</h1>
 <p class="lede">Benchmarking Google's AI flood forecasts against the models used in the CERF anticipatory action frameworks. The answer so far is at the top; under it, the groundwork on Google's November 2026 release, what each framework actually evaluated and against which record, and the re-run of those evaluations with the new data.</p>
 <nav class="toc"><a href="#answer">The answer so far</a><a href="#groundwork">1. Groundwork</a><a href="#review">2. What each framework evaluated</a><a href="#plan">3. Replication plan</a><a href="#countries">4. Every CERF flood country</a><a href="#impact">Where the impact data lives</a></nav>
