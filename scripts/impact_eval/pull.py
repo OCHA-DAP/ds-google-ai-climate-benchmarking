@@ -140,14 +140,30 @@ def kappa_counts(fg: np.ndarray, ff: np.ndarray) -> dict[str, np.ndarray]:
     return {"kappa": kappa, "both": both, "google_only": go, "glofas_only": fo}
 
 
+def read_retry(fn, what: str, tries: int = 4) -> np.ndarray:
+    """A batch read, retried on the errors a dropped connection raises through zarr's async
+    stack (an ExceptionGroup from its task group, or an OSError/TimeoutError). Each failure is
+    printed with its type so a persistent fault is visible; the last one is re-raised. The
+    first 61-country run died on Paraguay in an Azure partial-shard read after 45 countries."""
+    for attempt in range(1, tries + 1):
+        try:
+            return np.asarray(fn()).astype(np.float32)
+        except (ExceptionGroup, OSError, TimeoutError) as e:
+            inner = e.exceptions[0] if isinstance(e, ExceptionGroup) else e
+            print(f"  read failed ({what}, attempt {attempt}/{tries}): {type(inner).__name__}: {str(inner)[:200]}", flush=True)
+            if attempt == tries:
+                raise RuntimeError(f"{what}: read failed {tries} times, last error {type(inner).__name__}") from e
+            time.sleep(10 * attempt)
+
+
 def process(iso3: str, pts: pd.DataFrame, g_arr, f_arr, gsl, fsl, years, batch: int) -> tuple[pd.DataFrame, pd.DataFrame]:
     yrs = np.arange(YEARS[0], YEARS[1] + 1)
     py_rows, ag_rows = [], []
     t0 = time.time()
     for b0 in range(0, len(pts), batch):
         sub = pts.iloc[b0 : b0 + batch]
-        g = g_arr.oindex[sub.gauge_idx.values, gsl].astype(np.float32)
-        f = f_arr.oindex[sub.cell.values, fsl].astype(np.float32)
+        g = read_retry(lambda: g_arr.oindex[sub.gauge_idx.values, gsl], f"{iso3} google batch {b0}")
+        f = read_retry(lambda: f_arr.oindex[sub.cell.values, fsl], f"{iso3} glofas batch {b0}")
         if g.shape != f.shape or g.shape[0] != len(sub):
             raise ValueError(f"{iso3}: read shapes differ, google {g.shape} glofas {f.shape} for {len(sub)} points")
         fnan = ~np.isfinite(f)
