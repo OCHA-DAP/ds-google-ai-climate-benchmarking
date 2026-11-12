@@ -43,14 +43,25 @@ number per country and year from a set of river points.
 1. Google's points are the sub-basin outlets in the country with predictions (about
    297,000 across the 61 countries; outlets are joined to countries by Natural Earth
    admin-0, as in `check_grrr_coverage.py`).
-2. Each outlet is matched to the GloFAS cell with the largest upstream area within 10 km
-   (the rule `map_stations.py` uses for gauges).
+2. Each outlet is matched to the GloFAS land cell within 10 km whose upstream area is
+   closest, in log ratio, to the sub-basin's HydroBASINS `UP_AREA` (ties by distance).
+   Amended 11 November 2026: the first rule, the largest cell within 10 km as
+   `map_stations.py` does for gauges, pulled 18,637 outlets on rivers of 1,000 km² and more
+   onto a bigger neighbouring river and then dropped them as mismatched; a gauge sits on
+   the big river, a sub-basin outlet has a known area, so the area is the better key. The
+   change kept 75,191 points instead of 68,913, with the kept area ratios inside 0.92 to
+   1.23 at the 5th and 95th percentiles.
 3. The pair is kept when the GloFAS cell's upstream area is at least 1,000 km² (the river
    network the mirror page shows) and the two models' drainage areas agree within a factor
    of two. Google's drainage area is `UP_AREA` from the HydroBASINS level-12 attribute
-   table (the `subhybas_` id is the HydroBASINS id); the outlet file carries none. The drop
-   count and reason are reported per country, because a mismatched pair poisons every
-   statistic below and would do so silently.
+   table (the `subhybas_` id is the HydroBASINS id); the outlet file carries none, and the
+   team blob held HydroBASINS only at levels 3 and 4, so level 12 is built once from the
+   HydroSHEDS zips and published at `global/hydrobasins/v1c/lev12_attributes.parquet`.
+   When several outlets land on one cell, the one whose area agrees best keeps it and the
+   rest are dropped as `cell_taken`, so a kept point is one river cell in both models. The
+   drop count and reason are reported per country, because a mismatched pair poisons every
+   statistic below and would do so silently. First run over the 61 countries: 296,925
+   outlets, 75,191 kept, 207,473 under 1,000 km², 9,547 cell taken, 4,714 area mismatch.
 
 The threshold, the search radius and the area tolerance are parameters.
 
@@ -102,7 +113,11 @@ each return period. Summarised by country and by upstream-area class (1,000 to 5
   already serve any point's history in under a second; that is what the mirror is for, and
   an upload from the laptop runs at 0.8 MB/s.
 - A two-country dry run (Nepal and Somalia, where the framework stations give a check)
-  runs first: 833 and 3,038 points, 130 and 423 Google chunks, 58 and 103 shard rows.
+  ran first, 11 November 2026: 327 and 886 kept points in 33 and 53 seconds. Checks: the
+  one-day stamp shift maximises the daily Spearman at Nepal's largest rivers (0.955, falling
+  either side); at Chatara the mirror's Weibull levels at 2 and 5 years are 7,855 and
+  9,837 m³/s against the Copernicus dashboard's 8,113 and 10,306 (different estimator and
+  period), and Google's 5,591 against the earlier rescore's 5,555.
 
 ## Outputs
 
