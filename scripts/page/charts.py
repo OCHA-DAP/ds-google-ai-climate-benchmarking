@@ -226,9 +226,10 @@ def dumbbell(
             f"<circle cx='{lx}' cy='{ly - 4}' r='3.5' fill='{C23}'/><text x='{lx + 10}' y='{ly}' fill='{QUIET}'>GRRR 2023 bucket</text>"
         )
         lx += 130
-    out.append(
-        f"<circle cx='{lx}' cy='{ly - 4}' r='7' fill='none' stroke='{PUB}' stroke-width='1.5'/><text x='{lx + 12}' y='{ly}' fill='{QUIET}'>{esc(pub_label)}</text>"
-    )
+    if pub_label:
+        out.append(
+            f"<circle cx='{lx}' cy='{ly - 4}' r='7' fill='none' stroke='{PUB}' stroke-width='1.5'/><text x='{lx + 12}' y='{ly}' fill='{QUIET}'>{esc(pub_label)}</text>"
+        )
     if note:
         out.append(f"<text x='8' y='{ly + 18}' fill='{QUIET}'>{esc(note)}</text>")
     out.append("</svg>")

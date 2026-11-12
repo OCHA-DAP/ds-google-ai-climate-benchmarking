@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import charts
 import data
 import gauge
+import impact_eval_section
 import summary
 
 PAGE = Path(charts.REPO) / "page"
@@ -17,6 +18,7 @@ data.write()
 summary.patch()
 GAUGE = gauge.write()
 GV = gauge.verdicts(GAUGE)
+IMPACT_EVAL = impact_eval_section.build()
 d = json.load(open(PAGE / "page_data.json"))
 T = d["totals"]
 
@@ -515,7 +517,7 @@ a{{color:var(--accent)}} a:focus-visible{{outline:2px solid var(--accent);outlin
 <div class="eyebrow">Google.org grant · Deliverable 1 · floods · working page, updated 9 November 2026, gauge and impact tests both as a 2x2 against the model each framework ran on</div>
 <h1>Google Flood Benchmark</h1>
 <p class="lede">Benchmarking Google's AI flood forecasts against the models used in the CERF anticipatory action frameworks. The answer so far is at the top; under it, the groundwork on Google's November 2026 release, what each framework actually evaluated and against which record, and the re-run of those evaluations with the new data.</p>
-<nav class="toc"><a href="#answer">The answer so far</a><a href="#groundwork">1. Groundwork</a><a href="#review">2. What each framework evaluated</a><a href="#plan">3. Replication plan</a><a href="#impact">Where the impact data lives</a></nav>
+<nav class="toc"><a href="#answer">The answer so far</a><a href="#groundwork">1. Groundwork</a><a href="#review">2. What each framework evaluated</a><a href="#plan">3. Replication plan</a><a href="#countries">4. Every CERF flood country</a><a href="#impact">Where the impact data lives</a></nav>
 
 <h2 id="answer">The answer so far: no evidence the 2026 model would have served the frameworks better on the humanitarian record</h2>
 <p>The question is whether Google's November 2026 model would have served each framework better than the model it actually runs on. On the humanitarian record, EM-DAT people affected in the basin and CERF rapid-response flood funding, it never catches more impact years than the incumbent, and in some frameworks one fewer. Pooled across the six frameworks it catches {pooled_e} EM-DAT impact years of {pe["n_impact_years"]} and {pooled_c} CERF years of {pc["n_impact_years"]}; {pooled_noise}. Counting every framework-year, false alarms included, the picture is: on EM-DAT ({pe["n_years"]} framework-years) it also raises {int(pe["fa_grrr_2026"])} false alarms against the incumbent's {int(pe["fa_incumbent"])}, so its critical success index is level, {float(pe["csi_grrr_2026"]):.2f} against {float(pe["csi_incumbent"]):.2f}; on CERF ({pc["n_years"]} framework-years) false alarms are equal, {int(pc["fa_grrr_2026"])} each, so the index is lower, {float(pc["csi_grrr_2026"]):.2f} against {float(pc["csi_incumbent"]):.2f}, with an interval of [{float(pc["csi_diff_lo"]):+.2f}, {float(pc["csi_diff_hi"]):+.2f}] that only just excludes zero. The CERF record is also the one the incumbents' own forecasts helped shape. These records cannot resolve a difference smaller than about one flood in five. On the frameworks' own gauge tests (section 3), each reduced to the same 2x2 on the framework's own observed record, it tracks the record more closely wherever the test reports a correlation ({rho_up} of {rho_n} stations), but once false alarms count its critical success index is {gauge_clause}. Niger's trigger is the gauge itself, so there is no model to compare there. Every number is a hindcast, each model's own reanalysis flagging years, scored against the frameworks' own thresholds, with the framework's anticipatory years removed.</p>
@@ -679,6 +681,7 @@ a{{color:var(--accent)}} a:focus-visible{{outline:2px solid var(--accent);outlin
 <h3>Year by year</h3>
 <p>The table the frameworks themselves use, built for every framework with a Google-evaluable station. Each panel's second line says what the framework's trigger ran on and where its backtest years come from. The first column is that published backtest. The bracketed pair is the comparison: the model the framework ran on (its own reanalysis) against GRRR 2026. Then the observed record, and the 2023 bucket as a secondary column where it is not the incumbent. The four model and gauge columns are on one rule: a year is flagged when its seasonal maximum reaches the empirical Weibull level at the framework's return period, fitted on the same baseline years (1998 to 2023, cut to what the observed record covers). Nigeria applies the endorsed 6-of-10 same-day rule on top; Somalia uses the reference gauge of each river in either season. Under each header: how many baseline years are flagged and the implied return period, so the columns can be read against each other. The GloFAS incumbents are the spokes' reanalysis copies extended to mid-2026 from the Copernicus Early Warning Data Store at the same cell and version, so the ran-on column runs to 2025 wherever a framework runs on GloFAS; the GRRR 2023 bucket is a frozen research dataset that ends in December 2023, so its column stops there (dashed cells). EM-DAT is people affected by flood events whose location text names the monitored basin, from the team's mirror. The CERF column is flood allocations from the OneGMS mirror in the team database, orange for rapid response and green for anticipatory, the label the total. The four rows under each panel give, per flag column and over the framework's comparison window (the boxed baseline years both models of the key pair cover, minus the years its own anticipatory allocation was made): the Spearman correlation of the yearly flag with EM-DAT affected and with CERF rapid-response US$, each with half the bootstrap 90% interval, then hits / misses / false alarms against the impact years, the years whose amount reaches the framework's return-period level on that window. Bangladesh's observed column keeps the framework's own definition (danger level plus 0.85 m for three days) because its FFWC file holds only days above the danger level; Niger's observed column is the published threshold years, there being no model trigger.</p>
 <figure class="fig">{FIG_LEDGER}</figure>
+{IMPACT_EVAL}
 <h2 id="impact">Where the impact data lives</h2>
 <ul>
 <li><strong>EM-DAT</strong>: knowledge-base dataset page <a href="{KB}infrastructure/datasets/emdat.md">infrastructure/datasets/emdat.md</a>; used as the truth set in Uganda and for the basin split in Somalia.</li>

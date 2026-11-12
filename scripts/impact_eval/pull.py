@@ -49,6 +49,7 @@ from common import (
     blob_exists,
     blob_name,
     blob_write_parquet,
+    env,
     require,
 )
 import glofas_mirror as gm
@@ -62,8 +63,16 @@ ONE = np.timedelta64(1, "D")
 
 
 def open_stores():
-    g = zarr.open_group(REANALYSIS, mode="r", storage_options=ANON)
-    r = zarr.open_group(gm.read_store(), mode="r")
+    """Both stores read-only, with request timeouts: a read that hangs after a dropped
+    connection (a laptop that slept) must fail into read_retry rather than wait forever."""
+    from zarr.storage import FsspecStore
+
+    g = zarr.open_group(REANALYSIS, mode="r", storage_options={**ANON, "timeout": 120})
+    store = FsspecStore.from_url(
+        f"abfs://{gm.STORE_PATH}",
+        storage_options={"account_name": gm.ACCOUNT, "sas_token": env("DSCI_AZ_BLOB_DEV_SAS"), "connection_timeout": 60, "read_timeout": 300},
+    )
+    r = zarr.open_group(store, mode="r")
     return g["streamflow"], g["time"][:], r["q"], r["time"][:]
 
 
