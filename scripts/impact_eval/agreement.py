@@ -3,7 +3,9 @@
 From pull.py's per-point agreement tables: medians of the daily Spearman (after the stamp
 shift), the annual-maximum Spearman, the level ratio Google/GloFAS and the flag kappa at each
 RP; pooled both / Google-only / GloFAS-only year counts at each RP; and the share of points
-whose levels agree within a factor 1.5. Rows per country, per upstream-area class
+whose levels agree within a factor 1.5; and the share of points whose daily Spearman is under
+0.3, the one match diagnostic independent of the area rule (a same-river pair on a large
+river should correlate whatever the models' skill), reported and never filtered on. Rows per country, per upstream-area class
 (1,000-5,000, 5,000-50,000, over 50,000 km2) and overall. Incomplete points are excluded.
 
 Outputs: outputs/impact_eval/{agreement_points.parquet, agreement_summary.csv}
@@ -32,6 +34,7 @@ def summarise(d: pd.DataFrame, keys: list[str]) -> pd.DataFrame:
         "rho_daily_q25": ("rho_daily", lambda s: s.quantile(0.25)),
         "rho_amax_median": ("rho_amax", "median"),
         "rho_amax_q25": ("rho_amax", lambda s: s.quantile(0.25)),
+        "share_rho_daily_lt_0.3": ("rho_daily", lambda s: float((s < 0.3).mean())),
     }
     for rp in RPS:
         agg[f"ratio_rp{rp}_median"] = (f"ratio_rp{rp}", "median")
@@ -65,7 +68,7 @@ def main() -> int:
         ignore_index=True,
     )
     out.to_csv(OUT / "agreement_summary.csv", index=False)
-    cols = ["unit", "size_class", "n_points", "rho_daily_median", "rho_amax_median", "ratio_rp5_median", "ratio_rp5_within_1.5", "kappa_rp5_median", "both_rp5", "google_only_rp5", "glofas_only_rp5"]
+    cols = ["unit", "size_class", "n_points", "rho_daily_median", "share_rho_daily_lt_0.3", "rho_amax_median", "ratio_rp5_median", "ratio_rp5_within_1.5", "kappa_rp5_median", "both_rp5", "google_only_rp5", "glofas_only_rp5"]
     print(out[out.unit.isin(["all"] + isos) & (out.size_class != "all") | (out.unit == "all")][cols].to_string(index=False, float_format=lambda v: f"{v:.2f}"))
     return 0
 

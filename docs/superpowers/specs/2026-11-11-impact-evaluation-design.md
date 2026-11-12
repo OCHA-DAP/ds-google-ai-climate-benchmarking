@@ -31,7 +31,9 @@ extreme?
 - **Years:** 1981 to 2024, the period both reanalyses cover. 2025 is not scored: Google has
   it and the mirror does not, and a one-sided year would read as disagreement.
 - **Impact record:** EM-DAT flood events, total affected per country-year, 2000 to 2024
-  (team blob mirror, `ocha_stratus.emdat`); CERF rapid-response flood US$ per country-year,
+  (team blob mirror, `ocha_stratus.emdat`; about a tenth of flood events carry no affected
+  count, so a year whose only events lack it sums to zero like a year with no flood, and the
+  event count is kept beside the total to tell them apart); CERF rapid-response flood US$ per country-year,
   2006 on, from the feed. EM-DAT is impact; a CERF allocation is a response decision that
   also depends on appeals and attention. They are reported separately and never summed.
 
@@ -49,8 +51,10 @@ number per country and year from a set of river points.
    `map_stations.py` does for gauges, pulled 18,637 outlets on rivers of 1,000 km² and more
    onto a bigger neighbouring river and then dropped them as mismatched; a gauge sits on
    the big river, a sub-basin outlet has a known area, so the area is the better key. The
-   change kept 75,191 points instead of 68,913, with the kept area ratios inside 0.92 to
-   1.23 at the 5th and 95th percentiles.
+   change kept 75,191 points instead of 68,913. Under this rule a kept pair's area ratio
+   near 1 is what the selection produces, not evidence that the pair is the same river;
+   the independent match diagnostic is the share of kept points on rivers over 5,000 km²
+   whose daily Spearman is under 0.3 (`agreement_summary.csv`, reported, never filtered on).
 3. The pair is kept when the GloFAS cell's upstream area is at least 1,000 km² (the river
    network the mirror page shows) and the two models' drainage areas agree within a factor
    of two. Google's drainage area is `UP_AREA` from the HydroBASINS level-12 attribute
