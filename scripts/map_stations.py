@@ -7,16 +7,22 @@ Two cases:
   4 Nov 2026 for all 31 ids used in the Nigeria, Somalia and Nepal work. The script checks
   presence and raises if an id is missing.
 - The station is a real gauge with coordinates only (N'Djamena, Bahadurabad, Mawa, Niamey,
-  Akokoro). The nearest outlet in Google's UNOFFICIAL outlet file is taken, with the distance
-  and the release's own 2-year flow written out so a wrong river is visible: a 2-yr flow an
-  order of magnitude off the station's known discharge means the nearest outlet is a tributary.
-  These rows are flagged `needs_check` and must be confirmed by a human before scoring.
+  Akokoro). The reference is the GloFAS v4 upstream area at the gauge (the largest cell within
+  0.1 degree, from the mirror's cell index); among the outlets within RADIUS_KM the one whose
+  HydroBASINS upstream area is closest to it in log ratio is taken, ties within TIE broken by
+  distance. The earlier rule, the largest basin within 10 km, picked the Chari above the Logone
+  confluence at N'Djamena (515k km2 against the gauge's 603k) because the combined reach's
+  outlet is 15 km away. These rows are flagged `needs_check` and are verified, with maps, by
+  `scripts/audit_stations.py`.
 
 Writes outputs/stations_mapped.csv.
+
+    uv run scripts/map_stations.py --cells CACHE.parquet   # cache of glofas_mirror.load_index()
 """
 
 from __future__ import annotations
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -24,10 +30,23 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(Path(__file__).parent / "impact_eval"))
+import common
+import glofas_mirror as gm
 from grrr_2026_11 import open_release
 from stations import STATIONS
 
-RADIUS_KM = 10.0
+RADIUS_KM = 25.0  # sub-basin outlets on a large river are 10 to 30 km apart
+TIE = 0.05  # candidates within this |log ratio| of the best are tied; the nearest wins
+HYBAS_BLOB = "hydrobasins/v1c/processed/lev12_attributes.parquet"  # container `global`
+
+
+def glofas_up_area(idx: pd.DataFrame, lat: float, lon: float) -> float:
+    """Largest GloFAS upstream area within 0.1 degree of the point, km2."""
+    box = (np.abs(idx.lat.values - lat) <= 0.1) & (np.abs(idx.lon.values - lon) <= 0.1)
+    if not box.any():
+        raise LookupError(f"no GloFAS land cell within 0.1 degree of ({lat}, {lon})")
+    return float(idx.uparea_km2.values[box].max())
 
 
 def haversine_km(lat1, lon1, lat2, lon2):
@@ -41,9 +60,24 @@ def haversine_km(lat1, lon1, lat2, lon2):
 
 
 def main() -> int:
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument(
+        "--cells", type=Path, help="parquet cache of glofas_mirror.load_index(); written if absent"
+    )
+    a = p.parse_args()
+    if a.cells and a.cells.exists():
+        idx = pd.read_parquet(a.cells)
+    else:
+        idx = gm.load_index()
+        if a.cells:
+            idx.to_parquet(a.cells)
     _, _, return_periods, outlets = open_release()
     out = outlets.to_dataframe().reset_index()
     out = out[out.gauge_id.isin(return_periods.index)]  # only basins with predictions
+    hy = common.blob_read_parquet(HYBAS_BLOB, container="global").set_index("HYBAS_ID")
+    out["up_area"] = hy.UP_AREA.reindex(
+        out.gauge_id.str.replace("subhybas_", "").astype("int64").values
+    ).values
     rows = []
     for s in STATIONS:
         if s.hybas_id:
@@ -65,18 +99,16 @@ def main() -> int:
                 }
             )
         else:
-            # The nearest outlet is often a small tributary draining past the gauge. A river
-            # gauge sits on the main stem, which is the largest basin close by, so take the
-            # outlet with the largest 2-yr flow within RADIUS_KM; report the distance so a
-            # human can judge it.
             d = haversine_km(s.lat, s.lon, out.latitude.values, out.longitude.values)
-            near = np.flatnonzero(d <= RADIUS_KM)
+            near = np.flatnonzero((d <= RADIUS_KM) & np.isfinite(out.up_area.values))
             if len(near) == 0:
                 raise LookupError(
-                    f"{s.name}: no outlet within {RADIUS_KM} km of ({s.lat}, {s.lon})"
+                    f"{s.name}: no outlet with an upstream area within {RADIUS_KM} km of ({s.lat}, {s.lon})"
                 )
-            rp2_near = return_periods.loc[out.gauge_id.iloc[near], 2.0].values
-            i = int(near[np.argmax(rp2_near)])
+            ref = glofas_up_area(idx, s.lat, s.lon)
+            off = np.abs(np.log(out.up_area.values[near] / ref))
+            tied = near[off <= off.min() + TIE]
+            i = int(tied[np.argmin(d[tied])])
             gid = out.gauge_id.iloc[i]
             rows.append(
                 {
@@ -84,7 +116,7 @@ def main() -> int:
                     "framework": s.framework,
                     "iso3": s.iso3,
                     "subhybas": gid,
-                    "method": f"largest_within_{RADIUS_KM:g}km",
+                    "method": f"area_match_within_{RADIUS_KM:g}km",
                     "distance_km": float(d[i]),
                     "outlet_lat": float(out.latitude.iloc[i]),
                     "outlet_lon": float(out.longitude.iloc[i]),

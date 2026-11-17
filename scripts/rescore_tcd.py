@@ -13,8 +13,9 @@ The document reports, for the GloFAS reanalysis: false negatives 2019 and 2020, 
 processed blob is run through the same code as the published-reproduction column.
 
 Observed data: dev blob `pa-aa-tcd-flooding/raw/dre/tp.xls` (DRE, Direction des ressources en
-eau). GRRR basin: `hybas_1120734190`, the largest river within 10 km of the GloFAS cell, not yet
-confirmed by a human (`outputs/stations_mapped.csv`).
+eau). GRRR basin: from `outputs/stations_mapped.csv` (`hybas_1121923540`, the Chari below the
+Logone confluence, 604k km2, matching the GloFAS cell's 603k; the earlier `hybas_1120734190`
+was the Chari above the confluence, 515k km2; audited 17 Nov 2026).
 
 Usage:
     uv run scripts/rescore_tcd.py --release 2026
@@ -37,7 +38,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 from grrr_releases import reanalysis
 from incumbents import glofas_tcd_ndjamena as load_glofas_ndjamena
 
-HYBAS = "hybas_1120734190"
+# the audited basin for N'Djamena (scripts/map_stations.py, verified by scripts/audit_stations.py)
+_mapped = pd.read_csv("outputs/stations_mapped.csv").set_index("station")
+HYBAS = _mapped.loc["N'Djamena (Chari)", "subhybas"].replace("subhybas_", "hybas_")
 MIN_YEAR = 2003
 DROP_YEARS = [2006, 2008, 2023, 2024]
 RP = 4

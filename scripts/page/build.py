@@ -352,17 +352,9 @@ SCORE = [  # framework key, basin status, forecast-proxy status
     ("Nigeria 2026", "Flood Hub gauges, known", "licensed to lead 7 on the main stem"),
     ("Somalia", "Flood Hub gauges, known", "licensed to lead 7"),
     ("Nepal 2025 (Chatara)", "Flood Hub gauge, known", "not licensed past lead 2"),
-    ("Chad 2025", "largest river within 10 km, unconfirmed", "licensed to lead 7"),
-    (
-        "Bangladesh 2025 (Bahadurabad)",
-        "largest river within 10 km, unconfirmed",
-        "licensed to lead 7",
-    ),
-    (
-        "Niger 2025",
-        "largest river within 10 km, 2-yr flow implausible",
-        "no forecast in the trigger",
-    ),
+    ("Chad 2025", "basin audited: Chari below the Logone confluence", "licensed to lead 7"),
+    ("Bangladesh 2025 (Bahadurabad)", "basin audited", "licensed to lead 7"),
+    ("Niger 2025", "basin audited", "no forecast in the trigger"),
 ]
 
 

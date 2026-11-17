@@ -35,16 +35,27 @@ sys.path.insert(0, str(Path(__file__).parent))
 from grrr_releases import reanalysis
 
 MAPPING = [  # (grdc_id, station, hybas id, note)
+    # Basins audited 17 Nov 2026 (scripts/audit_stations.py): the sub-basin whose HydroBASINS
+    # upstream area matches the GloFAS upstream area at the GRDC coordinates, within 25 km.
+    # Where that differs from the notebook's choice the notebook's basin is kept as a labelled
+    # second row so the page can show both.
     (1835020, "Makurdi", "hybas_1120911340", ""),
     (1835025, "Umaisha", "hybas_1120904190", ""),
-    (1834101, "Lokoja", "hybas_1120908000", "notebook's first choice"),
-    (1834101, "Lokoja", "hybas_1120909890", "notebook's alternative"),
-    (1834010, "Kende", "hybas_1120750570", ""),
+    (1834101, "Lokoja", "hybas_1121997920", "audited: below the Benue confluence, 2.07M km2"),
+    (1834101, "Lokoja", "hybas_1120908000", "notebook's choice: above the confluence, 1.73M km2"),
+    (1834010, "Kende", "hybas_1120755270", "audited: outlet 0.3 km from the gauge"),
+    (1834010, "Kende", "hybas_1120750570", "notebook's choice: 17 km upstream, 171k km2"),
     (1834110, "Yidere Bode", "hybas_1120755820", ""),
-    (1835010, "Wuroboki", "hybas_1121971560", "notebook's first choice"),
-    (1835010, "Wuroboki", "hybas_1120842550", "notebook's alternative; the 2025 trigger gauge"),
-    (1835900, "Ibi", "hybas_1120887720", ""),
-    (1834015, "Baro", "hybas_1120870480", ""),
+    (1835010, "Wuroboki", "hybas_1120845060", "audited: outlet 10 km from the gauge"),
+    (
+        1835010,
+        "Wuroboki",
+        "hybas_1120842550",
+        "the 2025 trigger gauge, 47 km downstream of the GRDC station",
+    ),
+    (1835900, "Ibi", "hybas_1120893370", "audited: outlet 2.4 km from the gauge"),
+    (1835900, "Ibi", "hybas_1120887720", "notebook's choice: 30 km away, 233k km2"),
+    (1834015, "Baro", "hybas_1120877700", "audited: outlet 4.8 km from the gauge"),
     (1834020, "Onitsha", "hybas_1120975380", "not QA'd in the notebook"),
 ]
 WET = [7, 8, 9, 10, 11]

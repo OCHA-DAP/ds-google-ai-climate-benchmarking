@@ -107,7 +107,7 @@ NGA_GAUGES = [
 ]
 STATION = {
     "Nepal 2025 (Chatara)": "hybas_4120864110",
-    "Chad 2025": "hybas_1120734190",
+    "Chad 2025": "hybas_1121923540",  # audited 17 Nov 2026: the Chari below the Logone confluence
     "Bangladesh 2025 (Bahadurabad)": "hybas_4121501030",
     "Niger 2025": "hybas_1120679000",
 }

@@ -73,6 +73,40 @@ def patch():
             )
         nga.append(row)
     d["nga"] = nga
+    # Chad: both legs from the two rescore CSVs (the basin changed on 17 Nov 2026, so the block
+    # is rebuilt rather than carried); `pub` (the framework's published count) is kept as is
+    t23 = pd.read_csv(R + "rescore_tcd_2023.csv").set_index("model")
+    t26 = pd.read_csv(R + "rescore_tcd_2026.csv").set_index("model")
+    pub = {r["model"]: r.get("pub") for r in d["tcd"]}
+    tcd = []
+    for m23, m26, label in (
+        ("GRRR 2023", "GRRR 2026", "GRRR"),
+        ("GloFAS v4 reanalysis",) * 2 + ("GloFAS v4 reanalysis",),
+    ):
+        a, b = t23.loc[m23], t26.loc[m26]
+        if int(a.n_years) != int(b.n_years):
+            raise ValueError(
+                f"Chad {label}: years differ between releases ({a.n_years} vs {b.n_years})"
+            )
+        tcd.append(
+            {
+                "kind": "hits",
+                "model": label,
+                "hits23": int(a.hits),
+                "hits26": int(b.hits),
+                "pub": pub.get(label),
+                "rho23": round(float(a.peak_rho), 2),
+                "rho26": round(float(b.peak_rho), 2),
+                "early23": round(float(a.mean_days_early), 1),
+                "early26": round(float(b.mean_days_early), 1),
+                "fn23": str(a.false_negatives) if pd.notna(a.false_negatives) else "none",
+                "fn26": str(b.false_negatives) if pd.notna(b.false_negatives) else "none",
+                "fp23": str(a.false_positives) if pd.notna(a.false_positives) else "none",
+                "fp26": str(b.false_positives) if pd.notna(b.false_positives) else "none",
+                "n": int(b.n_years),
+            }
+        )
+    d["tcd"] = tcd
     d["incumbent"] = {
         "Somalia": "GloFAS v5",
         "Nepal": "GloFAS v4",

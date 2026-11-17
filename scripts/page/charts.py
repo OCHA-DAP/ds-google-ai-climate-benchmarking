@@ -122,7 +122,7 @@ def fig_proxy_heatmap():
             f"<rect x='{8 + k * 150}' y='{ly - 10}' width='14' height='12' rx='2' fill='{c}' fill-opacity='0.85'/><text x='{26 + k * 150}' y='{ly}' fill='{QUIET}'>{t}</text>"
         )
     out.append(
-        f"<text x='{8}' y='{ly + 18}' fill='{QUIET}'>* basin chosen as the largest river within 10 km, not yet confirmed. Dashed line: ratio 1.0.</text>"
+        f"<text x='{8}' y='{ly + 18}' fill='{QUIET}'>* basin matched by drainage area and audited with a map, 17 Nov 2026 (docs/station-audit-2026-11.md). Dashed line: ratio 1.0.</text>"
     )
     out.append("</svg>")
     return "".join(out)
@@ -393,7 +393,7 @@ def fig_nga():
         rows,
         "GRRR 2023 bucket",
         label_w=150,
-        note="The 2026 framework runs on the 2023 bucket, so here the grey is the incumbent. Published: 0.76 at Yidere Bode. Lokoja has two candidate basins, both shown.",
+        note="The 2026 framework runs on the 2023 bucket, so here the grey is the incumbent. Published: 0.76 at Yidere Bode. Lokoja: the audited basin below the Benue confluence and the notebook's basin above it, both shown; Kende likewise.",
         inc_color=C23,
         show23=False,
     )

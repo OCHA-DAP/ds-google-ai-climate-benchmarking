@@ -46,7 +46,9 @@ TEST = {
     "Bangladesh 2025 (Bahadurabad)": "FFWC severe floods, model at RP5",
     "Niger 2025": "trigger is the gauge itself",
 }
-LOKOJA_BASIN = "hybas_1120908000"  # the notebook's first choice; the alternative scores the same
+# Nigeria rows: the audited basin per station (scripts/audit_stations.py); the notebook's
+# earlier choices and the 2025 trigger gauge stay in the CSV as labelled second rows
+ALT_NOTE = ("notebook's", "the 2025 trigger")
 
 
 def _csv(name: str) -> pd.DataFrame:
@@ -124,7 +126,7 @@ def _somalia() -> list[dict]:
 
 def _nigeria() -> list[dict]:
     a, b = _csv("rescore_nga_2023.csv"), _csv("rescore_nga_2026.csv")
-    keep = lambda d: d[d.excluded.isna() & ~((d.station == "Lokoja") & (d.hybas != LOKOJA_BASIN))]
+    keep = lambda d: d[d.excluded.isna() & ~d.note.fillna("").str.startswith(ALT_NOTE)]
     a, b = keep(a).set_index("station"), keep(b).set_index("station")
     out = []
     for st in b.index:
