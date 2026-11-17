@@ -1,6 +1,6 @@
 # Flood model benchmark paper outline
 
-Mirror of the Claude Doc "Flood model benchmark paper outline" (rev 931, 17 Nov 2026). The doc is the working copy; this file is the committed record. Figures are named by the function that draws them in `scripts/page/charts.py` and `scripts/page/impact_eval_section.py`.
+Mirror of the Claude Doc "Flood model benchmark paper outline" (rev 933, 17 Nov 2026). The doc is the working copy; this file is the committed record. Figures are named by the function that draws them in `scripts/page/charts.py` and `scripts/page/impact_eval_section.py`.
 
 An evaluation of Google's GRR 2026 release for use in OCHA/CERF flood anticipatory action, set inside a humanitarian framing. Audience: decision makers at CERF, OCHA and Google.org. Main text short, with a handful of key figures; everything technical in annexes.
 
@@ -47,11 +47,15 @@ An evaluation of Google's GRR 2026 release for use in OCHA/CERF flood anticipato
 - Against the incumbent itself: how different GRR 2026 is from GloFAS v4 by river size, and where they disagree (small rivers, dry channels). Switching changes which years a trigger would have fired in, even where the two look similar on average. Key figure: agreement by river size.
 - One sentence only, as future work: public gauge sets (GRDC-Caravan) could widen this, though they hold little in our countries and sit inside both models' training data.
 
-**Figure 2 (held, `charts.fig_gauge`).** Each framework's own gauge test, scored the same way for GRR 2026 and the model the framework runs on: rank correlation, events caught, false-alarm ratio and CSI per station. Covers Nigeria, Somalia, Nepal, Chad and Bangladesh. Niger has no model to compare; Uganda has no gauge test.
+**Figure 2 (held, `charts.fig_gauge`, on the audited basins).** Each framework's own gauge test, scored the same way for GRR 2026 and the model the framework runs on: rank correlation, events caught, false-alarm ratio and CSI per station. Covers Nigeria, Somalia, Nepal, Chad and Bangladesh. Niger has no model to compare; Uganda has no gauge test. Every station shown passed the station audit below (Chatara with a note).
 
 **Figure 3 (held, `impact_eval_section` agreement histogram).** Daily agreement between GRR 2026 and GloFAS v4 at 75,191 matched points, by river size. Small rivers carry a spike at zero correlation (dry channels and mismatched points).
 
 *Figure status: both held. Open: whether Figure 3 should also show the 5-year-level ratio by river size (Annex D) or stay as one panel.*
+
+**Station audit (17 Nov 2026, `scripts/audit_stations.py`, `docs/station-audit-2026-11.md`): are the two models compared on the same reach as the gauge?** For every gauge, the Google sub-basin in use and the GloFAS cell are checked against each other by drainage area (the GloFAS upstream area at the gauge as the reference, every Google outlet within 25 km as a candidate) and drawn on a map with the river network. Verdict per station: ok within 10% of the reference, check within 25%, fail beyond that or when another basin matches clearly better. Before the audit, two of the stations in Figure 2 were on the wrong reach: N'Djamena was the Chari above the Logone confluence (515k km² against the gauge's 603k) and Lokoja the Niger above the Benue confluence (1.73M against 1.99M). Both moved, with Kende, Wuroboki, Ibi and Baro in the Nigeria mapping; Figure 2 and Table 2 are on the corrected basins. After the fix all 33 stations in use pass; Chatara is a check because HydroBASINS and GloFAS disagree on the Koshi's area by 11% while the map shows the same reach. Full maps and the rule in Annex D; ADR 0004.
+
+*Figure status: audit maps held for all 38 rows (`outputs/audit/stations/`). Open: whether the main text carries one example map (N'Djamena) or none.*
 
 ## 5. Evaluation 2: relevance to the humanitarian record
 
@@ -75,7 +79,7 @@ An evaluation of Google's GRR 2026 release for use in OCHA/CERF flood anticipato
 | Bangladesh 2025 | GloFAS v4 (v3.1 thresholds) | lower: 0.15 v 0.23 (2 v 3 of 7 caught) | 0.57 v 0.57 | 0.38 v 0.22 | to decide |
 | Chad 2025 | GloFAS v4 | higher: 0.67 v 0.43 (4 v 3 of 5 caught) | 0.46 v 0.30 | 0.40 v 0.17 | to decide |
 | Niger 2025 | ABN gauge, no model | not applicable | 0.65 v 0.60 | 0.29 v 0.29 | to decide |
-| Nigeria 2026 | GRR 2023 bucket | mixed: higher at 1 of 4 stations, lower at 2 | 0.46 v 0.45 | 0.33 v 0.60 (4 CERF years) | to decide |
+| Nigeria 2026 | GRR 2023 bucket | lower at 3 of 4 stations, equal at Lokoja, on the audited basins | 0.46 v 0.45 | 0.33 v 0.60 (4 CERF years) | to decide |
 | Uganda (in development) | GloFAS v4 and others | no gauge test (FloodScan record) | 0.50 v 0.34 | 0.25 v 0.33 (1 CERF year) | to decide |
 | Somalia (analysis) | GloFAS v5 vote | mixed: higher at 3 of 7 stations, lower at 4 | 0.47 v 0.44 | 0.50 v 0.50 | to decide |
 
@@ -108,6 +112,8 @@ The per-framework gauge tests behind Figure 2, one per country as each framework
 
 How far apart the two models' 5-year levels are, by river size (`impact_eval_section` level-ratio histogram; companion to Figure 3).
 
+Station audit maps (`outputs/audit/stations/`, contact sheet `outputs/audit/stations_contact_sheet.png`): one map per station in use with the GloFAS river network, the Google basin polygon, every candidate outlet, the gauge and the incumbent cell; the N'Djamena and Lokoja maps show what the audit catches, Chatara the area-convention case.
+
 The six-framework year ledger from the earlier framing (`charts.fig_paired`, `charts.fig_ledger`): GRR 2026 against the incumbent on each framework's own comparison window, and the year-by-year panel. These use the framework-years convention, not the 61-country scoring, so they do not map one to one onto Figure 4; keep as annex or drop.
 
 ## Key figures for the main text (target four or five)
@@ -118,7 +124,7 @@ The six-framework year ledger from the earlier framing (`charts.fig_paired`, `ch
 4. Humanitarian-record comparison per country.
 5. Recommendation table per framework.
 
-*Coverage, 17 Nov 2026: 1 draft table in section 2; 2 held (Figure 2); 3 held (Figure 3); 4 held as two panels (Figure 4), pooled table not yet drawn; 5 draft table in section 6, operational columns empty.*
+*Coverage, 17 Nov 2026: 1 draft table in section 2; 2 held (Figure 2, audited basins); 3 held (Figure 3); 4 held as two panels (Figure 4), pooled table not yet drawn; 5 draft table in section 6, operational columns empty. Station audit maps held (section 4 and Annex D). Not yet done: the same check for the 61-country run (per-country point maps, EM-DAT riverine filter, flagged points against the admin units EM-DAT names).*
 
 ## Open check
 
