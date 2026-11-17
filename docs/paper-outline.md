@@ -27,7 +27,7 @@ An evaluation of Google's GRR 2026 release for use in OCHA/CERF flood anticipato
 | Chad 2025 | GloFAS v4 ensemble mean at N'Djamena, 4,542 m³/s | DRE observed level at N'Djamena, evaluation only | model | 10 d action, 14 d readiness |
 | Niger 2025 | none | ABN observed level at Niamey, 592 cm mobilisation, 604 cm action | gauge | 0 d |
 | Nigeria 2026 | GRR 2023 bucket, 6 of 10 Benue gauges over own 4-yr level (action); GloFAS v4 at Wuroboki (readiness) | FloodScan extent and GRDC flow at 5 stations, evaluation only | model | 12 d readiness |
-| Uganda (in development) | GloFAS v4, CHIRPS-GEFS rain, lake altimetry | FloodScan per district, scoring record | mixed, four zones | 30 / 45 / 150 d windows |
+| Uganda (in development) | GloFAS v4, CHIRPS-GEFS rain, lake altimetry | FloodScan per district, scoring record | mixed, four zones | to confirm (catch windows 30 / 45 / 150 d) |
 | Somalia (analysis, no framework yet) | GRR 2023, GloFAS v5 and GeoGloWS vote at SWALIM gauges | FAO SWALIM river levels, 7 of 16 gauges | model consensus | to confirm |
 | Burkina Faso 2025, Yemen 2023, South Sudan 2022 | rain (SEAS5, CHIRPS-GEFS) or none | none | rain or judgement | n/a |
 
