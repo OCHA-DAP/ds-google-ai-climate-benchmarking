@@ -61,7 +61,8 @@ about Google's November 2026 data release.
 uv sync
 uv run scripts/grrr_2026_11.py subhybas_1121902040          # one basin, prints shapes and the identity check
 uv run scripts/check_grrr_coverage.py --iso NGA SOM NPL     # coverage for named countries, writes outputs/
-uv run scripts/map_stations.py                              # outputs/stations_mapped.csv
+uv run scripts/map_stations.py --cells CACHE.parquet        # outputs/stations_mapped.csv; CACHE caches the mirror cell index
+uv run scripts/audit_stations.py --hybas-dir DIR --cells CACHE.parquet  # outputs/audit/: is each gauge compared on the same reach in both models
 uv run scripts/proxy_check.py                               # outputs/proxy_check.csv, needs the mapping first
 uv run scripts/rescore_npl.py --release 2026                # also 2023; needs AA_DATA_DIR
 uv run scripts/rescore_som.py --release 2026                # needs DSCI_AZ_BLOB_DEV_SAS
