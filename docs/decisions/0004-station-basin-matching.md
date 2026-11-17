@@ -68,4 +68,6 @@ outlet.
 ### Hand mapping per station
 
 - Good, because a hydrologist's eye catches what a rule cannot.
-- Bad, because it is not reproducible and was wrong at Lokoja, Wuroboki and Ibi.
+- Bad, because it is not reproducible; the audit contradicts it at Lokoja, Wuroboki and Ibi
+  (Lokoja on the GloFAS reference alone, since the GRDC file carries no catchment area; to
+  confirm with the Nigeria spoke owner or the GRDC catalogue).

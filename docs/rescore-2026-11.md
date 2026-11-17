@@ -82,17 +82,19 @@ Reproduces notebook 08 on the multistate branch of `ds-aa-nga-flooding`: GRDC da
 
 | Station | basin | years | daily ρ 23 / 26 | peak ρ published / 23 / 26 | 3-yr hits/FA/misses 23 → 26 | F1 3-yr 23 / 26 | F1 5-yr 23 / 26 | note |
 |---|---|---|---|---|---|---|---|---|
-| Makurdi | `1120911340` | 16 | 0.85 / 0.94 |  0.43 / 0.34 | 4/2/2 → 3/2/3 | 0.67 / 0.55 | 0.25 / 0.50 |  |
-| Umaisha | `1120904190` | – | 0.74 / 0.80 | – | – | – | – | excluded: only 8 valid wet-season years |
-| Lokoja | `1120908000` | 37 | 0.69 / 0.80 |  0.60 / 0.77 | 8/5/6 → 10/3/4 | 0.59 / 0.74 | 0.50 / 0.75 | notebook's first choice |
-| Lokoja | `1120909890` | 37 | 0.69 / 0.80 |  0.61 / 0.78 | 8/5/6 → 10/3/4 | 0.59 / 0.74 | 0.50 / 0.75 | notebook's alternative |
-| Kende | `1120750570` | 17 | 0.83 / 0.70 |  0.45 / 0.52 | 4/2/2 → 4/2/2 | 0.67 / 0.67 | 0.75 / 0.75 |  |
+| Makurdi | `1120911340` | 16 | 0.85 / 0.94 | 0.43 / 0.34 | 4/2/2 → 3/2/3 | 0.67 / 0.55 | 0.25 / 0.50 |  |
+| Umaisha | `1120904190` | – | 0.74 / 0.80 | – / – | – → – | – / – | – / – | excluded: only 8 valid wet-season years |
+| Lokoja | `1121997920` | 37 | 0.68 / 0.85 | 0.62 / 0.76 | 10/3/4 → 10/3/4 | 0.74 / 0.74 | 0.62 / 0.75 | audited: below the Benue confluence, 2.07M km2 |
+| Lokoja | `1120908000` | 37 | 0.69 / 0.80 | 0.60 / 0.77 | 8/5/6 → 10/3/4 | 0.59 / 0.74 | 0.50 / 0.75 | notebook's choice: above the confluence, 1.73M km2 |
+| Kende | `1120755270` | 17 | 0.82 / 0.72 | 0.58 / 0.52 | 5/1/1 → 4/2/2 | 0.83 / 0.67 | 0.75 / 0.75 | audited: outlet 0.3 km from the gauge |
+| Kende | `1120750570` | 17 | 0.83 / 0.70 | 0.45 / 0.52 | 4/2/2 → 4/2/2 | 0.67 / 0.67 | 0.75 / 0.75 | notebook's choice: 17 km upstream, 171k km2 |
 | Yidere Bode | `1120755820` | 36 | 0.85 / 0.80 | 0.76 (KB page) 0.76 / 0.82 | 10/2/2 → 8/4/4 | 0.83 / 0.67 | 0.62 / 0.62 |  |
-| Wuroboki | `1121971560` | – | 0.55 / 0.44 | – | – | – | – | excluded: only 8 valid wet-season years; notebook's first choice |
-| Wuroboki | `1120842550` | – | 0.52 / 0.53 | – | – | – | – | excluded: only 8 valid wet-season years; notebook's alternative; the 2025 trigger gauge |
-| Ibi | `1120887720` | – | 0.89 / 0.93 | – | – | – | – | excluded: only 9 valid wet-season years |
-| Baro | `1120870480` | – | 0.52 / 0.58 | – | – | – | – | excluded: only 8 valid wet-season years |
-| Onitsha | `1120975380` | – | 0.75 / 0.92 | – | – | – | – | excluded: only 7 valid wet-season years; not QA'd in the notebook |
+| Wuroboki | `1120845060` | – | 0.52 / 0.53 | – / – | – → – | – / – | – / – | excluded: only 8 valid wet-season years; audited: outlet 10 km from the gauge |
+| Wuroboki | `1120842550` | – | 0.52 / 0.53 | – / – | – → – | – / – | – / – | excluded: only 8 valid wet-season years; the 2025 trigger gauge, 47 km downstream of the GRDC station |
+| Ibi | `1120893370` | – | 0.86 / 0.93 | – / – | – → – | – / – | – / – | excluded: only 9 valid wet-season years; audited: outlet 2.4 km from the gauge |
+| Ibi | `1120887720` | – | 0.89 / 0.93 | – / – | – → – | – / – | – / – | excluded: only 9 valid wet-season years; notebook's choice: 30 km away, 233k km2 |
+| Baro | `1120877700` | – | 0.51 / 0.61 | – / – | – → – | – / – | – / – | excluded: only 8 valid wet-season years; audited: outlet 4.8 km from the gauge |
+| Onitsha | `1120975380` | – | 0.75 / 0.92 | – / – | – → – | – / – | – / – | excluded: only 7 valid wet-season years; not QA'd in the notebook |
 
 **Reading.** Both releases are scored on the years both cover in full, 1981–2023 (the 2023 bucket starts 1 January 1980 and ends 23 December 2023; the 2026 release starts 31 December 1980 and runs to 30 December 2025), so the comparison is paired. The 2023 column gives the published annual-peak Spearman of 0.76 at Yidere Bode. Four of the nine GRDC stations pass the notebook's completeness filters; Wuroboki, Umaisha, Ibi, Baro and Onitsha have 7–9 valid years and are reported for daily correlation only. On the 2026 release the annual-peak correlation rises at Yidere Bode (0.76 → 0.82), Lokoja (0.60 → 0.77) and Kende (0.45 → 0.52) and falls at Makurdi (0.43 → 0.34); daily correlation rises at Makurdi and Lokoja and falls at Kende and Yidere Bode. The 3-yr exceedance agreement improves at Lokoja (F1 0.59 → 0.74), is unchanged at Kende (0.67) and worsens at Yidere Bode (0.83 → 0.67) and Makurdi (0.67 → 0.55). Mixed, on 16–37 years per station; no single direction.
 
@@ -103,8 +105,8 @@ Reproduces `pa-aa-tcd-flooding/exploration/dre_glofas.md` and the 2025 document'
 | Model | years | observed 4-yr years | model 4-yr years | hits of 5 | false negatives | false positives | peak ρ | days early, mean |
 |---|---|---|---|---|---|---|---|---|
 | GloFAS v4 reanalysis (published: 3 of 5, FN 2019 2020, FP 2003 2005, 31 d early) | 18 | 2010,2012,2019,2020,2022 | 2003,2005,2010,2012,2022 | 3 | 2019,2020 | 2003,2005 | 0.69 | 31 |
-| GRRR, 2023 bucket | 18 | 2010,2012,2019,2020,2022 | 2010,2012,2019,2020,2022 | 5 | none | none | 0.83 | 20 |
-| GRRR, November 2026 release | 18 | 2010,2012,2019,2020,2022 | 2012,2018,2019,2020,2022 | 4 | 2010 | 2018 | 0.74 | 31 |
+| GRRR, 2023 bucket | 18 | 2010,2012,2019,2020,2022 | 2003,2010,2012,2020,2022 | 4 | 2019 | 2003 | 0.82 | 20 |
+| GRRR, November 2026 release | 18 | 2010,2012,2019,2020,2022 | 2012,2018,2019,2020,2022 | 4 | 2010 | 2018 | 0.73 | 30 |
 
 **Reading.** The framework runs on GloFAS v4, and GloFAS through this code gives the document's numbers exactly. Against it, the November 2026 release flags 4 of 5 (catches 2019 and 2020, misses 2010, adds 2018), peak ρ 0.74 against 0.69, and the same 31-day lead on the observed peak: better than the incumbent on years flagged, level on timing. The 2023 bucket was better still, the same five years as the gauge with no miss and no false alarm, ρ 0.83, 20 days early. Eighteen years and five flood years.
 
