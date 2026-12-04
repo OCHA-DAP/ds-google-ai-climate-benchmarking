@@ -21,8 +21,13 @@ dependencies = [
 ]
 
 [dependency-groups]
+# what the site build needs, and all it needs: `uv sync --only-group site` in CI
+site = [
+    "jinja2>=3.1",
+    "markdown-it-py>=3.0",
+]
 dev = [
-    "matplotlib>=3.11.2",
+    {include-group = "site"},
     "ruff>=0.8",
 ]
 
@@ -36,5 +41,6 @@ extend-select = ["I", "UP", "B", "SIM", "RUF"]
 ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
-# page builder: typographic characters in page text; one-shot reads of small files
+# page builders: typographic characters in page text; one-shot reads of small files
 "scripts/page/*" = ["RUF001", "SIM115"]
+"scripts/site/*" = ["RUF001"]
