@@ -1,0 +1,42 @@
+{
+ "2023": {
+  "basins": 1031646,
+  "lead_max_days": 7,
+  "lead_min_days": 0,
+  "path": "gs://flood-forecasting/hydrologic_predictions/model_id_8583a5c2_v0/",
+  "reanalysis_days": 16063,
+  "reanalysis_end": "2023-12-23",
+  "reanalysis_start": "1980-01-01",
+  "reforecast_first_issue": "2016-01-01",
+  "reforecast_issues": 2738,
+  "reforecast_last_issue": "2023-06-30"
+ },
+ "2026": {
+  "basins": 970005,
+  "lead_max_days": 10,
+  "lead_min_days": 0,
+  "path": "gs://flood-forecasting/hydrologic_predictions/distributed_model_2026_11/",
+  "reanalysis_days": 16436,
+  "reanalysis_end": "2025-12-30",
+  "reanalysis_start": "1980-12-31",
+  "reforecast_first_issue": "2016-01-01",
+  "reforecast_issues": 3653,
+  "reforecast_last_issue": "2025-12-31",
+  "return_period_gaps": 0,
+  "return_periods_years": [
+   1.01,
+   2.0,
+   5.0,
+   10.0,
+   20.0,
+   25.0,
+   50.0,
+   100.0
+  ]
+ },
+ "identity": {
+  "basin": "subhybas_1121902040",
+  "issue_days_checked": 3653,
+  "issue_days_equal": 3653
+ }
+}

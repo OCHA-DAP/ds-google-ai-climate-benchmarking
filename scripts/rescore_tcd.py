@@ -13,12 +13,14 @@ The document reports, for the GloFAS reanalysis: false negatives 2019 and 2020, 
 processed blob is run through the same code as the published-reproduction column.
 
 Observed data: dev blob `pa-aa-tcd-flooding/raw/dre/tp.xls` (DRE, Direction des ressources en
-eau). GRRR basin: `hybas_1120734190`, the largest river within 10 km of the GloFAS cell, not yet
-confirmed by a human (`outputs/stations_mapped.csv`).
+eau). GRRR basin: the one the framework's GloFAS cell falls in, from
+results/stations/stations.csv (`hybas_1121923540`, the Chari below the Logone confluence,
+604k km2 against the cell's 603k; the first mapping, `hybas_1120734190`, was the Chari above
+the confluence, 515k km2).
 
 Usage:
     uv run scripts/rescore_tcd.py --release 2026
-Writes outputs/rescore_tcd_<release>.csv.
+Writes results/rescore/tcd_<release>.csv.
 """
 
 from __future__ import annotations
@@ -34,17 +36,19 @@ import pandas as pd
 from scipy import stats
 
 sys.path.insert(0, str(Path(__file__).parent))
-from grrr_releases import reanalysis
+import provenance
+import station_basins
+from grrr_releases import BASES, reanalysis
 from incumbents import glofas_tcd_ndjamena as load_glofas_ndjamena
 
-HYBAS = "hybas_1120734190"
+DRE_BLOB = "pa-aa-tcd-flooding/raw/dre/tp.xls"
 MIN_YEAR = 2003
 DROP_YEARS = [2006, 2008, 2023, 2024]
 RP = 4
 
 
 def load_dre_tp() -> pd.Series:
-    raw = stratus.load_blob_data("pa-aa-tcd-flooding/raw/dre/tp.xls", stage="dev")
+    raw = stratus.load_blob_data(DRE_BLOB, stage="dev")
     df = pd.read_excel(io.BytesIO(raw), sheet_name="Sheet1", skiprows=1)
     df = df.iloc[:-1]
     df["Date"] = pd.to_datetime(df["Date"]).dt.normalize()
@@ -94,12 +98,26 @@ def main(argv=None) -> int:
     print(
         f"DRE TP: {obs.index.min().date()} to {obs.index.max().date()}, {obs.index.year.nunique()} years kept"
     )
-    rows = [score(obs, reanalysis(a.release, HYBAS), f"GRRR {a.release}")]
+    hybas = station_basins.used("N'Djamena (Chari)")
+    rows = [score(obs, reanalysis(a.release, hybas), f"GRRR {a.release}")]
     rows.append(score(obs, load_glofas_ndjamena(), "GloFAS v4 reanalysis"))
     df = pd.DataFrame(rows)
     df.insert(0, "release", a.release)
-    Path("outputs").mkdir(exist_ok=True)
-    df.to_csv(f"outputs/rescore_tcd_{a.release}.csv", index=False)
+    df.insert(1, "hybas", [hybas, ""])
+    provenance.write_table(
+        df,
+        f"rescore/tcd_{a.release}.csv",
+        script=__file__,
+        inputs={
+            "grrr": BASES[a.release],
+            "stations": "results/stations/stations.csv",
+            "dre": f"projects/{DRE_BLOB}",
+            "glofas_v4": "projects/pa-aa-tcd-flooding/processed/glofas/glofas_reanalysis_ndjamena.parquet plus the EWDS extension",
+            "rp": RP,
+            "first_year": MIN_YEAR,
+            "years_dropped": DROP_YEARS,
+        },
+    )
     pd.set_option("display.width", 250)
     print(
         df[

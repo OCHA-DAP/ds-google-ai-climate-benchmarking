@@ -1,0 +1,318 @@
+{% extends "base.html.j2" %}
+{% set G, L, I, A, S, P, ST, LV = F.gauge, F.ledger, F.impact, F.agree, F.som, F.proxy, F.stations, F.live %}
+{% macro of(c) %}{{ c.matched }} of {{ c.n }}{% endmacro %}
+{% block title %}Results{% endblock %}
+{% block description %}Google's November 2026 flood model against the models used in OCHA/CERF flood anticipatory action frameworks: gauge tests, model agreement and the humanitarian record.{% endblock %}
+{% block body %}
+<div class="eyebrow">Google.org grant · Deliverable 1 · floods · results computed {{ F.meta.updated|date }}</div>
+<h1>Google's 2026 flood model against the models our frameworks were built on</h1>
+<p class="lede">GRRR 2026 is the reanalysis and reforecast Google released in November 2026. This page compares it with the model each OCHA/CERF flood anticipatory action framework was designed on, at the frameworks' own gauges and against the humanitarian record. Every comparison is between historical simulations. None of it tests a forecast at lead time.</p>
+<nav class="toc"><a href="#summary">Summary</a><a href="#release">1. The release</a><a href="#frameworks">2. The frameworks</a><a href="#reach">3. Same reach?</a><a href="#proxy">4. Reanalysis for forecast?</a><a href="#gauges">5. At the gauges</a><a href="#countries">6. The humanitarian record</a><a href="#ledger">Annex: year by year</a></nav>
+
+<div class="asof">
+<p>{{ holds("live_nigeria_years_unchanged") }}{{ holds("live_nigeria_ledger_matches_spoke_replay") }}{{ holds("live_nigeria_endorsed_level_is_old_model") }}{{ holds("live_somalia_gu_swaps_one_year") }}<strong>What is live, as read on {{ F.meta.sources_read|date }}.</strong> Google's Flood Hub has served GRRR 2026 since {{ LV.since|date }}, under new gauge identifiers. The two mechanisms that read Google are therefore on it already, or have to move to it.</p>
+<ul>
+<li><strong>Somalia.</strong> The Gu windows were refitted on the new model in December 2026. They are reached in {{ LV.som_gu_years_new|map("string")|list|andlist }}, where the earlier model's were reached in {{ LV.som_gu_years_design|map("string")|list|andlist }}. The Deyr windows read GloFAS and do not change.</li>
+<li><strong>Nigeria.</strong> The action trigger's levels in the framework's repository are the earlier model's: {{ LV.nga_endorsed_level|n }} m³/s at its quality-verified gauge, where the new model's level is {{ LV.nga_level_old_new[1]|n }}. The repository's own replay of {{ LV.nga_replay_date|date }} found the same {{ LV.nga_replay_years|length|word }} activation years on the new model, and the year ledger on this page agrees. The levels and the gauge identifiers have to be replaced before the trigger is next monitored.</li>
+<li><strong>Nepal, Chad, Bangladesh, Niger and Uganda</strong> do not read Google. Nothing has changed for them.</li>
+</ul>
+<p>Every comparison below is against the model a design was scored on. For Somalia's Gu windows and for Nigeria that is the model they ran on until November.</p>
+</div>
+
+<h2 id="summary">Summary: closer to the gauges, no better at catching the floods that mattered</h2>
+<p>The question is whether GRRR 2026 would serve the frameworks as well as the model each one was built on, or better. Two evaluations answer it from different sides. The first is hydrological: at the gauges the frameworks were built on, does the model's history match the river's? The second is humanitarian: do the years the model flags line up with the years people were affected and the years CERF paid for a flood response?</p>
+<div class="finding">
+<p>{{ holds("gauge_tracks_closer_in_somalia_and_chad") }}{{ holds("som_2026_closer_than_v5_everywhere") }}{{ holds("som_2026_not_below_season_model") }}<strong>At the gauges, GRRR 2026 follows the river more closely.</strong> Where a gauge test reports a rank correlation with the observed record, GRRR 2026 has the higher one at every gauge in Somalia and at N'Djamena in Chad, {{ G.rho_all_up_n|word }} stations in all. In Somalia that holds against GloFAS v5 in both seasons, and against Google's earlier model at {{ S.by_season.Gu.rho_up|length|word }} of {{ S.by_season.Gu.n|word }} gauges in Gu, and is level at the rest. In Nigeria, against Google's earlier model and a record the framework did not use, it is higher at {{ G.rho_by["Nigeria"].up|word }} of {{ G.rho_by["Nigeria"].n|word }} stations.</p>
+<p>{{ holds("gauge_not_consistently_better") }}{{ holds("gauge_no_framework_higher_everywhere_but_chad") }}<strong>It does not catch more floods.</strong> Counting observed events caught against false alarms, the critical success index of GRRR 2026 is higher than the incumbent's at {{ G.n_up }} of {{ G.n_stations }} stations, lower at {{ G.n_down }} and equal at {{ G.n_same }}. It is higher in Chad, lower in {{ G.lower_fw|reject("equalto", "Nigeria")|map("replace", " 2025", "")|list|andlist }}, and mixed across Somalia's gauges{{ holds("som_deyr_more_caught_than_glofas") }}{{ holds("som_gu_level_with_2023") }}, where it catches more Deyr floods than GloFAS v5 and the same number of Gu floods as Google's earlier model. In Nigeria, built on that earlier model, the 2026 release is lower at {{ plural(G.by["Nigeria"].down, "station") }} and equal at {{ G.by["Nigeria"].same|word }}.</p>
+<p>{{ holds("agree_flags_mostly_differ") }}<strong>The two models disagree more than their averages suggest.</strong> At {{ A.all.n|n }} river points matched between them in {{ I.n_scored }} countries, their daily series correlate at a median of {{ A.all.rho_daily|dec }}. Of the point-years either model puts above its 5-year level, {{ A.all.both_share|pct }} are flagged by both. A framework that switched model would have fired in different years.</p>
+<p>{{ holds("impact_rho_google_higher") }}{{ holds("impact_cerf_csi_google_higher_excludes_zero") }}{{ holds("impact_emdat_csi_within_noise") }}<strong>Across every country where CERF has funded a flood response, Google's history sits slightly closer to the humanitarian record.</strong> Pooled over {{ I.n_scored }} countries at the 5-year level, its national flood index correlates with EM-DAT people affected at {{ I.e5.rho_emdat_google|dec }} against {{ I.e5.rho_emdat_glofas|dec }} for GloFAS. Against the years CERF made a rapid-response flood allocation its critical success index is {{ I.c5.csi_google|dec }} against {{ I.c5.csi_glofas|dec }}, a difference of {{ I.c5.csi_diff|signed }} with a 90% interval of {{ iv(I.c5.csi_diff_lo, I.c5.csi_diff_hi) }}. Against EM-DAT's worst years the difference is within noise.</p>
+<p>{{ holds("ledger_2026_never_catches_more") }}{{ holds("ledger_pooled_cerf_fewer_caught") }}{{ holds("ledger_pooled_emdat_within_noise") }}<strong>At the frameworks' own stations and thresholds, the humanitarian record does not favour it.</strong> Over the {{ L.n|word }} frameworks with a comparable station, GRRR 2026 catches {{ L.pe.hits_grrr_2026 }} of {{ L.pe.n_impact_years }} EM-DAT impact years against the incumbents' {{ L.pe.hits_incumbent }}, a difference within noise, and {{ L.pc.hits_grrr_2026 }} of {{ L.pc.n_impact_years }} CERF years against {{ L.pc.hits_incumbent }}, {{ (-L.pc.diff)|word }} fewer with a 90% interval of {{ (-L.pc.diff_hi)|round|int }} to {{ (-L.pc.diff_lo)|round|int }} fewer. In no framework does it catch more.</p>
+</div>
+<p><strong>How the last two fit together.</strong> They are different tests. The country test asks whether a national index of rivers in flood rises in bad years, over {{ I.n_scored }} countries and thousands of points. The framework test asks whether one station at one threshold flags the years that mattered, over {{ L.pc.n_impact_years }} CERF years in {{ L.n|word }} countries. The first has the numbers to detect a small edge. The second is the one a framework's trigger lives on, and it is small enough that one year in one country moves it.</p>
+<p><strong>What none of this shows.</strong></p>
+<ul>
+<li><strong>Forecast skill.</strong> Every number is a reanalysis scored after the fact. Section 4 shows where the reanalysis is a fair stand-in for Google's reforecast and where it is not. No GloFAS reforecast is held, so a forecast-against-forecast test is not possible yet.</li>
+<li><strong>Out-of-sample performance.</strong> Flood levels are fitted on the same years the flags are counted over, for both models alike. The comparison between models is fair. The rates themselves are optimistic.</li>
+<li><strong>GloFAS v5.</strong> Only Somalia's Deyr comparison uses it. The other frameworks were built on v4, and the country test uses v4.</li>
+<li><strong>Impact.</strong> These models predict river flow. Who is affected depends on exposure, vulnerability and reporting, so a perfect flow model need not match the impact record.</li>
+</ul>
+<h3>By framework</h3>
+<div class="wrap"><table class="plan">
+<tr><th>Framework</th><th>Trigger reads</th><th>Gauge test, critical success index, 2026 v incumbent</th><th class="num">EM-DAT correlation in the country, Google v GloFAS v4</th><th class="num">CERF years in the country, CSI, Google v GloFAS v4</th></tr>
+{% for row in F.by_framework %}
+<tr><td class="fw">{{ row.name }}</td><td>{{ row.incumbent }}</td><td>{% if row.gauge %}<strong>{{ row.gauge.word }}</strong>{% if row.gauge.n == 1 %}: {{ row.gauge.rows[0].csi26|dec }} v {{ row.gauge.rows[0].csi_inc|dec }} ({{ row.gauge.rows[0].h26 }} v {{ row.gauge.rows[0].h_inc }} of {{ row.gauge.rows[0].n }} caught, false alarms {{ row.gauge.rows[0].fa26 }} v {{ row.gauge.rows[0].fa_inc }}){% else %}: {{ row.gauge.split }}{% endif %}{% if row.note %}<br><small>{{ row.note }}</small>{% endif %}{% else %}<small>{{ row.note }}</small>{% endif %}</td><td class="num">{{ row.e.rho_emdat_google|dec }} v {{ row.e.rho_emdat_glofas|dec }}</td><td class="num">{% if row.c.csi_google is not none %}{{ row.c.csi_google|dec }} v {{ row.c.csi_glofas|dec }} <small>({{ plural(row.c.n_impact_years, "year") }})</small>{% else %}<small>no allocation year</small>{% endif %}</td></tr>
+{% endfor %}
+</table></div>
+<p class="note">The gauge column is each framework's own test, GRRR 2026 against the model the framework was designed on (section 5). The two country columns are that country's row of the wider test (section 6), which compares Google with GloFAS v4 everywhere, so for Nigeria and Somalia they are not a comparison with the incumbent. One country's row rests on about twenty-five years and a handful of allocation years.</p>
+
+<h2 id="release">1. The release: a basin in every portfolio country, with gaps in some small ones</h2>
+<p>What was checked in <code>distributed_model_2026_11</code> before using it, read anonymously from Google's public bucket.</p>
+<div class="tiles">
+<div class="tile"><b>{{ F.coverage.with_prediction|n }}</b><span>sub-basins with predictions, of {{ F.coverage.outlets|n }} outlets</span></div>
+<div class="tile"><b>{{ F.coverage.portfolio_countries_complete }} of {{ F.coverage.portfolio_countries }}</b><span>portfolio countries with a prediction at every basin</span></div>
+<div class="tile"><b>{{ F.coverage.holed_chunks }} of {{ F.coverage.sample_chunks }}</b><span>sampled chunks of the reanalysis with missing days</span></div>
+<div class="tile"><b>{{ F.coverage.identity.issue_days_equal|n }} / {{ F.coverage.identity.issue_days_checked|n }}</b><span>issue days where lead 0 equals the reanalysis exactly</span></div>
+</div>
+<h3>What the two releases hold</h3>
+<div class="wrap"><table>
+<tr><th></th><th>2023 bucket</th><th>November 2026 release</th></tr>
+<tr><td>Keyed by</td><td>Flood Hub gauge id, <code>hybas_&lt;id&gt;</code></td><td>HydroBASINS sub-basin, <code>subhybas_&lt;id&gt;</code> (the same number)</td></tr>
+<tr><td>Basins</td><td>{{ F.coverage.r23.basins|n }}</td><td>{{ F.coverage.r26.basins|n }}</td></tr>
+<tr><td>Reanalysis</td><td>{{ F.coverage.r23.reanalysis_start }} to {{ F.coverage.r23.reanalysis_end }} ({{ F.coverage.r23.reanalysis_days|n }} days)</td><td>{{ F.coverage.r26.reanalysis_start }} to {{ F.coverage.r26.reanalysis_end }} ({{ F.coverage.r26.reanalysis_days|n }} days)</td></tr>
+<tr><td>Reforecast</td><td>issues {{ F.coverage.r23.reforecast_first_issue }} to {{ F.coverage.r23.reforecast_last_issue }} ({{ F.coverage.r23.reforecast_issues|n }}), leads {{ F.coverage.r23.lead_min_days }} to {{ F.coverage.r23.lead_max_days }} days</td><td>issues {{ F.coverage.r26.reforecast_first_issue }} to {{ F.coverage.r26.reforecast_last_issue }} ({{ F.coverage.r26.reforecast_issues|n }}), leads {{ F.coverage.r26.lead_min_days }} to {{ F.coverage.r26.lead_max_days }} days</td></tr>
+<tr><td>Return periods shipped</td><td>yes, in <code>return_periods.zarr</code></td><td>{{ holds("coverage_no_return_period_gaps") }}{{ F.coverage.r26.return_periods_years|map("string")|map("replace", ".0", "")|join(", ") }} years, no gaps</td></tr>
+</table></div>
+<h3>Basins per portfolio country</h3>
+<p>{{ holds("coverage_every_portfolio_country_has_basins") }}Every outlet was joined to a country polygon. The {{ F.coverage.portfolio_countries }} countries are those with an OCHA/CERF anticipatory action framework; shaded rows have a flood framework or, for Somalia, a flood analysis. {{ F.coverage.portfolio_countries_complete }} have a prediction at every basin{% for c in F.coverage.incomplete %}; {{ c.country }} lacks {{ c.missing|word }}{% endfor %}.</p>
+<details><summary>Show the {{ F.coverage.portfolio_countries }} countries</summary>
+<div class="wrap"><table>
+<tr><th>ISO</th><th>Country</th><th class="num">Basins</th><th class="num">With prediction</th><th class="num">Missing</th><th></th></tr>
+{% for c in F.coverage.countries %}
+<tr{% if c.flood %} class="flood"{% endif %}><td class="iso">{{ c.iso }}</td><td>{{ c.country }}{% if c.flood %} <span class="tag">flood</span>{% endif %}</td><td class="num">{{ c.basins|n }}</td><td class="num">{{ c.with_prediction|n }}</td><td class="num {{ 'warn' if c.missing else 'ok' }}">{{ c.missing }}</td><td class="bar"><span style="width:{{ (100 * c.basins / F.coverage.max_basins)|dec(1) }}%"></span></td></tr>
+{% endfor %}
+</table></div></details>
+<p>The {{ F.coverage.missing|n }} basins without predictions are {{ F.coverage.missing_north|n }} in {{ F.coverage.missing_north_names|andlist }}, {{ F.coverage.missing_no_country|n }} outside every country polygon{% for b in F.coverage.missing_elsewhere %}, and {{ b.n|word }} in {{ b.country }}{% endfor %}. {{ F.coverage.outside_every_country|n }} outlets in all fall outside every polygon, on coasts and lakes; Google labels its outlet file unofficial.</p>
+<h3>Missing values inside the stores</h3>
+<p>{{ holds("coverage_reanalysis_has_gaps") }}{{ holds("coverage_reforecast_has_no_gaps") }}{{ holds("coverage_no_basin_is_all_missing") }}{{ holds("coverage_gaps_end_before_2000") }}{{ holds("coverage_drawn_basins_have_no_gap") }}A basin can exist and still have gaps. For each portfolio country three basins were drawn at random and each one's full storage chunk of 128 basins was read from both stores: {{ F.coverage.sample_basins|n }} basins in {{ F.coverage.sample_chunks }} distinct chunks. The reforecast has no missing value in any of them, and no basin is missing entirely. The reanalysis has missing days in {{ F.coverage.holed_chunks }} chunks, at {{ F.coverage.holed_basins }} basins: runs that start with the record and end by {{ F.coverage.holed_last|date }}. None of the basins drawn has a gap itself; the gaps are in neighbours in the same chunk, which are consecutive basin ids and not necessarily in the same country. The largest basin with a gap drains {{ F.coverage.holed_largest_km2|n }} km². An earlier check of twelve countries found none, so this is a correction.</p>
+<p>No station or point scored on this page has a gap. The station loaders stop on a missing value, and none of the {{ I.points|n }} points of section 6 was short of a full year.</p>
+<details><summary>Show the sample per country</summary>
+<div class="wrap"><table>
+<tr><th>ISO</th><th class="num">Chunks</th><th class="num">Basins</th><th class="num">Missing, reanalysis</th><th class="num">Basins with a gap</th><th class="num">Missing, reforecast</th><th class="num">Basins missing entirely</th></tr>
+{% for s in F.coverage.sample %}
+<tr><td class="iso">{{ s.iso }}</td><td class="num">{{ s.chunks }}</td><td class="num">{{ s.basins }}</td><td class="num {{ 'warn' if s.ra else 'ok' }}">{{ s.ra|dec(1) }}%</td><td class="num">{{ s.holed }}</td><td class="num ok">{{ s.rf|dec(1) }}%</td><td class="num ok">{{ s.allnan }}</td></tr>
+{% endfor %}
+</table></div></details>
+<h3>Lead 0 is not a forecast</h3>
+<p>{{ holds("coverage_identity_holds") }}Google labels reanalysis day T as the window from T to T + 1 day, and a reforecast issued at T with lead L as the window ending at T + L. So the lead-0 value issued on T + 1 is the reanalysis for day T. At <code>{{ F.coverage.identity.basin }}</code> the two are equal to the last digit on all {{ F.coverage.identity.issue_days_checked|n }} issue days. A check that the reforecast matches the reanalysis at lead 0 is true by construction; section 4 runs it at leads 1 to {{ F.coverage.r26.lead_max_days }}.</p>
+
+<h2 id="frameworks">2. The frameworks: what each trigger reads and how it was evaluated</h2>
+<p>Read from public sources only: the knowledge-base page of each framework, the published framework document and the framework's public code repository. Two questions per framework. Was its own evaluation a calibration (set a threshold to hit a target return period) or a skill test (score the model against something it did not see)? And what was the truth: a gauge or observed record, a humanitarian impact record, or both?</p>
+<div class="legend">How impact data was used: <span class="chip lv-scored">Scored</span> the truth set <span class="chip lv-design">Design input</span> set a threshold, the target events or a budget split <span class="chip lv-shown">Shown</span> displayed beside trigger years <span class="chip lv-context">Context</span> picked areas or narrative <span class="chip lv-none">None found</span></div>
+{% set truth_label = {"gauge": "River gauge", "satellite": "Satellite flood extent", "impact": "Impact record", "none": "No outside record"} %}
+{% set level_label = {"scored": "Scored", "design": "Design input", "shown": "Shown", "context": "Context", "none": "None found"} %}
+<div class="wrap"><table class="review">
+<tr><th>Framework</th><th>Status</th><th>Judged against</th><th>Impact data</th></tr>
+{% for r in review %}
+<tr><td class="fw"><a href="#fw-{{ r.id }}">{{ r.name }}</a></td><td>{{ r.status }}</td><td>{{ truth_label[r.truth_kind] }}</td><td><span class="chip lv-{{ r.impact_level }}">{{ level_label[r.impact_level] }}</span></td></tr>
+{% endfor %}
+</table></div>
+<p>The detail behind each row, with what the framework reported:</p>
+{% for r in review %}
+<details class="fwcard" id="fw-{{ r.id }}"><summary><strong>{{ r.name|e }}</strong> <span>{{ r.status|e }}</span></summary>
+<dl>
+<dt>Trigger</dt><dd>{{ r.trigger.text|e }}</dd>
+<dt>Its own evaluation</dt><dd>{{ r.evaluation.text|e }}</dd>
+<dt>Truth: gauge or observation</dt><dd>{{ r.truth.text|e }}</dd>
+<dt>Impact data <span class="chip lv-{{ r.impact_level }}">{{ level_label[r.impact_level] }}</span></dt><dd>{{ r.impact.text|e }}</dd>
+<dt>Metric and period reported</dt><dd>{{ r.metric.text|e }}</dd>
+<dt>Knowledge-base pages</dt><dd>{% for pg in r.kb_pages %}<a href="{{ kb }}{{ pg }}">{{ pg }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</dd>
+</dl>
+</details>
+{% endfor %}
+<p class="note">Each cell cites the passages it was written from (<a href="{{ repo }}/blob/{{ build.ref }}/reference/review.toml"><code>reference/review.toml</code></a>), and a script checks every passage against its source at a recorded commit. The grading of how impact data was used is this review's reading of those passages. The team's internal documents were also read during the stock-take of November 2026; what only they support is not on this page.</p>
+{% set kinds = {} %}{% for k in ("gauge", "satellite", "impact", "none") %}{% set _ = kinds.update({k: review|selectattr("truth_kind", "equalto", k)|map(attribute="name")|list}) %}{% endfor %}
+{% set scored = review|selectattr("impact_level", "equalto", "scored")|map(attribute="name")|list %}
+<p>The pattern across the {{ review|length|word }}: the truth set is usually a physical record of the flood. {{ kinds.gauge|length|word|capitalize }} were judged against a river gauge ({{ kinds.gauge|andlist }}) and {{ kinds.satellite|length|word }} against satellite flood extent ({{ kinds.satellite|andlist }}). {{ kinds.none|length|word|capitalize }} had no outside record ({{ kinds.none|andlist }}). Impact data mostly came in as a design input, a display beside the trigger years, or context: only {{ scored|andlist }} put an impact record in the place of truth. That is the gap section 6 addresses for every framework at once.</p>
+
+<h2 id="reach">3. Are the two models compared on the same reach?</h2>
+<p>A comparison at a station only means something if both series are the same stretch of river. Google's release is keyed by sub-basin; the frameworks know their stations as a GloFAS grid cell or a gauge. Each station's Google basin is derived by one rule and checked by drainage area, and every station has a map on the <a href="../stations/">station audit page</a>.</p>
+<ol>
+<li>Where the framework triggers on Google basins, its own basins are used.</li>
+<li>Otherwise the basin is the one whose polygon contains the framework's GloFAS cell, or its gauge where there is no model cell.</li>
+<li>The basin's drainage area must be within 10% of the GloFAS upstream area there. If it is not, a confluence or a grid offset sits between them, and the adjacent basin whose area matches is taken.</li>
+</ol>
+<div class="finding">
+<p>{{ holds("stations_none_fails") }}{{ holds("stations_framework_basins_agree_with_rule") }}{{ holds("stations_checks_are_grdc") }}<strong>{{ ST.n_ok }} of {{ ST.n }} stations pass; {{ ST.checks|length|word }} are marked for a second look, and neither is a framework's trigger station.</strong> For all {{ ST.n_framework }} stations whose basin is the framework's own, the rule applied independently lands on the same basin. The largest area difference at a station that passes is {{ ST.max_pct_ok|dec(0) }}%.</p>
+<p>{{ holds("stations_chatara_differs_from_spoke") }}<strong>Chatara moved.</strong> The Nepal repository records basin {{ ST.chatara_spoke.hybas }} for Chatara, which drains {{ ST.chatara_spoke.basin_km2|n }} km². The framework's GloFAS cell drains {{ ST.chatara.cell_km2|n }} km² and falls in basin {{ ST.chatara.hybas }}, {{ ST.chatara.basin_km2|n }} km². The recorded basin {{ ST.chatara_spoke.relation|replace("km2", "km²") }}: the Tamor. Both are scored in section 5, and the result at the trigger's level is the same on either.</p>
+<p>{{ holds("stations_lokoja_carries_combined_flow") }}<strong>Lokoja is below the Benue confluence.</strong> The Nigeria notebook paired the Lokoja gauge with the Niger above the confluence. Observed flows settle it: on the {{ ST.lokoja.common_days_baro|n }} days Lokoja, Baro and Makurdi all report, Lokoja averages {{ ST.lokoja.lokoja_vs_baro|n }} m³/s against {{ ST.lokoja.baro|n }} at Baro on the Niger above the confluence and {{ ST.lokoja.makurdi|n }} at Makurdi on the Benue, and it is within {{ (100 * (ST.lokoja.lokoja_vs_onitsha / ST.lokoja.onitsha - 1))|abs|dec(0) }}% of Onitsha downstream.</p>
+{% for u in ST.checks %}
+<p><strong>{{ u.station.split(" (GRDC")[0] }} is marked check.</strong> {{ u.reason[0]|upper }}{{ u.reason[1:]|replace("km2", "km²") }}. Both basins are scored.</p>
+{% endfor %}
+</div>
+
+<h2 id="proxy">4. Does the reanalysis stand in for the forecast?</h2>
+<p>A trigger fires on a forecast; this page scores reanalyses. That substitution is only fair where the forecast at the framework's lead ranks floods the way the reanalysis does. Google's reforecast covers issue days from {{ P.first_issue_year }}, so the check can be run on its side: at each trigger station and each lead from 1 to 10 days, the reforecast is paired with the reanalysis for the same day, and the seasonal peaks of the two are rank-correlated across seasons. A station passes at a lead when that correlation is at least {{ P.holds }}. The same check cannot be run for GloFAS, whose reforecast is not held.</p>
+<figure class="fig">{{ fig.proxy_summary }}</figure>
+<figure class="fig">{{ fig.proxy_heatmap }}</figure>
+<div class="finding">
+<p>{{ holds("proxy_main_stem_holds_to_7") }}{{ holds("proxy_somalia_holds_to_7") }}{{ holds("proxy_others_hold_to_7") }}{{ holds("proxy_fail_list") }}<strong>The reanalysis is a fair stand-in to a week ahead at {{ P.n_hold7 }} of {{ P.n }} station-seasons.</strong> The {{ P.n_main|word }} Benue main-stem gauges, all {{ P.som_n|word }} Somalia station-seasons, N'Djamena, Bahadurabad, Mawa and Niamey rank their seasonal peaks the same way in the reforecast and the reanalysis at lead 7. {{ holds("proxy_chad_bangladesh_cover_action") }}{{ holds("proxy_niger_has_no_forecast_lead") }}For Chad and Bangladesh that covers the lead the action trigger fires at, at every station. Niger's trigger is an observed level, so it has no forecast lead to cover.</p>
+<p>{{ holds("proxy_nepal_fails_on_rank_not_magnitude") }}{{ holds("proxy_nepal_usable_to_2") }}{{ holds("proxy_nepal_readiness_not_covered") }}<strong>Nepal fails, on timing.</strong> At lead 7 the correlation is {{ P.chatara.rho[7]|dec }} at Chatara and {{ P.chisapani.rho[7]|dec }} at Chisapani, with intervals reaching below zero, while the forecast's magnitude on high-flow days stays within 5% of the reanalysis. Monsoon peaks there are short, and a week-ahead forecast does not place them. The reanalysis stands in to lead {{ P.chatara.lead_ok }}, short of the framework's {{ P.by_framework["Nepal 2025"].readiness }}-day readiness lead. Nothing on this page says how GRRR would do as Nepal's trigger.</p>
+<p>{{ holds("proxy_tributary_loses_rank_early") }}<strong>One Nigerian gauge fails.</strong> The tributary gauge the 2026 design keeps by choice is at {{ P.trib.rho[3]|dec }} by lead 3 and {{ P.trib.rho[7]|dec }} by lead 7, and its forecast runs at {{ P.trib.ratio[7]|dec }} of the reanalysis on high-flow days.</p>
+<p>{{ holds("proxy_benue_drift") }}{{ holds("proxy_akokoro_just_short") }}<strong>Two smaller things.</strong> On the Benue main stem the forecast runs below the reanalysis on days above the 2-year level: {{ P.main_ratio5|rng }} of it at lead 5 and {{ P.main_ratio7|rng }} at lead 7. A threshold fitted on the reanalysis and applied to a week-ahead forecast there would fire less often than its nominal return period. And Akokoro in Uganda is just short at lead 7, {{ P.akokoro.rho[7]|dec }}, and passes to lead {{ P.akokoro.lead_ok }}.</p>
+</div>
+<details><summary>Show the numbers</summary>
+<div class="wrap"><table class="plan">
+<tr><th>Station</th><th>Basin</th><th class="num">peak ρ, lead 3</th><th class="num">5</th><th class="num">7</th><th class="num">10</th><th class="num">ρ at 7, 5th to 95th</th><th class="num">ratio, lead 5</th><th class="num">7</th><th class="num">10</th><th class="num">days above 2-yr at 7</th><th class="num">holds to lead</th></tr>
+{% for r in P.table %}
+<tr><td class="fw">{{ r.label }}</td><td class="iso">{{ r.subhybas|replace("subhybas_", "") }}</td>{% for L_ in (3, 5, 7, 10) %}<td class="num {{ 'ok' if r.rho[L_] >= P.holds else ('warn' if r.rho[L_] < 0.9 else '') }}">{{ r.rho[L_]|dec }}</td>{% endfor %}<td class="num">{{ r.lo7|dec }} to {{ r.hi7|dec }}</td>{% for L_ in (5, 7, 10) %}<td class="num">{% if r.ratio[L_] is none %}–{% else %}{{ r.ratio[L_]|dec }}{% endif %}</td>{% endfor %}<td class="num">{{ r.n7 }}</td><td class="num {{ 'ok' if r.lead_ok >= 7 else ('warn' if r.lead_ok < 3 else '') }}">{{ r.lead_ok if r.lead_ok else "none" }}</td></tr>
+{% endfor %}
+</table></div></details>
+
+<h2 id="gauges">5. Evaluation 1: at the frameworks' gauges</h2>
+<p>Each framework's own gauge test, run with the model it was designed on and with GRRR 2026 through the same code. The tests differ in what counts as an event: episodes above a 3-year level in Somalia, danger-level crossings in Nepal, severe floods in Bangladesh, years above a 4-year level in Chad. Each reduces to the same four numbers: rank correlation with the observed record where the test has one, observed events caught, false alarms, and the critical success index (CSI), which is events caught over events caught plus missed plus false alarms. Both models of a pair are held to the same threshold convention.</p>
+<figure class="fig wide">{{ fig.gauge }}</figure>
+<p>Where a published number exists, the same code first reproduces it with the model that produced it. That is the check that the method is the framework's own.</p>
+
+<h3>Somalia: against the SWALIM gauges</h3>
+<p>Somalia's mechanism is an analysis, not yet a CERF framework. Its adopted design gives each season's windows one model: Google in Gu and GloFAS v5 in Deyr. So GRRR 2026 has two incumbents here, Google's earlier model (GRRR 2023) for Gu floods and GloFAS v5 for Deyr floods. The figures and tables show all three models at every gauge.</p>
+<figure class="fig">{{ fig.som_corr }}</figure>
+<figure class="fig">{{ fig.som_pod }}</figure>
+<div class="finding">
+<p>{{ holds("som_published_reproduced") }}<strong>Reproduction.</strong> The 2023 bucket through this code gives the spoke's published episode scores at all {{ S.n_gauges|word }} gauges and, with the lag counted as the spoke counts it, its daily correlation within 0.005 at {{ S.n_repro }} of {{ S.n }} station-seasons. Dollow differs by up to {{ S.max_repro_gap|dec }}: the spoke moved Dollow to the main-stem basin after its table was written. {{ holds("som_lag_in_days_moves_little") }}The spoke shifts the gauge record by rows after its missing days are dropped, so across a gap in the record a lag of three is not three days. The figures and tables here count the lag in days, which moves the correlation by at most {{ S.max_day_gap|dec(3) }}. {{ holds("som_gu_correlation_agrees_with_spoke_replay") }}The spoke's own replay of the Gu windows on the new model ({{ LV.som_replay_date|date }}) reports a median Gu correlation of {{ S.gu_median_spoke.Juba[0]|dec }} on the earlier model and {{ S.gu_median_spoke.Juba[1]|dec }} on the new one for the Juba, and {{ S.gu_median_spoke.Shabelle[0]|dec }} and {{ S.gu_median_spoke.Shabelle[1]|dec }} for the Shabelle. This code gives {{ S.gu_median.Juba[0]|dec }} and {{ S.gu_median.Juba[1]|dec }}, and {{ S.gu_median.Shabelle[0]|dec }} and {{ S.gu_median.Shabelle[1]|dec }}, each within 0.01 before rounding.</p>
+<p>{{ holds("som_2026_closer_than_v5_everywhere") }}<strong>Against GloFAS v5, GRRR 2026 tracks every gauge more closely in both seasons</strong>: daily correlation {{ S.g26_rng|rng }} against {{ S.v5_rng|rng }}.</p>
+<p>{{ holds("som_2026_catches_at_least_as_many_as_v5") }}<strong>On episodes it catches as many or more, with more false alarms at most gauges.</strong> With both models at their own 3-year quantile, GRRR 2026 catches more episodes at {{ S.more_caught|andlist }} and the same number at {{ S.same_caught|andlist }}. It raises more false alarms at {{ S.more_fa|andlist }}{% if S.fewer_fa %} and fewer at {{ S.fewer_fa|andlist }}{% endif %}.</p>
+<p><strong>Season by season, against the model that season runs on.</strong> In Deyr, against GloFAS v5, GRRR 2026 catches {{ S.by_season.Deyr.h26 }} of {{ S.by_season.Deyr.obs }} episodes where GloFAS v5 catches {{ S.by_season.Deyr.h_inc }}, with {{ S.by_season.Deyr.fa26 }} false alarms against {{ S.by_season.Deyr.fa_inc }}. In Gu, against GRRR 2023, it catches {{ S.by_season.Gu.h26 }} of {{ S.by_season.Gu.obs }} against {{ S.by_season.Gu.h_inc }}, with {{ S.by_season.Gu.fa26 }} false alarms against {{ S.by_season.Gu.fa_inc }}. Its daily correlation is above the season's model at {{ S.n_season_rho_up }} of {{ S.n }} gauge-seasons and level at the rest. Counted this way, an episode against the model of the season it starts in, its CSI is higher at {{ G.by["Somalia"].up|word }} gauges, lower at {{ G.by["Somalia"].down|word }} and equal at {{ G.by["Somalia"].same|word }}.</p>
+<p>{{ holds("som_gain_over_2023_is_in_deyr") }}{{ holds("som_never_below_2023") }}{{ holds("som_gu_lag_flips") }}<strong>Against the 2023 bucket the gain is in Deyr</strong>: daily correlation {{ S.deyr23|rng }} before, {{ S.deyr26|rng }} now; in Gu {{ S.gu23|rng }} before and {{ S.gu26|rng }} now. One cost is timing. Against each station's own gauge, in Gu the 2023 bucket moved with the river or up to {{ S.gu_own23[1] }} days ahead of it, and the 2026 release runs {{ -S.gu_own26[1] }} to {{ -S.gu_own26[0] }} days behind it at every gauge.</p>
+<p>{{ holds("som_jowhar_poor_for_all") }}<strong>Jowhar is poor for every model</strong>: at most a quarter of its episodes caught.</p>
+</div>
+<details><summary>Show the numbers</summary>
+<div class="wrap"><table class="plan">
+<tr><th>Station</th><th>Season</th><th class="num">published ρ (2023 bucket)</th><th class="num">GloFAS v5</th><th class="num">GRRR 2023</th><th class="num">GRRR 2026</th><th class="num">best lag, days: v5 / 23 / 26</th><th class="num">against own gauge, ρ: v5 / 23 / 26</th><th class="num">against own gauge, best lag: v5 / 23 / 26</th></tr>
+{% for r in S.corr %}
+<tr><td class="fw">{{ r.station }}</td><td>{{ r.season }}</td><td class="num">{{ r.pub|dec }}</td><td class="num">{{ r.v5|dec }}</td><td class="num">{{ r.g23|dec }}</td><td class="num"><b>{{ r.g26|dec }}</b></td><td class="num">{{ r.lag_v5 }}{{ "*" if r.edge_v5 }} / {{ r.lag23 }}{{ "*" if r.edge23 }} / {{ r.lag26 }}{{ "*" if r.edge26 }}</td><td class="num">{{ r.own_v5|dec }} / {{ r.own23|dec }} / {{ r.own26|dec }}</td><td class="num">{{ r.lag_own_v5 }} / {{ r.lag_own23 }} / {{ r.lag_own26 }}</td></tr>
+{% endfor %}
+</table></div>
+<p class="note">A positive lag means the model moves ahead of the gauge, a negative one behind it. The first lag column is against the river's reference gauge, as the correlations beside it are, so it mixes the model's timing with the distance between the two gauges; the timing statement above uses each station's own gauge.{% if S.any_edge %} An asterisk marks a best lag at the edge of the range of lags searched: the true lag may lie beyond it.{% endif %}</p>
+<div class="wrap"><table class="plan">
+<tr><th>Station</th><th class="num">gauge episodes</th><th class="num">model episodes: published / v5 / 23 / 26</th><th class="num">caught: published / v5 / 23 / 26</th><th class="num">false-alarm ratio: published / v5 / 23 / 26</th><th class="num">2026 at own quantile: caught, false alarms</th></tr>
+{% for e in S.eps %}
+<tr><td class="fw">{{ e.station }}</td><td class="num">{{ e.obs }}</td><td class="num">{{ e.pub.n }} / {{ e.v5.n }} / {{ e.g23.n }} / {{ e.g26.n }}</td><td class="num">{{ e.pub.pod|dec }} / {{ e.v5.pod|dec }} / {{ e.g23.pod|dec }} / <b>{{ e.g26.pod|dec }}</b></td><td class="num">{{ e.pub.far|dec }} / {{ e.v5.far|dec }} / {{ e.g23.far|dec }} / <b>{{ e.g26.far|dec }}</b></td><td class="num">{{ e.g26d.hits }} of {{ e.obs }}, {{ e.g26d.fa }}</td></tr>
+{% endfor %}
+</table></div>
+<p class="note">Google's columns use the levels each release ships, which is what reproduces the published scores. The comparison with GloFAS v5 in the figure at the top of this section puts both models at their own quantile (last column), because GloFAS v5 ships no levels. The shipped levels sit lower: they catch one more episode at {{ S.shipped_more_caught|andlist }}, with more false alarms at {{ "every gauge" if S.shipped_more_fa|length == S.n_gauges else S.shipped_more_fa|andlist }}.</p>
+</details>
+
+<h3>Nepal: against DHM danger-level crossings</h3>
+{% set N = F.npl %}
+<figure class="fig">{{ fig.npl }}</figure>
+<div class="finding">
+<p>{{ holds("npl_published_reproduced") }}<strong>Reproduction.</strong> The 2023 bucket gives the published {{ N.pub_grrr }} crossings at Chisapani at the 2-year level, and GloFAS v4 the published {{ N.pub_glofas }}.</p>
+<p>{{ holds("npl_chatara_poor_for_all") }}{{ holds("npl_chatara_rp5_same_catch_more_fa") }}<strong>At Chatara, the 2025 trigger station, no model does well, and GRRR 2026 adds false alarms.</strong> No model matches more than {{ N.chatara_best }} of the {{ N.chatara_n }} crossings at either level. At the trigger's 5-year level GRRR 2026 matches {{ of(N.cha5.m26) }}, as GloFAS v4 does, with {{ N.cha5.m26.fa }} false alarms against {{ N.cha5_gl.m26.fa }}.</p>
+<p>{{ holds("npl_chisapani_drops_on_2026") }}{{ holds("npl_chisapani_rp2_same_catch_no_more_fa") }}<strong>At Chisapani the 2026 release is behind the 2023 bucket and catches as many crossings as GloFAS.</strong> It matches {{ of(N.chi2.m26) }} at the 2-year level, from {{ of(N.chi2.m23) }}, and {{ of(N.chi5.m26) }} at the 5-year level, from {{ of(N.chi5.m23) }}. GloFAS v4 also matches {{ of(N.chi2_gl.m26) }} at the 2-year level, with {{ N.chi2_gl.m26.fa }} false alarms against {{ N.chi2.m26.fa }} for GRRR 2026.</p>
+<p>{{ holds("npl_event_rule_moves_false_alarms_only") }}<strong>False alarms count spells.</strong> An unbroken run of days above the level is one event here. The Nepal repository's rule splits an exceedance longer than a week into several events. The crossings caught are the same under either rule in all {{ N.n_cells }} cells of the table below, and the false alarms are lower under this one in {{ N.n_fa_moved }}. Under the repository's rule GRRR 2026 has {{ N.chi2.m26.fa_book }} false alarms at Chisapani at the 2-year level and GloFAS v4 has {{ N.chi2_gl.m26.fa_book }}.</p>
+<p>{{ holds("npl_basin_choice_same_at_rp5") }}<strong>The basin correction does not change Chatara's result.</strong> On the basin the Nepal repository records, GRRR 2026 gives the same {{ of(N.spoke5) }} with {{ N.spoke5.fa }} false alarms at the 5-year level.</p>
+<p>The DHM record at Chatara ends in {{ N.chatara_end }} and holds {{ N.chatara_n|word }} crossings. With section 4's finding for Nepal, this test says little about a trigger there.</p>
+</div>
+<details><summary>Show the numbers</summary>
+<div class="wrap"><table class="plan">
+<tr><th>Station</th><th>Level</th><th>Model</th><th>Threshold from</th><th class="num">2023 bucket: matched, false alarms (under the repository's rule)</th><th class="num">2026 release: matched, false alarms (under the repository's rule)</th></tr>
+{% for r in N.table %}
+<tr><td class="fw">{{ r.station }}</td><td>{{ r.rp }}-year</td><td>{{ r.source }}</td><td>{{ {"quantile_full": "quantile of own annual maxima", "shipped": "the release's table", "dashboard": "Copernicus dashboard"}[r.conv] }}</td>{% if r.source == "GRRR" %}<td class="num">{{ of(r.m23) }}, {{ r.m23.fa }} ({{ r.m23.fa_book }})</td><td class="num">{{ of(r.m26) }}, {{ r.m26.fa }} ({{ r.m26.fa_book }})</td>{% else %}<td class="num" colspan="2">{{ of(r.m26) }}, {{ r.m26.fa }} ({{ r.m26.fa_book }})</td>{% endif %}</tr>
+{% endfor %}
+</table></div></details>
+
+<h3>Nigeria: against GRDC discharge (the benchmark's test, not the framework's)</h3>
+{% set NG = F.nga %}
+<p>The endorsed Nigeria framework chose and scored its gauges against FloodScan flood extent. That evaluation is not re-run here; the framework's repository replayed it on the new model in November and found the same activation years and the same scores against FloodScan. What is run is a comparison with GRDC observed discharge, the only observed flow held for Nigeria, which a notebook in the framework's repository had started. The stations are GRDC's, mostly on the Niger and lower Benue, not the framework's ten trigger gauges. The framework was designed on Google's earlier model, the 2023 bucket, so that is the incumbent.</p>
+<figure class="fig">{{ fig.nga }}</figure>
+<div class="finding">
+<p><strong>Reproduction: none possible.</strong> The notebook shows its correlations inside figures only, so there is no published number to check this code against.</p>
+<p>{{ holds("nga_2026_never_higher_csi") }}<strong>On 3-year flood years GRRR 2026 is nowhere ahead of the 2023 bucket.</strong> Of the {{ NG.n_scored|word }} stations with enough complete years, its CSI is lower at {{ NG.csi_down|andlist }} and equal at {{ NG.csi_same|andlist }}. Its annual-peak correlation is higher at {{ NG.peak_up|andlist }} and lower at {{ NG.peak_down|andlist }}.</p>
+<p>{{ holds("nga_basin_choice_matters") }}{{ holds("nga_yidere_bode_is_check") }}<strong>The result depends on the basin.</strong> At {{ NG.flips|andlist }} the direction changes between the basin the gauge falls in and the basin the notebook used. Lokoja's is settled by observed flow (section 3). Yidere Bode's is not: its coordinates put it within their own precision of the Sokoto confluence, and on the notebook's basin above the confluence the 2026 release is lower, {{ NG.yb_notebook.csi26|dec }} against {{ NG.yb_notebook.csi23|dec }}, where on the basin below it the two are equal.</p>
+<p>{{ NG.n_scored|word|capitalize }} stations on {{ NG.years[0] }} to {{ NG.years[1] }} years each is a thin base, and {{ NG.excluded|length|word }} more ({{ NG.excluded|map(attribute="station")|list|andlist }}) have under fifteen complete years and carry a daily correlation only.</p>
+</div>
+<details><summary>Show the numbers</summary>
+<div class="wrap"><table class="plan">
+<tr><th>Station</th><th>Basin</th><th class="num">km²</th><th class="num">years</th><th class="num">daily ρ 23 / 26</th><th class="num">annual-peak ρ 23 / 26</th><th class="num">3-yr hits / false alarms / misses, 23 → 26</th><th class="num">CSI 23 / 26</th></tr>
+{% for r in NG.table %}
+<tr{% if r.role != "used" %} class="sub"{% endif %}><td class="fw">{{ r.station if r.role == "used" else "" }}</td><td>{{ r.hybas }}{% if r.role != "used" %} <small>notebook</small>{% endif %}</td><td class="num">{{ r.basin_km2|n }}</td>{% if r.excluded %}<td class="num">{{ r.years }}</td><td class="num">{{ r.daily23|dec }} / {{ r.daily26|dec }}</td><td colspan="3"><small>{{ r.excluded }}</small></td>{% else %}<td class="num">{{ r.years }}</td><td class="num">{{ r.daily23|dec }} / {{ r.daily26|dec }}</td><td class="num">{{ r.peak_rho23|dec }} / {{ r.peak_rho26|dec }}</td><td class="num">{{ r.h23 }}/{{ r.fa23 }}/{{ r.m23 }} → {{ r.h26 }}/{{ r.fa26 }}/{{ r.m26 }}</td><td class="num">{{ r.csi23|dec }} / <b>{{ r.csi26|dec }}</b></td>{% endif %}</tr>
+{% endfor %}
+</table></div></details>
+
+<h3>Chad: against the observed level at N'Djamena</h3>
+{% set T = F.tcd %}
+<figure class="fig">{{ fig.tcd }}</figure>
+<div class="finding">
+<p>{{ holds("tcd_published_reproduced") }}<strong>Reproduction.</strong> GloFAS v4 through this code gives the framework document's result exactly: it misses {{ T.gl.fn|andlist }}, flags {{ T.gl.fp|andlist }} falsely, over {{ T.gl.n }} years, with its peak {{ T.pub_early }} days ahead of the observed one.</p>
+<p>{{ holds("tcd_2026_flags_more_observed_years") }}{{ holds("tcd_2026_higher_rho") }}{{ holds("tcd_same_lead") }}<strong>On the framework's own test GRRR 2026 does better than the model Chad runs on.</strong> It flags {{ T.g26.hits }} of the {{ T.n_obs }} observed 4-year years against {{ T.gl.hits }}, missing {{ T.g26.fn|andlist }} and adding {{ T.g26.fp|andlist }}, with a rank correlation of {{ T.g26.rho|dec }} against {{ T.gl.rho|dec }} and its peak {{ T.g26.early|dec(0) }} days ahead of the observed one against {{ T.gl.early|dec(0) }}.</p>
+<p>{{ holds("tcd_2023_same_hits_as_2026") }}The 2023 bucket also flags {{ T.g23.hits }} of {{ T.n_obs }} (it misses {{ T.g23.fn|andlist }} and adds {{ T.g23.fp|andlist }}), with a correlation of {{ T.g23.rho|dec }} and its peak {{ T.g23.early|dec(0) }} days ahead. One station and {{ T.gl.n }} years.</p>
+</div>
+
+<h3>Bangladesh: against FFWC severe floods at Bahadurabad</h3>
+{% set B = F.bgd %}
+<figure class="fig">{{ fig.bgd }}</figure>
+<div class="finding">
+<p>{{ holds("bgd_2026_behind_glofas") }}{{ holds("bgd_2026_behind_2023") }}<strong>GRRR 2026 catches fewer of the severe floods than GloFAS v4 or the 2023 bucket.</strong> The FFWC record holds {{ B.n|word }} severe floods, in {{ B.event_years|andlist }}. GloFAS v4, which the framework runs on, matches {{ of({"matched": B.gl.matched, "n": B.n}) }} with {{ B.gl.fa }} false alarms. GRRR 2026 matches {{ B.g26q.matched }} with {{ B.g26q.fa }} at its own quantile, or {{ B.g26s.matched }} with {{ B.g26s.fa }} at the level the release ships. The 2023 bucket matches {{ B.g23q.matched }} with {{ B.g23q.fa }}, or {{ B.g23s.matched }} with {{ B.g23s.fa }}.</p>
+<p>The framework's readiness trigger is a 15-day GloFAS ensemble forecast. A reanalysis test at one station is a reading of station skill only.</p>
+</div>
+<p class="note">Niger's trigger is the observed level at Niamey with no forecast model, so there is no incumbent to compare. Uganda's draft scores against an impact record across four zones; a Google leg has not been added to that pipeline.</p>
+
+<h2 id="countries">6. Evaluation 2: against the humanitarian record, in every country CERF has funded a flood response in</h2>
+<p>The gauge tests cover a handful of stations. This section asks the wider question: across every country where CERF has paid for a flood response, does either model's history of extreme years line up with the years people were affected and the years CERF paid? It compares Google's 2026 reanalysis with the GloFAS v4 reanalysis over {{ I.years[0] }} to {{ I.years[1] }} in the {{ I.n_countries }} countries with a CERF rapid-response flood application since {{ I.first_year }} ({{ I.applications }} applications, US${{ I.usd_m|n }} million).</p>
+<p><strong>Points.</strong> Each of Google's {{ I.outlets|n }} sub-basin outlets in these countries was matched to the GloFAS river cell within 10 km whose drainage area is closest to the sub-basin's, and kept when that cell drains at least 1,000 km² and the two areas agree within a factor of two: {{ I.points|n }} points, each one river cell in both models. Dropped: {{ I.drops.uparea_below_min|n }} under 1,000 km², {{ I.drops.cell_taken|n }} sharing a cell with a better-matched neighbour, {{ I.drops.area_mismatch|n }} with no cell of matching area in range. {{ I.no_points|andlist }} have no river of that size and drop out, leaving {{ I.n_scored }} countries. The <a href="../points/">point audit page</a> maps the points of every country.</p>
+<p><strong>Scoring.</strong> One rule for both models. At each point, the level at 2, 5 and 10 years from the model's own annual maxima; a point-year is flagged when its maximum reaches the level; the country's score for a year is the share of its points flagged. Impact is EM-DAT people affected by floods per year (2000 on) and whether CERF made a rapid-response flood allocation (2006 on). Two tests: the rank correlation of the score with EM-DAT affected, and a critical success index where model years are the years the score reaches its own level and impact years are EM-DAT's worst years at the same return period, or any CERF allocation year. Pooled rows rank within each country first, so a large country does not dominate.</p>
+<div class="finding">
+<p>{{ holds("impact_rho_google_higher") }}{{ holds("impact_rho_intervals_overlap") }}{{ holds("impact_both_correlations_modest") }}{{ holds("impact_google_ahead_in_most_countries_rho") }}<strong>Google's score correlates more with EM-DAT, and both correlations are modest.</strong> At the 5-year level, {{ I.e5.rho_emdat_google|dec }} [{{ I.e5.rho_emdat_google_lo|dec }}, {{ I.e5.rho_emdat_google_hi|dec }}] for Google against {{ I.e5.rho_emdat_glofas|dec }} [{{ I.e5.rho_emdat_glofas_lo|dec }}, {{ I.e5.rho_emdat_glofas_hi|dec }}] for GloFAS; the intervals overlap. Country by country Google's is the higher in {{ I.rho_wins }} of {{ I.rho_n }}.</p>
+<p>{{ holds("impact_cerf_csi_google_higher_excludes_zero") }}{{ holds("impact_cerf_edge_not_at_10") }}{{ holds("impact_emdat_csi_within_noise") }}<strong>On CERF allocation years Google has a small edge at the 5-year level.</strong> Its CSI is {{ I.c5.csi_google|dec }} against {{ I.c5.csi_glofas|dec }}: it catches {{ I.c5.hits_google }} of {{ I.c5.n_impact_years }} allocation years against {{ I.c5.hits_glofas }}, with {{ I.c5.fa_google }} false alarms against {{ I.c5.fa_glofas }}. The difference is {{ I.c5.csi_diff|signed }} {{ iv(I.c5.csi_diff_lo, I.c5.csi_diff_hi) }}. At the 10-year level the interval includes zero. Country by country its CSI is higher in {{ I.csi_wins }}, lower in {{ I.csi_losses }} and equal in {{ I.csi_ties }}. Against EM-DAT's worst years the difference at the 5-year level is {{ I.e5.csi_diff|signed }} {{ iv(I.e5.csi_diff_lo, I.e5.csi_diff_hi) }}, within noise.</p>
+<p>{{ holds("impact_riverine_filter_keeps_direction") }}{{ holds("impact_cerf_edge_survives_without_anticipatory") }}<strong>Two checks on the impact record leave the picture as it is.</strong> Without the floods EM-DAT types as flash, coastal or glacial-lake, which a river model on rivers of this size is not expected to see, Google's correlation is {{ I.river_e5.rho_emdat_google|dec }} against {{ I.river_e5.rho_emdat_glofas|dec }} and the CSI difference stays within noise. Without the {{ I.applications_aa }} CERF applications that were anticipatory, released on a forecast and not on a flood, Google's CSI is {{ I.noaa_c5.csi_google|dec }} against {{ I.noaa_c5.csi_glofas|dec }}, a difference of {{ I.noaa_c5.csi_diff|signed }} {{ iv(I.noaa_c5.csi_diff_lo, I.noaa_c5.csi_diff_hi) }}.</p>
+<p>These are in-sample rates on a coarse pairing: a national share of rivers in flood against a national count of people affected. They show which model's history sits closer to the record. They are not skill.</p>
+</div>
+<div class="wrap"><table class="plan">
+<tr><th>EM-DAT record</th><th class="num">Level, years</th><th class="num">Correlation with EM-DAT affected, Google [90% interval]</th><th class="num">GloFAS v4 [90% interval]</th><th class="num">EM-DAT worst years caught, Google / GloFAS</th><th class="num">False alarms</th><th class="num">CSI, Google / GloFAS [interval of the difference]</th></tr>
+{% for rp, r in I.rows_e %}
+<tr><td class="nw">{{ "all flood events" if loop.first }}</td><td class="num">{{ rp }}</td><td class="num">{{ r.rho_emdat_google|dec }} <small>[{{ r.rho_emdat_google_lo|dec }}, {{ r.rho_emdat_google_hi|dec }}]</small></td><td class="num">{{ r.rho_emdat_glofas|dec }} <small>[{{ r.rho_emdat_glofas_lo|dec }}, {{ r.rho_emdat_glofas_hi|dec }}]</small></td><td class="num">{{ r.hits_google }} / {{ r.hits_glofas }} of {{ r.n_impact_years }}</td><td class="num">{{ r.fa_google }} / {{ r.fa_glofas }}</td><td class="num">{{ r.csi_google|dec }} / {{ r.csi_glofas|dec }} <small>{{ iv(r.csi_diff_lo, r.csi_diff_hi) }}</small></td></tr>
+{% endfor %}
+{% for rp, r in I.variants_e %}
+<tr class="sub"><td>{{ "without flash, coastal and glacial-lake floods" if loop.first }}</td><td class="num">{{ rp }}</td><td class="num">{{ r.rho_emdat_google|dec }} <small>[{{ r.rho_emdat_google_lo|dec }}, {{ r.rho_emdat_google_hi|dec }}]</small></td><td class="num">{{ r.rho_emdat_glofas|dec }} <small>[{{ r.rho_emdat_glofas_lo|dec }}, {{ r.rho_emdat_glofas_hi|dec }}]</small></td><td class="num">{{ r.hits_google }} / {{ r.hits_glofas }} of {{ r.n_impact_years }}</td><td class="num">{{ r.fa_google }} / {{ r.fa_glofas }}</td><td class="num">{{ r.csi_google|dec }} / {{ r.csi_glofas|dec }} <small>{{ iv(r.csi_diff_lo, r.csi_diff_hi) }}</small></td></tr>
+{% endfor %}
+</table></div>
+<div class="wrap"><table class="plan">
+<tr><th>CERF record</th><th class="num">Level, years</th><th class="num">CERF allocation years caught, Google / GloFAS</th><th class="num">False alarms</th><th class="num">CSI, Google / GloFAS [interval of the difference]</th></tr>
+{% for rp, r in I.rows_c %}
+<tr><td class="nw">{{ "all rapid-response flood allocations" if loop.first }}</td><td class="num">{{ rp }}</td><td class="num">{{ r.hits_google }} / {{ r.hits_glofas }} of {{ r.n_impact_years }}</td><td class="num">{{ r.fa_google }} / {{ r.fa_glofas }}</td><td class="num">{{ r.csi_google|dec }} / {{ r.csi_glofas|dec }} <small>{{ iv(r.csi_diff_lo, r.csi_diff_hi) }}</small></td></tr>
+{% endfor %}
+{% for rp, r in I.variants_c %}
+<tr class="sub"><td>{{ "without anticipatory allocations" if loop.first }}</td><td class="num">{{ rp }}</td><td class="num">{{ r.hits_google }} / {{ r.hits_glofas }} of {{ r.n_impact_years }}</td><td class="num">{{ r.fa_google }} / {{ r.fa_glofas }}</td><td class="num">{{ r.csi_google|dec }} / {{ r.csi_glofas|dec }} <small>{{ iv(r.csi_diff_lo, r.csi_diff_hi) }}</small></td></tr>
+{% endfor %}
+</table></div>
+<p class="note">Pooled over {{ I.n_scored }} countries. In each table the grey rows repeat the test with one side of the impact record changed. The 2-year rows flag about half the years on each side by construction; the 5-year rows are the ones to read. EM-DAT snapshot of {{ F.meta.emdat_snapshot|date }}; CERF feed of {{ F.meta.cerf_feed|date }}.</p>
+<p>{{ holds("impact_emdat_typing_changed") }}<strong>Why the EM-DAT filter keeps "general" floods.</strong> EM-DAT's flood typing changed. In {{ I.periods[0]|replace("-", " to ") }}, {{ I.riverine_first|pct }} of flood events in these countries were typed riverine. In {{ I.periods[-1]|replace("-", " to ") }} it is {{ I.riverine_last|pct }}, with {{ I.general_last|pct }} typed "Flood (General)". Keeping only "riverine" would empty the last decade, so the filter removes what is typed as something else and keeps the rest.</p>
+<figure class="fig">{{ fig.country_rho }}</figure>
+<figure class="fig">{{ fig.country_csi }}</figure>
+
+<h3>The two models against each other</h3>
+<p>Per point over {{ I.years[0] }} to {{ I.years[1] }}: the rank correlation of the two daily series, the correlation of their annual maxima, the ratio of their 5-year levels, and how far the years each flags coincide.</p>
+<div class="wrap"><table class="plan">
+<tr><th>Rivers</th><th class="num">points</th><th class="num">daily ρ, median</th><th class="num">ρ under {{ A.low_rho }}</th><th class="num">of those, flowing in both</th><th class="num">annual-maximum ρ</th><th class="num">5-yr level ratio</th><th class="num">within 1.5×</th><th class="num">5-yr κ</th><th class="num">5-yr point-years: both / Google only / GloFAS only</th></tr>
+{% for lab, r, lw in A.rows %}
+<tr><td class="nw">{{ lab }}</td><td class="num">{{ r.n|n }}</td><td class="num">{{ r.rho_daily|dec }}</td><td class="num">{{ r.low|pct }}</td><td class="num">{{ lw.flowing|n }}</td><td class="num">{{ r.rho_amax|dec }}</td><td class="num">{{ r.ratio|dec }}</td><td class="num">{{ r.within|pct }}</td><td class="num">{{ r.kappa|dec }}</td><td class="num">{{ r.both|n }} / {{ r.google_only|n }} / {{ r.glofas_only|n }}</td></tr>
+{% endfor %}
+</table></div>
+<figure class="fig">{{ fig.agree_rho }}</figure>
+<figure class="fig">{{ fig.agree_ratio }}</figure>
+<div class="finding">
+<p>{{ holds("agree_rises_with_river_size") }}{{ holds("agree_flags_mostly_differ") }}<strong>The models agree more on large rivers, and not closely on any.</strong> The median daily correlation is {{ A.small.rho_daily|dec }} on rivers under 5,000 km², {{ A.mid.rho_daily|dec }} between 5,000 and 50,000 and {{ A.big.rho_daily|dec }} above. Their 5-year levels are within a factor of 1.5 at {{ A.all.within|pct }} of points. Of the point-years either flags at 5 years, {{ A.all.both_share|pct }} are flagged by both ({{ A.big.both_share|pct }} on the largest rivers).</p>
+<p>{{ holds("agree_low_pairs_more_common_on_small_rivers") }}{{ holds("agree_low_pairs_mostly_dry_channels") }}{{ holds("agree_low_pairs_concentrated") }}<strong>Are the pairs the same river?</strong> The matching rule picks by drainage area, so a matching area is not evidence. The independent sign is the correlation: {{ A.low.n_low|n }} points ({{ A.all.low|pct }}) have a daily correlation under {{ A.low_rho }}. {{ A.low.dry_share|pct }} of those are channels where at least one model's mean flow is under {{ A.dry_m3s }} m³/s, and {{ A.low_top_share|pct }} are in {{ A.low_top|map(attribute="country")|map("replace", "Republic of the Sudan", "Sudan")|list|andlist }}: dry Saharan channels with large nominal drainage areas, where a low correlation says little. That leaves {{ A.low.flowing|n }} points ({{ A.low.flowing_share|pct(1) }}) where both models have flow and barely move together, {{ A.low_big.flowing|n }} of them on rivers over 50,000 km² ({{ A.low_big.flowing_share|pct(1) }} of those). These are the candidates for a mismatched pair or a regulated river, and they are in the scores.</p>
+</div>
+
+<h2 id="ledger">Annex: the six frameworks year by year, at their own thresholds</h2>
+<p>The table the frameworks use themselves, built for each framework with a comparable station. Each model's reanalysis is reduced to the years it flags at the framework's return period, by one rule for every column, and set against two impact records: EM-DAT people affected in events whose location names the monitored basin, and CERF rapid-response flood funding. The years a framework's own anticipatory allocation was made are left out of every statistic, because that allocation is the framework firing.</p>
+<figure class="fig wide">{{ fig.paired }}</figure>
+<div class="wrap"><table class="plan">
+<tr><th>Framework and window</th><th style="min-width:150px">Designed on</th><th class="num">EM-DAT basin: caught, 2026 v incumbent</th><th class="num">CSI</th><th class="num">CERF: caught, 2026 v incumbent</th><th class="num">CSI</th><th>On CSI</th></tr>
+{% for r in L.table %}
+<tr><td class="fw">{{ r.framework }}<small>{{ r.window[0] }} to {{ r.window[1] }}{% if r.aa_out %}, without {{ r.aa_out|andlist }}{% endif %}</small></td><td>{{ r.incumbent }}</td><td class="num">{{ r.emdat.hits_grrr_2026 }} v {{ r.emdat.hits_incumbent }} of {{ r.emdat.n_impact_years }}</td><td class="num">{{ r.emdat.csi_grrr_2026|dec }} v {{ r.emdat.csi_incumbent|dec }}</td><td class="num">{{ r.cerf.hits_grrr_2026 }} v {{ r.cerf.hits_incumbent }} of {{ r.cerf.n_impact_years }}</td><td class="num">{{ r.cerf.csi_grrr_2026|dec }} v {{ r.cerf.csi_incumbent|dec }}</td><td><b>{{ r.word }}</b></td></tr>
+{% endfor %}
+<tr style="font-weight:600"><td class="fw">All {{ L.n|word }}<small>{{ L.pe.n_years }} and {{ L.pc.n_years }} framework-years</small></td><td></td><td class="num">{{ L.pe.hits_grrr_2026 }} v {{ L.pe.hits_incumbent }} of {{ L.pe.n_impact_years }}</td><td class="num">{{ L.pe.csi_grrr_2026|dec }} v {{ L.pe.csi_incumbent|dec }}<br><small>{{ iv(L.pe.csi_diff_lo, L.pe.csi_diff_hi) }}</small></td><td class="num">{{ L.pc.hits_grrr_2026 }} v {{ L.pc.hits_incumbent }} of {{ L.pc.n_impact_years }}</td><td class="num">{{ L.pc.csi_grrr_2026|dec }} v {{ L.pc.csi_incumbent|dec }}<br><small>{{ iv(L.pc.csi_diff_lo, L.pc.csi_diff_hi) }}</small></td><td></td></tr>
+</table></div>
+<div class="finding">
+<p>{{ holds("ledger_2026_never_catches_more") }}{{ holds("ledger_no_framework_higher") }}<strong>At the frameworks' own thresholds GRRR 2026 never catches more impact years than the incumbent.</strong> It catches fewer in {{ L.fewer_caught|andlist }} on at least one record. Nigeria is level by construction on Google's side: its incumbent is the 2023 bucket, and both releases flag the same years under the 6-of-10 rule, which is also what the framework's own replay on the new model found.</p>
+<p>{{ holds("ledger_pooled_emdat_within_noise") }}{{ holds("ledger_pooled_cerf_fewer_caught") }}{{ holds("ledger_pooled_cerf_csi_interval_ends_near_zero") }}<strong>Pooled, the EM-DAT difference is within noise and the CERF difference is not.</strong> On EM-DAT, GRRR 2026 raises {{ L.pe.fa_grrr_2026 }} false alarms against {{ L.pe.fa_incumbent }}, so its CSI is close: {{ L.pe.csi_grrr_2026|dec }} against {{ L.pe.csi_incumbent|dec }}. On CERF it catches {{ (-L.pc.diff)|word }} fewer allocation years, with a 90% interval of {{ (-L.pc.diff_hi)|round|int }} to {{ (-L.pc.diff_lo)|round|int }} fewer, and raises {{ L.pc.fa_grrr_2026 }} false alarms against {{ L.pc.fa_incumbent }}. Its CSI is {{ L.pc.csi_grrr_2026|dec }} against {{ L.pc.csi_incumbent|dec }}; the interval of that difference, {{ iv(L.pc.csi_diff_lo, L.pc.csi_diff_hi) }}, ends close to zero.</p>
+<p>{{ holds("ledger_somalia_incumbent_matches_backtest") }}<strong>A check on the rule.</strong> For Somalia the incumbent column is built by this page's one rule from GRRR 2023 in Gu and GloFAS v5 in Deyr at two reference gauges. It flags {{ L.som_incumbent_years|map("string")|list|andlist }}: the mechanism's own {{ L.som_incumbent_years|length|word }} backtest years.</p>
+<p>Two cautions. The CERF record in these countries is partly a record of the incumbents: rapid-response allocations followed floods that the frameworks' own models were watching. And {{ L.pc.n_impact_years }} CERF years across {{ L.n|word }} frameworks cannot resolve a difference smaller than about one flood in five.</p>
+</div>
+<figure class="fig wide">{{ fig.ledger }}</figure>
+<p class="note">One rule for the four model and gauge columns: a year is flagged when its seasonal maximum reaches the empirical level at the framework's return period, fitted on the same baseline years. Nigeria applies the endorsed 6-of-10 same-day rule on top; Somalia uses the reference gauge of each river in either season, with GRRR 2023 as the incumbent on the Gu maxima and GloFAS v5 on the Deyr maxima, so its incumbent column ends with the 2023 bucket; its backtest column is the design's, on the earlier Google model. GloFAS series are the frameworks' own copies, extended from the Copernicus Early Warning Data Store at the same cell and version. The 2023 bucket ends in December 2023. Bangladesh's observed column keeps the framework's own definition because its FFWC file holds only days above the danger level; Niger's is the published threshold years.</p>
+<script>
+// a link to a framework's card opens it
+(function () {
+  function openTarget() {
+    if (location.hash.indexOf("#fw-") !== 0) return;
+    var el = document.getElementById(location.hash.slice(1));
+    if (el && el.tagName === "DETAILS") el.open = true;
+  }
+  window.addEventListener("hashchange", openTarget);
+  openTarget();
+})();
+</script>
+{% endblock %}

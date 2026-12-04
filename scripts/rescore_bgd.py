@@ -8,10 +8,12 @@ keeps DL + 0.85 m). This script:
   (`2020-06-07 Water level data Bahadurabad Upper danger level.xlsx`, 1987-2019, and
   `SW46.9L_19-11-2020.xls`, 2016-2020 at 3-hourly, averaged per day);
 - takes observed events as the first day of each spell of >= 3 consecutive days at or above
-  DL + 0.85 m, spells more than 7 days apart being separate events;
-- takes model events as days above the RP5 discharge (the release's own table, and the quantile
-  1 - 1/5 of annual maxima over the reanalysis), collapsed with a 7-day gap;
-- matches within +-7 days (hits, misses, false alarms), only over the years both records cover;
+  DL + 0.85 m, spells with 7 days or fewer between them being one event;
+- takes model events as spells of days above the RP5 discharge (the release's own table, and
+  the quantile 1 - 1/5 of annual maxima over the reanalysis), a new spell starting when more
+  than 7 days pass without an exceedance;
+- an observed event is caught when a model spell comes within 7 days of it, and a spell that
+  catches none is a false alarm, only over the years both records cover;
 - no annual-peak comparison: the 1987-2019 file holds only days above the danger level.
 
 No published detection number is carried on the KB page for this station. The incumbent is
@@ -20,9 +22,12 @@ spoke's station-extracted yearly files on the shared drive (`incumbents.glofas_b
 and scored by the same event matching at the quantile 1 - 1/5 of its own annual maxima; its rows
 carry release `glofas_v4` and are written with either GRRR release.
 
+The Google basin is the one the framework's GloFAS cell at Bahadurabad falls in
+(results/stations/stations.csv).
+
 Usage:
     uv run scripts/rescore_bgd.py --release 2026
-Writes outputs/rescore_bgd_<release>.csv.
+Writes results/rescore/bgd_<release>.csv.
 """
 
 from __future__ import annotations
@@ -35,19 +40,19 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent))
-from grrr_releases import empirical_quantile_threshold, reanalysis, shipped_return_periods
+import provenance
+import station_basins
+from grrr_releases import BASES, empirical_quantile_threshold, reanalysis, shipped_return_periods
 from incumbents import glofas_bgd_bahadurabad
-from rescore_npl import collapse_to_events, match_events
+from rescore_npl import GAP_DAYS, WINDOW_DAYS, match_spells, spells
 
-HYBAS = (
-    "hybas_4121501030"  # largest river within 10 km of the Bahadurabad reporting point; to confirm
-)
+FFWC_DIR = "private/exploration/bgd/ffwc"
 DANGER_LEVEL, OFFSET, RUN_DAYS = 19.5, 0.85, 3
 WET = [6, 7, 8, 9]
 
 
 def load_ffwc_bahadurabad() -> pd.Series:
-    d = Path(os.environ["AA_DATA_DIR"]) / "private/exploration/bgd/ffwc"
+    d = Path(os.environ["AA_DATA_DIR"]) / FFWC_DIR
     old = pd.read_excel(
         d / "2020-06-07 Water level data Bahadurabad Upper danger level.xlsx", sheet_name="Raw Data"
     )
@@ -66,9 +71,18 @@ def observed_events(wl: pd.Series) -> pd.DatetimeIndex:
     thr = DANGER_LEVEL + OFFSET
     full = wl.reindex(pd.date_range(wl.index.min(), wl.index.max()))
     above = (full >= thr).astype(int)
-    run = above.groupby((above != above.shift()).cumsum()).cumsum()
-    starts = run.index[(run == RUN_DAYS)] - pd.Timedelta(days=RUN_DAYS - 1)
-    return collapse_to_events(pd.DatetimeIndex(starts))
+    block = (above != above.shift()).cumsum()
+    runs = [
+        (g.index[0], g.index[-1]) for _, g in above[above == 1].groupby(block) if len(g) >= RUN_DAYS
+    ]
+    if not runs:
+        raise ValueError("the FFWC record holds no spell of the framework's severe-flood length")
+    events, last_end = [runs[0][0]], runs[0][1]
+    for start, end in runs[1:]:
+        if (start - last_end).days > GAP_DAYS:
+            events.append(start)
+        last_end = end
+    return pd.DatetimeIndex(events)
 
 
 def main(argv=None) -> int:
@@ -82,6 +96,7 @@ def main(argv=None) -> int:
     print(
         f"FFWC Bahadurabad: {wl.index.min().date()} to {wl.index.max().date()}, {len(wl)} days, {len(refs)} severe events: {[d.date().isoformat() for d in refs]}"
     )
+    HYBAS = station_basins.used("Bahadurabad (Jamuna)")
     q = reanalysis(a.release, HYBAS)
     q = q[(q.index >= wl.index.min()) & (q.index <= wl.index.max())]
     am = q.groupby(q.index.year).max()
@@ -91,11 +106,11 @@ def main(argv=None) -> int:
     }
     rows = []
     for conv, t in thr.items():
-        ev = collapse_to_events(q[q > t].index)
-        m = match_events(ev, refs)
+        m = match_spells(spells(q[q > t].index), refs)
         rows.append(
             {
                 "release": a.release,
+                "hybas": HYBAS,
                 "block": "events",
                 "rp_convention": conv,
                 "rp": 5,
@@ -115,15 +130,29 @@ def main(argv=None) -> int:
             "rp_convention": "quantile_full",
             "rp": 5,
             "threshold_m3s": t,
-            **match_events(collapse_to_events(gl[gl > t].index), refs_gl),
+            **match_spells(spells(gl[gl > t].index), refs_gl),
             "note": f"GloFAS v4 ends {gl.index.max().date()}; {len(refs_gl)} of {len(refs)} observed events in range",
         }
     )
     # No annual-peak comparison: the 1987-2019 file holds only days above the danger level,
     # so it is not a continuous daily record and seasonal maxima cannot be formed from it.
     df = pd.DataFrame(rows)
-    Path("outputs").mkdir(exist_ok=True)
-    df.to_csv(f"outputs/rescore_bgd_{a.release}.csv", index=False)
+    df["observed_events"] = ";".join(d.date().isoformat() for d in refs)
+    provenance.write_table(
+        df,
+        f"rescore/bgd_{a.release}.csv",
+        script=__file__,
+        inputs={
+            "grrr": BASES[a.release],
+            "stations": "results/stations/stations.csv",
+            "ffwc": f"$AA_DATA_DIR/{FFWC_DIR}",
+            "glofas_v4": "$AA_DATA_DIR/public/processed/bgd/glofas plus the EWDS extension on the blob",
+            "severe_level_m": DANGER_LEVEL + OFFSET,
+            "run_days": RUN_DAYS,
+            "match_window_days": WINDOW_DAYS,
+            "event_gap_days": GAP_DAYS,
+        },
+    )
     pd.set_option("display.width", 250)
     print(df.round(2).to_string(index=False))
     return 0

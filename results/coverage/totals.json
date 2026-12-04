@@ -1,0 +1,10 @@
+{
+ "missing": 64078,
+ "missing_lat_min": -16.53958333333395,
+ "outlets": 1034083,
+ "outside_every_country": 18887,
+ "outside_every_country_with_prediction": 16269,
+ "portfolio_countries": 28,
+ "portfolio_countries_complete": 27,
+ "with_prediction": 970005
+}

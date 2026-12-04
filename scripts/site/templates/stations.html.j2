@@ -1,0 +1,66 @@
+{% extends "base.html.j2" %}
+{% set ST = F.stations %}
+{% block title %}Station audit{% endblock %}
+{% block description %}For every station the benchmark scores at: the Google sub-basin used, how it was derived, the drainage-area check, and a map.{% endblock %}
+{% macro km2(x) %}{{ x|n }} km²{% endmacro %}
+{% macro chip(v) %}<span class="chip v-{{ v }}">{{ v }}</span>{% endmacro %}
+{% block body %}
+<div class="eyebrow">Station audit · results computed {{ F.meta.updated|date }}</div>
+<h1>Is each station compared on the same reach in both models?</h1>
+<p class="lede">The benchmark sets Google's series beside the series a framework runs on. That is only a comparison if both are the same stretch of river. This page shows, for each of the {{ ST.n }} stations, which Google sub-basin is used, how it was chosen, how its drainage area compares with GloFAS at the same place, and a map.</p>
+
+<h2>The rule</h2>
+<p>Google's release is keyed by HydroBASINS level-12 sub-basin: the value for a basin is the flow at its outlet, draining everything upstream. A framework knows its station as a Google basin, a GloFAS grid cell, or a gauge.</p>
+<ol>
+<li><strong>The framework triggers on Google basins.</strong> Its own basins are used as they are ({{ ST.n_framework }} stations: Nigeria's ten gauges and the Google leg of Somalia's seven).</li>
+<li><strong>The framework's series is a GloFAS cell.</strong> The basin is the one whose polygon contains the cell ({{ ST.n_cell|word }} stations). A polygon's outlet is downstream of everything in it, and tributaries join at polygon heads, so the containing polygon carries the flow that passes the cell.</li>
+<li><strong>There is only a gauge.</strong> The basin is the one whose polygon contains the gauge ({{ ST.n_gauge }} stations: gauge-triggered frameworks and the Nigerian GRDC stations the benchmark added).</li>
+<li><strong>The check.</strong> The basin's HydroBASINS drainage area is compared with the GloFAS upstream area at the reference: the cell's own area, or for a gauge the largest GloFAS upstream area within 0.1° of it. Within 10% the basin stands. Outside 10%, a confluence or a grid offset sits between the two, and the neighbouring basin whose area matches is taken.</li>
+<li><strong>What a spoke repository records</strong> is compared with the result and scored beside it where it differs.</li>
+</ol>
+<p>Verdicts: <span class="chip v-ok">ok</span> the basin's area is within 10% of the reference. <span class="chip v-check">check</span> within 25%, or a gauge whose stated position is within 2 km of a confluence that brings in at least 5% of the basin's area while the reach above it also passes the area check, so neither position nor area can tell which side the gauge is on. <span class="chip v-fail">fail</span> beyond 25%.</p>
+<p>What the check cannot do. HydroBASINS and GloFAS are two drainage models and differ by a few percent on some rivers (the Niger at Niamey: {{ ST.by_name["Niamey (Niger)"].pct|dec(0) }}%), so the 10% band is a convention. For Nigeria's ten gauges there is no location independent of the Google basin: the check there is only that a GloFAS reach of the same size exists at the outlet.</p>
+
+<h2>Result</h2>
+<div class="tiles">
+<div class="tile"><b>{{ ST.n_ok }} of {{ ST.n }}</b><span>stations pass the area check</span></div>
+<div class="tile"><b>{{ ST.checks|length }}</b><span>marked check, both among the GRDC stations</span></div>
+<div class="tile"><b>{{ ST.n_framework_rule_agrees }} of {{ ST.n_framework }}</b><span>framework basins the rule lands on independently</span></div>
+<div class="tile"><b>{{ ST.differs_from_recorded|length }}</b><span>stations where the basin differs from the one recorded elsewhere</span></div>
+</div>
+<div class="wrap"><table class="plan">
+<tr><th>Station</th><th>Framework</th><th>Reference point</th><th class="num">GloFAS area there</th><th>Basin used</th><th class="num">its area</th><th class="num">difference</th><th>How chosen</th><th>Verdict</th></tr>
+{% for u in ST.used %}
+<tr><td class="fw"><a href="#{{ u.slug }}">{{ u.station }}</a></td><td>{{ u.framework }}</td><td>{{ {"the framework's GloFAS cell": "GloFAS cell", "gauge": "gauge"}.get(u.ref_kind, "none (virtual gauge)") }}</td><td class="num">{{ u.ref_km2|n }}</td><td class="iso">{{ u.hybas }}</td><td class="num">{{ u.basin_km2|n }}</td><td class="num">{{ u.pct|signed(1) }}%</td><td>{{ u.label }}</td><td>{{ chip(u.verdict) }}</td></tr>
+{% for x in u.recorded if x.hybas != u.hybas %}
+<tr class="sub"><td></td><td colspan="3">recorded by {{ x.label }}</td><td class="iso">{{ x.hybas }}</td><td class="num">{{ x.basin_km2|n }}</td><td class="num">{{ x.pct|signed(1) }}%</td><td colspan="2">{{ x.relation|replace("km2", "km²") }}</td></tr>
+{% endfor %}
+{% endfor %}
+</table></div>
+
+<h2>Three cases worth reading</h2>
+<div class="finding">
+<p>{{ holds("stations_chatara_differs_from_spoke") }}<strong>Chatara, Nepal.</strong> The Sun Koshi, the Arun and the Tamor meet just above Chatara. The framework's GloFAS cell drains {{ km2(ST.chatara.cell_km2) }}: all three. The basin the Nepal repository records, {{ ST.chatara_spoke.hybas }}, drains {{ km2(ST.chatara_spoke.basin_km2) }} and ends above the Tamor. The cell falls in the next basin down, {{ ST.chatara.hybas }}, {{ km2(ST.chatara.basin_km2) }}, which is the one used. The spoke's owner should know.</p>
+<p>{{ holds("stations_lokoja_carries_combined_flow") }}<strong>Lokoja, Nigeria.</strong> The gauge's coordinates fall at the Niger–Benue confluence, in the Benue's last polygon, whose area fails the check. The area rule then takes the basin below the confluence, {{ km2(ST.by_name["Lokoja (GRDC 1834101)"].basin_km2) }}; the notebook had used the Niger above it, {{ km2(ST.by_name["Lokoja (GRDC 1834101)"].recorded[0].basin_km2) }}. Observed flow decides between them without either model: on days all three stations report, Lokoja averages {{ ST.lokoja.lokoja_vs_baro|n }} m³/s, Baro on the Niger above the confluence {{ ST.lokoja.baro|n }} and Makurdi on the Benue {{ ST.lokoja.makurdi|n }}. Lokoja carries both rivers.</p>
+<p>{{ holds("stations_checks_are_grdc") }}{% for u in ST.checks %}<strong>{{ u.station.split(" (GRDC")[0] }}, Nigeria.</strong> {{ u.reason[0]|upper }}{{ u.reason[1:]|replace("km2", "km²") }}. {% endfor %}For these two the rule's choice is used and marked, and the other basin is scored beside it.</p>
+</div>
+
+<h2>Every station</h2>
+<p>Each map is centred on the reference point. North is up. No basemap is drawn: the lines are the GloFAS river network, each cell joined to the cell it drains to.</p>
+{% for fw in ST.frameworks %}
+<h3>{{ fw }}</h3>
+<div class="stationgrid">
+{% for u in ST.used if u.framework == fw %}
+<div class="station" id="{{ u.slug }}">
+<h4>{{ u.station }} {{ chip(u.verdict) }}</h4>
+<p>{% if u.ref_kind == "the framework's GloFAS cell" %}The framework's GloFAS cell drains {{ km2(u.ref_km2) }}.{% elif u.ref_kind == "gauge" %}GloFAS drains {{ km2(u.ref_km2) }} beside the gauge.{% else %}No location of its own: a GloFAS reach of {{ km2(u.ref_km2) }} exists at the outlet.{% endif %} Basin {{ u.hybas }} drains {{ km2(u.basin_km2) }} ({{ u.pct|signed(1) }}%){% if u.basis == "framework" %}, the framework's own basin{% elif u.label == "containing" %}, and contains the {{ "cell" if u.cell else "gauge" }}{% else %}; the polygon the {{ "cell" if u.cell else "gauge" }} falls in drains {{ km2(u.containing_km2) }}, so the {{ "adjacent" if "adjacent" in u.label else "nearby" }} basin of matching area is used{% endif %}.</p>
+{% if u.reason %}<p><small>{{ u.reason[0]|upper }}{{ u.reason[1:]|replace("km2", "km²") }}.</small></p>{% endif %}
+{% for x in u.recorded if x.hybas != u.hybas %}<p><small>Recorded by {{ x.label }}: {{ x.hybas }}, {{ km2(x.basin_km2) }} ({{ x.pct|signed(1) }}%), {{ x.relation|replace("km2", "km²") }}.</small></p>{% endfor %}
+{{ smaps[u.slug] }}
+<p><small><a href="https://www.openstreetmap.org/?mlat={{ u.ref[0] }}&amp;mlon={{ u.ref[1] }}#map=11/{{ u.ref[0] }}/{{ u.ref[1] }}">Open this place on OpenStreetMap</a> ({{ u.ref[0]|dec(3) }}, {{ u.ref[1]|dec(3) }}){% if u.gauge_source and u.gauge %}; gauge position from {{ u.gauge_source }}{% endif %}.</small></p>
+</div>
+{% endfor %}
+</div>
+{% endfor %}
+<p class="note">Source table: <a href="../data/results/stations/stations.csv"><code>results/stations/stations.csv</code></a>, written by <code>scripts/map_stations.py</code>; the rule is <code>scripts/basins.py</code> and the decision record <code>docs/decisions/0006</code>.</p>
+{% endblock %}
