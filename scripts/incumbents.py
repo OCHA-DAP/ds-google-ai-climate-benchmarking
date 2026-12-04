@@ -25,8 +25,10 @@ Years after the spoke copy's end come from the extension `scripts/fetch_glofas_r
 fetched from the Copernicus Early Warning Data Store at the same cells, kept on the project
 blob (`processed/glofas_recent/glofas_recent.parquet`) and read through cache/. Each loader
 appends its rows and raises if a gap would be left between the spoke record and the fetched
-years. The extension is required: a loader that cannot read it raises, because a series that
-silently ended at the spoke copy would blank the last years of the ledger without a trace.
+years, or if the fetched years do not hold one value a day (the days the store itself lacks,
+`STORE_GAPS`, apart). The extension is required: a loader that cannot read it raises, because
+a series that silently ended at the spoke copy would blank the last years of the ledger
+without a trace.
 """
 
 from __future__ import annotations
@@ -59,6 +61,34 @@ def _root() -> Path:
 
 RECENT_BLOB = f"{PROJECT_PREFIX}/processed/glofas_recent/glofas_recent.parquet"
 
+# Days the store does not hold, in each series' own day stamp. The GloFAS v4 consolidated
+# record has no value for the 24 hours of 31 December 2024: the store's 2024 file ends one
+# stamp early and its 2025 file starts on the next one (the team mirror of the same product
+# shows the same, impact_eval/pull.py). Bangladesh keeps the end-of-window stamp, so there the
+# day is 1 January 2025; Chad's fetched years start after it; v5 (Somalia) has the day. These
+# are the only days a fetched series may lack: any other hole raises.
+STORE_GAPS = {
+    "Nepal 2025 (Chatara)": ("2024-12-31",),
+    "Bangladesh 2025 (Bahadurabad)": ("2025-01-01",),
+}
+
+
+def daily_problem(days: pd.DatetimeIndex, framework: str) -> str | None:
+    """What stops a sorted run of days from holding each day once, or None when nothing does.
+    A day the store itself lacks for the framework (STORE_GAPS) is not a problem."""
+    days = days.normalize()
+    if days.has_duplicates:
+        again = days[days.duplicated()]
+        return f"{len(again)} day(s) repeated, first {again[0].date()}"
+    lacking = pd.date_range(days[0], days[-1], freq="D").difference(days)
+    lacking = lacking.difference(pd.DatetimeIndex(STORE_GAPS.get(framework, ())))
+    if len(lacking):
+        return (
+            f"{len(lacking)} day(s) missing between {days[0].date()} and {days[-1].date()}, "
+            f"first {lacking[0].date()}"
+        )
+    return None
+
 
 def _extend(s: pd.Series, framework: str, station: str) -> pd.Series:
     """Append the EWDS-fetched years for this station to the spoke series."""
@@ -74,6 +104,12 @@ def _extend(s: pd.Series, framework: str, station: str) -> pd.Series:
         raise ValueError(
             f"{framework}/{station}: spoke record ends {s.index.max().date()}, fetched years start "
             f"{r.index.min().date()}; fetch the missing years first"
+        )
+    problem = daily_problem(r.index, framework)
+    if problem:
+        raise ValueError(
+            f"{framework}/{station}: the fetched years do not hold one value a day ({problem}); "
+            "run fetch_glofas_recent.py for the missing years"
         )
     return pd.concat([s, r]).rename("q")
 
