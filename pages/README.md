@@ -27,7 +27,9 @@ there, or when a statement in the text no longer holds on the tables.
 `uv run --only-group site scripts/site/standalone.py` writes `outputs/standalone/index.html`: the
 built results page with its links into the site turned to plain text and a banner naming the
 commit. It is for publishing the results page somewhere the site is not (the team's Claude
-artifact is refreshed from it). It is a mechanical copy; never edit it.
+artifact was refreshed from it before the site was deployed). It is a mechanical copy; never
+edit it. With `--pointer` it writes `outputs/standalone/pointer.html` instead, a short page that
+sends the reader to the site: that is what the artifact holds now.
 
 ## Changing something
 
