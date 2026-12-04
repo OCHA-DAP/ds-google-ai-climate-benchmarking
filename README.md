@@ -9,7 +9,7 @@ data arrives.
 **Status (3 Dec 2026).** The flood benchmark of Google's November 2026 release (GRRR 2026)
 is run and written up as a site that is built from this repository: the results, a station
 audit, a point audit, the paper outline, and every table with its provenance. The site is
-not deployed yet; building it locally takes a few seconds (below). The results in two lines:
+live at <https://ocha-dap.github.io/ds-google-ai-climate-benchmarking/>. The results in two lines:
 GRRR 2026 follows the gauges more closely than the models the frameworks were designed on,
 and it does not catch more of the floods that mattered. Google's live service has run GRRR
 2026 since 30 November 2026, so for the two mechanisms that read Google the practical
@@ -64,9 +64,10 @@ uv run --only-group site scripts/site/build.py    # writes _site/
 python3 -m http.server -d _site 8000
 ```
 
-Deploying is one deliberate step, because a Pages site on a public repository is
-world-readable. The workflow builds on every pull request and deploys from `main` only when
-the repository variable `PAGES_ENABLED` is `true`; the commands are at the top of
+The workflow builds on every pull request and deploys on a push when the repository variable
+`PAGES_ENABLED` is `true` (it is, since 3 December 2026). Until the branch `reproducible-site`
+is merged it deploys from that branch, because `main` is still empty; the two places to edit
+after the merge are named at the top of
 [`.github/workflows/pages.yml`](.github/workflows/pages.yml). Convention:
 `ds-knowledge-base/methods/static-data-apps.md`. More in [`pages/README.md`](pages/README.md).
 

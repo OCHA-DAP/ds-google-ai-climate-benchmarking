@@ -123,8 +123,10 @@ where a 5 km cell centre lands in a neighbouring tributary's polygon (Dollow).
 
 ## Status, 3 December 2026
 
-Built and committed on branch `reproducible-site`. Not pushed and not deployed: both are the
-repository owner's decision (below).
+Built on branch `reproducible-site`, pushed, and open as draft pull request 4 against
+`glofas-mirror`. The site is live at <https://ocha-dap.github.io/ds-google-ai-climate-benchmarking/>,
+deployed from the branch because `main` is still an empty root commit. The repository owner gave
+the go on 3 December 2026, having seen the points under "What is public" below.
 
 ### Done
 
@@ -154,9 +156,9 @@ repository owner's decision (below).
   are recorded in `reference/frameworks.toml` with their quotes and stated at the top of the
   results page with the date they were read.
 
-### For the repository owner to decide before anything is pushed
+### What is public
 
-- The repository is public, so a push publishes `results/`. That includes EM-DAT-derived
+- The repository is public, so `results/` is too. That includes EM-DAT-derived
   yearly totals (`ledger/year_ledger.csv`: people affected per framework country and year;
   `impact_eval/top_emdat_years.csv`: the five worst years per country) and flood years
   derived from gauge records shared by national services.
@@ -164,14 +166,16 @@ repository owner's decision (below).
   `visibility: internal`, in a repository that is itself public (`scripts/check_reference.py`
   prints the count by kind of source). The rest are from published framework documents, public
   spoke repositories and knowledge-base pages marked public.
-- The unpushed commits add no text derived from internal documents (checked over
-  `git log -p HEAD --not --remotes`). The older one-line summaries, in the retired page
+- The commits pushed on 3 December added no text derived from internal documents (checked over
+  `git log -p HEAD --not --remotes` before the push). The older one-line summaries, in the retired page
   builder's framework review and in the caveat lines of `incumbents.py`, entered history in
   commits that are already on GitHub (branches `rescore` and `glofas-mirror`), and
   `docs/stock-take-2026-11-03.md`, which links team Drive documents, is on `initial-work`. This
   branch removes the first two from the tip. Removing them from history is a separate decision.
-- `main` is an empty root commit and this branch sits on `impact-eval` and `glofas-mirror`, so
-  a pull request against `main` carries that whole stack, not only this work.
+- `main` is an empty root commit and this branch sits on `glofas-mirror`, `rescore` (#3),
+  `proxy-check` (#2) and `initial-work` (#1). Pull request 4 is against `glofas-mirror`, so its
+  diff is this line of work only. Merging the stack is still to do; after it, remove
+  `reproducible-site` from the workflow's push trigger and deploy conditions.
 
 ### Not done
 

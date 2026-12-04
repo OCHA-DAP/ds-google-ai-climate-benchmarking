@@ -44,15 +44,18 @@ sends the reader to the site: that is what the artifact holds now.
 
 ## Deploying
 
-`.github/workflows/pages.yml` builds the site on every pull request. It deploys from `main`
-only when the repository variable `PAGES_ENABLED` is `true`, because a Pages site on a public
-repository is world-readable and turning it on should be a decision. To turn it on:
+The site is at <https://ocha-dap.github.io/ds-google-ai-climate-benchmarking/>.
+`.github/workflows/pages.yml` builds it on every pull request and deploys it on a push to `main`,
+and to `reproducible-site` until that branch is merged, while the repository variable
+`PAGES_ENABLED` is `true`. Setting the variable to anything else stops deploys without touching
+the workflow. What was done once to turn it on (3 December 2026):
 
 ```bash
 gh api -X POST repos/OCHA-DAP/ds-google-ai-climate-benchmarking/pages -f build_type=workflow
 gh variable set PAGES_ENABLED --body true -R OCHA-DAP/ds-google-ai-climate-benchmarking
+gh api -X POST repos/OCHA-DAP/ds-google-ai-climate-benchmarking/environments/github-pages/deployment-branch-policies \
+  -f name=reproducible-site -f type=branch
 ```
 
-and allow `main` in the `github-pages` environment's branch policy (repository settings,
-Environments). After the first deploy, declare the URLs in the `surfaces:` list of this
-repository's page in the knowledge base, so the team hub shows them with the right kind.
+The URLs are declared in the `surfaces:` list of this repository's page in the knowledge base
+(`analysis/google-flood-benchmark.md`), which is what puts them on the team hub.
