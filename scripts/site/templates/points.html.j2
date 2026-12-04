@@ -1,0 +1,34 @@
+{% extends "base.html.j2" %}
+{% set I, A = F.impact, F.agree %}
+{% block title %}Point audit{% endblock %}
+{% block description %}Where the matched river points of the 61-country evaluation are, country by country, and where the two models do not move together.{% endblock %}
+{% block body %}
+<div class="eyebrow">Point audit · results computed {{ F.meta.updated|date }}</div>
+<h1>Where the points of the country evaluation are</h1>
+<p class="lede">Section 6 of the results scores both models at {{ I.points|n }} river points in {{ I.n_scored }} countries. This page shows them: where they are, how many outlets were dropped and why, and where the two models' daily series do not move together.</p>
+<h2>How a point is made</h2>
+<p>Each Google sub-basin outlet in a country is matched to the GloFAS river cell within 10 km whose drainage area is closest to the sub-basin's. The pair is kept when the cell drains at least 1,000 km² and the two areas agree within a factor of two. When several outlets land on one cell, the one whose area agrees best keeps it. A kept point is one river cell in both models.</p>
+<div class="tiles">
+<div class="tile"><b>{{ I.outlets|n }}</b><span>Google outlets in the {{ I.n_countries }} countries</span></div>
+<div class="tile"><b>{{ I.points|n }}</b><span>kept</span></div>
+<div class="tile"><b>{{ I.drops.uparea_below_min|n }}</b><span>dropped: river under 1,000 km²</span></div>
+<div class="tile"><b>{{ I.drops.cell_taken|n }}</b><span>dropped: cell taken by a better match</span></div>
+<div class="tile"><b>{{ I.drops.area_mismatch|n }}</b><span>dropped: no cell of matching area in range</span></div>
+</div>
+<h2>Is a kept pair the same river?</h2>
+<p>{{ holds("agree_low_pairs_mostly_dry_channels") }}{{ holds("agree_low_pairs_concentrated") }}The rule picks by drainage area, so a matching area proves nothing. What is independent of the rule is whether the two daily series move together. On a flowing river they should, whatever either model's skill. {{ A.low.n_low|n }} points ({{ A.all.low|pct }}) have a daily correlation under {{ A.low_rho }}. {{ A.low.dry_share|pct }} of those are channels where at least one model's mean flow is under {{ A.dry_m3s }} m³/s, and {{ A.low_top_share|pct }} are in {{ A.low_top|map(attribute="country")|map("replace", "Republic of the Sudan", "Sudan")|list|andlist }}. That leaves {{ A.low.flowing|n }} points, {{ A.low.flowing_share|pct(1) }} of all, where both models have flow and barely correlate. They are the candidates for a mismatched pair, and they are red on the maps below wherever they are.</p>
+<p>Not done: checking whether the points a model flags in a bad year lie in the districts EM-DAT names for that year's floods. The country score treats every point in a country alike.</p>
+<h2>Country by country</h2>
+<p class="key">Each square is a kept point at its GloFAS cell, larger for larger rivers, coloured by the daily correlation between the two models there:{% for edge, col, lab in rho_bins %}<i style="background:{{ col }}"></i>{{ lab }}{% endfor %}. No boundaries are drawn; the points trace the rivers.</p>
+<div class="countrygrid">
+{% for c in cmaps %}
+<div class="country" id="{{ c.iso3 }}">
+<h4>{{ c.name }}</h4>
+{% set lw = A.low_by_country[c.iso3] %}
+<p>{{ c.kept|n }} points of {{ c.outlets|n }} outlets. {{ lw.n_low|n }} ({{ (lw.n_low / c.n)|pct }}) under {{ A.low_rho }}{% if lw.n_low %}, of which {{ lw.flowing|n }} have flow in both models{% endif %}. Dropped: {{ c.uparea_below_min|n }} small, {{ c.cell_taken|n }} cell taken, {{ c.area_mismatch|n }} area mismatch.</p>
+{{ c.svg }}
+</div>
+{% endfor %}
+</div>
+<p class="note">{{ I.no_points|andlist }} have no river of 1,000 km² and no points. Source tables: <a href="../data/results/impact_eval/points_summary.csv"><code>points_summary.csv</code></a>, <a href="../data/results/impact_eval/low_agreement.csv"><code>low_agreement.csv</code></a> and one file per country under <code>results/impact_eval/points/</code>.</p>
+{% endblock %}

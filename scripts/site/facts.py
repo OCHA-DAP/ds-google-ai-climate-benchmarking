@@ -1,0 +1,1665 @@
+"""Every number and every checked statement the site uses, computed from results/ and reference/.
+
+`build()` returns the facts (a nested dict the templates read) and the checks (`checks.py`).
+One function per section of the site. A function reads its tables through `load`, puts the
+numbers the prose needs into a dict, and registers each qualitative statement the prose makes
+as a named check. Nothing is typed here that a table could give: a number in this file is a
+threshold of the reading (what counts as "holds", "close", "material"), and is named.
+"""
+
+from __future__ import annotations
+
+import statistics
+
+import load
+from checks import Checks
+from load import integer, num, one, opt, rows, where
+
+HOLDS = 0.95  # seasonal-peak rank correlation at which the reanalysis is taken to stand in for the reforecast
+WEAK = 0.90
+NIGERIA_TEST = "Nigeria, benchmark gauge test"
+SOM_STATIONS = ["dollow", "luuq", "bardheere", "bualle", "belet_weyne", "bulo_burti", "jowhar"]
+JUBA = {"dollow", "luuq", "bardheere", "bualle"}
+
+
+def title(st: str) -> str:
+    return st.replace("_", " ").title()
+
+
+# ------------------------------------------------------------------------------------ meta
+def meta() -> dict:
+    m = load.manifest()
+    written = sorted({e["written"] for e in m.values()})
+    commits = sorted({e["commit"] for e in m.values()})
+    snap = {e["inputs"].get("emdat_snapshot") for e in m.values()} - {None}
+    feed = {e["inputs"].get("cerf_feed") for e in m.values()} - {None}
+    if len(snap) != 1 or len(feed) != 1:
+        raise ValueError(
+            f"results were computed from more than one EM-DAT snapshot or CERF feed: {snap}, {feed}"
+        )
+    return {
+        "updated": written[-1],
+        "first_written": written[0],
+        "commits": commits,
+        "dirty": any(c.endswith("+dirty") for c in commits),
+        "n_files": len(m),
+        "emdat_snapshot": snap.pop(),
+        "cerf_feed": feed.pop(),
+        # the day the documents and repositories behind reference/ were read (their pinned commits)
+        "sources_read": load.ref("sources")["read_on"].isoformat(),
+    }
+
+
+# ------------------------------------------------------------------------------------ coverage
+def coverage(C: Checks) -> dict:
+    t = load.js("coverage/totals.json")
+    rel = load.js("coverage/releases.json")
+    co = rows("coverage/countries.csv")
+    miss = rows("coverage/missing_by_country.csv")
+    samp = rows("coverage/nan_sample.csv")
+    countries = [
+        {
+            "iso": r["iso"],
+            "country": r["country"],
+            "basins": integer(r["basins"]),
+            "with_prediction": integer(r["with_prediction"]),
+            "missing": integer(r["missing"]),
+            "flood": r["flood"] == "True",
+        }
+        for r in co
+    ]
+    incomplete = [c for c in countries if c["missing"]]
+    by = [
+        {
+            "iso": r["iso"],
+            "country": r["country"] or "outside every country polygon",
+            "n": integer(r["basins_without_prediction"]),
+        }
+        for r in miss
+    ]
+    if sum(b["n"] for b in by) != t["missing"]:
+        raise ValueError("missing_by_country.csv does not add up to the total without predictions")
+    north = [b for b in by if b["iso"] in ("CAN", "GRL", "USA", "RUS")]
+    chunks = {r["chunk_start"]: r for r in samp}  # a chunk can be drawn twice; count it once
+    holed = [r for r in chunks.values() if num(r["reanalysis_nan_pct"]) > 0]
+    out = {
+        **t,
+        "countries": countries,
+        "max_basins": max(c["basins"] for c in countries),
+        "incomplete": incomplete,
+        "missing_by": by,
+        "missing_north": sum(b["n"] for b in north),
+        "missing_north_names": [b["country"] for b in north],
+        "missing_no_country": sum(b["n"] for b in by if not b["iso"]),
+        "missing_elsewhere": [b for b in by if b["iso"] and b not in north],
+        "sample_draws": len(samp),
+        "sample_chunks": len(chunks),
+        "sample_basins": sum(integer(r["chunk_basins"]) for r in chunks.values()),
+        "sample_countries": len({r["iso"] for r in samp}),
+        "holed_chunks": len(holed),
+        "holed_basins": sum(integer(r["reanalysis_nan_basins"]) for r in holed),
+        "holed_max_pct": max((num(r["reanalysis_nan_pct"]) for r in holed), default=0.0),
+        "holed_first": min((r["reanalysis_nan_first_day"] for r in holed), default=""),
+        "holed_last": max((r["reanalysis_nan_last_day"] for r in holed), default=""),
+        "holed_largest_km2": max(
+            (num(r["reanalysis_nan_largest_basin_km2"]) for r in holed), default=0.0
+        ),
+        "holed_isos": sorted({r["iso"] for r in samp if num(r["reanalysis_nan_pct"]) > 0}),
+        "sample": [
+            {
+                "iso": iso,
+                "chunks": len(g),
+                "basins": sum(integer(r["chunk_basins"]) for r in g),
+                "ra": max(num(r["reanalysis_nan_pct"]) for r in g),
+                "rf": max(num(r["reforecast_nan_pct"]) for r in g),
+                "holed": sum(integer(r["reanalysis_nan_basins"]) for r in g),
+                "allnan": sum(integer(r["reanalysis_allnan_basins"]) for r in g),
+            }
+            for iso in sorted({r["iso"] for r in samp})
+            for g in [where(samp, iso=iso)]
+        ],
+        "r23": rel["2023"],
+        "r26": rel["2026"],
+        "identity": rel["identity"],
+    }
+    C.add(
+        "coverage_every_portfolio_country_has_basins",
+        all(c["with_prediction"] > 0 for c in countries),
+        "every portfolio country has basins with predictions",
+    )
+    C.add(
+        "coverage_reforecast_has_no_gaps",
+        all(num(r["reforecast_nan_pct"]) == 0 for r in samp),
+        "no missing value in the reforecast store in any sampled chunk",
+    )
+    C.add(
+        "coverage_no_basin_is_all_missing",
+        all(
+            integer(r["reanalysis_allnan_basins"]) == 0
+            and integer(r["reforecast_allnan_basins"]) == 0
+            for r in samp
+        ),
+        "no sampled basin is missing entirely",
+    )
+    C.add(
+        "coverage_reanalysis_has_gaps",
+        len(holed) > 0,
+        "some sampled chunks of the reanalysis store hold missing values",
+    )
+    C.add(
+        "coverage_drawn_basins_have_no_gap",
+        all(r["this_basin_has_nan"] == "False" for r in samp),
+        "none of the basins drawn for the sample has a gap itself (the gaps are in neighbours within the chunk)",
+    )
+    C.add(
+        "coverage_gaps_end_before_2000",
+        out["holed_last"] < "2000-01-01",
+        "every gap found ends before 2000",
+    )
+    C.add(
+        "coverage_identity_holds",
+        rel["identity"]["issue_days_equal"] == rel["identity"]["issue_days_checked"],
+        "lead 0 equals the reanalysis on every issue day checked",
+    )
+    C.add(
+        "coverage_no_return_period_gaps",
+        rel["2026"]["return_period_gaps"] == 0,
+        "the release's return-period table has no gaps",
+    )
+    return out
+
+
+# ------------------------------------------------------------------------------------ stations
+def stations(C: Checks) -> dict:
+    t = rows("stations/stations.csv")
+    flows = rows("stations/grdc_flows.csv")
+    used = where(t, role="used")
+    rec = where(t, role="recorded")
+
+    def row(r):
+        return {
+            "station": r["station"],
+            "framework": r["framework"],
+            "basis": r["basis"],
+            "role": r["role"],
+            "label": r["label"],
+            "hybas": r["hybas"],
+            "basin_km2": num(r["basin_km2"]),
+            "ref_kind": r["ref_kind"],
+            "ref_km2": num(r["ref_km2"]),
+            "ref_km2_source": r["ref_km2_source"],
+            "ratio": num(r["ratio"]),
+            "pct": 100 * (num(r["ratio"]) - 1),
+            "verdict": r["verdict"],
+            "reason": r["reason"],
+            "relation": r["relation"],
+            "containing": r["containing"],
+            "containing_km2": opt(r["containing_km2"]),
+            "outlet_km": num(r["outlet_km"]),
+            "same_as_rule": r["same_as_rule"] == "True",
+            "head_inflows": r["head_inflows"],
+            "slug": slug(r["station"]),
+            "rp2": num(r["rp2_m3s"]),
+            "ref": (num(r["ref_lat"]), num(r["ref_lon"])),
+            "outlet": (num(r["outlet_lat"]), num(r["outlet_lon"])),
+            "gauge": None
+            if load.blank(r["gauge_lat"])
+            else (num(r["gauge_lat"]), num(r["gauge_lon"])),
+            "gauge_source": r["gauge_source"],
+            "cell": None if load.blank(r["cell_lat"]) else (num(r["cell_lat"]), num(r["cell_lon"])),
+            "cell_km2": opt(r["cell_km2"]),
+        }
+
+    U = [row(r) for r in used]
+    R = [row(r) for r in rec]
+    by_name = {u["station"]: u for u in U}
+    for u in U:
+        u["recorded"] = [x for x in R if x["station"] == u["station"]]
+    fw = [u for u in U if u["basis"] == "framework"]
+    cell = [u for u in U if u["basis"] == "cell"]
+    gauge = [u for u in U if u["basis"] == "gauge"]
+    differs = [
+        u
+        for u in U
+        if u["basis"] != "framework"
+        and u["recorded"]
+        and not any(x["hybas"] == u["hybas"] for x in u["recorded"])
+    ]
+    f = lambda comp, st: num(one(flows, "GRDC flow", comparison=comp, station=st)["mean_m3s"])
+    lok = {
+        "common_days_onitsha": integer(
+            one(flows, comparison="Lokoja, Onitsha", station="Lokoja")["n_days"]
+        ),
+        "lokoja_vs_onitsha": f("Lokoja, Onitsha", "Lokoja"),
+        "onitsha": f("Lokoja, Onitsha", "Onitsha"),
+        "common_days_baro": integer(
+            one(flows, comparison="Lokoja, Baro, Makurdi", station="Lokoja")["n_days"]
+        ),
+        "lokoja_vs_baro": f("Lokoja, Baro, Makurdi", "Lokoja"),
+        "baro": f("Lokoja, Baro, Makurdi", "Baro"),
+        "makurdi": f("Lokoja, Baro, Makurdi", "Makurdi"),
+    }
+    lok["times_baro"] = lok["lokoja_vs_baro"] / lok["baro"]
+    cha = by_name["Chatara (Koshi)"]
+    out = {
+        "used": U,
+        "recorded": R,
+        "by_name": by_name,
+        "n": len(U),
+        "n_ok": sum(u["verdict"] == "ok" for u in U),
+        "checks": [u for u in U if u["verdict"] == "check"],
+        "fails": [u for u in U if u["verdict"] == "fail"],
+        "n_framework": len(fw),
+        "n_framework_with_cell": sum(u["ref_kind"].startswith("the framework") for u in fw),
+        "n_framework_rule_agrees": sum(u["same_as_rule"] for u in fw),
+        "n_cell": len(cell),
+        "n_gauge": len(gauge),
+        "n_trigger": sum(u["framework"] != NIGERIA_TEST for u in U),
+        "n_grdc": sum(u["framework"] == NIGERIA_TEST for u in U),
+        "differs_from_recorded": differs,
+        "max_pct_ok": max(abs(u["pct"]) for u in U),
+        "lokoja": lok,
+        "chatara": cha,
+        "chatara_spoke": cha["recorded"][0],
+        "ndjamena": by_name["N'Djamena (Chari)"],
+        "frameworks": list(dict.fromkeys(u["framework"] for u in U)),
+    }
+    C.add(
+        "stations_none_fails", not out["fails"], "no station in use fails the drainage-area check"
+    )
+    C.add(
+        "stations_framework_basins_agree_with_rule",
+        out["n_framework_rule_agrees"] == len(fw),
+        "for every station whose basin is the framework's own, the rule applied at its reference point lands on the same basin",
+    )
+    C.add(
+        "stations_lokoja_carries_combined_flow",
+        lok["times_baro"] > 2 and abs(lok["lokoja_vs_onitsha"] / lok["onitsha"] - 1) < 0.15,
+        "observed mean flow at Lokoja is more than twice Baro's above the confluence and within 15% of Onitsha's below it",
+    )
+    C.add(
+        "stations_chatara_differs_from_spoke",
+        cha["recorded"]
+        and cha["recorded"][0]["hybas"] != cha["hybas"]
+        and "flows into the basin used" in cha["recorded"][0]["relation"],
+        "the basin the Nepal spoke records for Chatara is one polygon upstream of the basin the GloFAS cell falls in",
+    )
+    C.add(
+        "stations_checks_are_grdc",
+        all(u["framework"] == NIGERIA_TEST for u in out["checks"]),
+        "every station marked check is one of the Nigerian GRDC stations, none a framework trigger station",
+    )
+    return out
+
+
+def slug(name: str) -> str:
+    import re
+
+    return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+
+
+# ------------------------------------------------------------------------------------ proxy
+def lead_ok(by_lead: dict[int, dict]) -> int:
+    """The largest lead L such that the seasonal-peak rank correlation is at least HOLDS at
+    every lead from 1 to L; 0 when it fails at lead 1."""
+    ok = 0
+    for lead in sorted(by_lead):
+        if num(by_lead[lead]["peak_rho"]) >= HOLDS:
+            ok = lead
+        else:
+            break
+    return ok
+
+
+def proxy(C: Checks) -> dict:
+    t = rows("proxy/proxy_check.csv")
+    fw_ref = load.ref("frameworks")
+    keys = list(dict.fromkeys((r["station"], r["season"]) for r in t))
+    table = []
+    for st, season in keys:
+        by = {integer(r["lead"]): r for r in t if r["station"] == st and r["season"] == season}
+        if sorted(by) != list(range(1, 11)):
+            raise ValueError(f"proxy check: {st} {season} does not have leads 1 to 10")
+        r7 = by[7]
+        table.append(
+            {
+                "station": st,
+                "season": season,
+                "label": st + (f", {season}" if season else ""),
+                "framework": by[1]["framework"],
+                "subhybas": by[1]["subhybas"],
+                "rho": {L: num(by[L]["peak_rho"]) for L in by},
+                "ratio": {L: opt(by[L]["ratio_above_rp2"]) for L in by},
+                "lo7": num(r7["peak_rho_p05"]),
+                "hi7": num(r7["peak_rho_p95"]),
+                "n7": integer(r7["n_days_above_rp2"]),
+                "lead_ok": lead_ok(by),
+            }
+        )
+    hold7 = [r for r in table if r["rho"][7] >= HOLDS]
+    fail7 = [r for r in table if r["rho"][7] < HOLDS]
+    get = lambda st, season="": next(
+        r for r in table if r["station"] == st and r["season"] == season
+    )
+    nga = [r for r in table if r["framework"] == "Nigeria 2026 action"]
+    trib = next(r for r in nga if "tributary" in r["station"])
+    main = [r for r in nga if r is not trib]
+    som = [r for r in table if r["framework"] == "Somalia"]
+    cha, chi, ako = get("Chatara (Koshi)"), get("Chisapani (Karnali)"), get("Akokoro G5196 (Teso)")
+    # each framework's stations against the leads it fires at (reference/frameworks.toml)
+    groups = [
+        ("nga-2026", "Nigeria 2026", ["Nigeria 2026 action"], "GRRR action, GloFAS readiness"),
+        ("som", "Somalia", ["Somalia"], "GRRR and GloFAS v5 by window"),
+        ("npl-2025", "Nepal 2025", ["Nepal 2025 readiness"], "GloFAS readiness, DHM action"),
+        ("tcd-2025", "Chad 2025", ["Chad 2025"], "GloFAS, both windows"),
+        (
+            "bgd-2025",
+            "Bangladesh 2025",
+            ["Bangladesh 2025", "Bangladesh 2025 action"],
+            "GloFAS readiness, FFWC action",
+        ),
+        ("ner-2025", "Niger 2025", ["Niger 2025"], "observed gauge, no forecast"),
+        ("uga", "Uganda (in development)", ["Uganda dev"], "GloFAS, Teso zone"),
+    ]
+    leads = []
+    for key, name, fws, note in groups:
+        sts = [r for r in table if r["framework"] in fws]
+        if not sts:
+            raise ValueError(f"proxy check has no station for {name}")
+        lo, hi = min(r["lead_ok"] for r in sts), max(r["lead_ok"] for r in sts)
+        weakest = min(sts, key=lambda r: r["lead_ok"])
+        ref = fw_ref[key]
+        act = ref["action_lead_days"]["value"] if "action_lead_days" in ref else None
+        ready = ref["readiness_lead_days"]["value"] if "readiness_lead_days" in ref else None
+        leads.append(
+            {
+                "framework": name,
+                "note": note,
+                "n_stations": len({r["station"] for r in sts}),
+                "lo": lo,
+                "hi": hi,
+                "weakest": weakest["label"],
+                "action": act,
+                "readiness": ready,
+                "action_covered": None
+                if act is None
+                else ("all" if act <= lo else ("some" if act <= hi else "none")),
+            }
+        )
+    L = {g["framework"]: g for g in leads}
+    out = {
+        "table": table,
+        "n": len(table),
+        "n_hold7": len(hold7),
+        "fail7": fail7,
+        "leads": leads,
+        "by_framework": L,
+        "main_ratio5": (min(r["ratio"][5] for r in main), max(r["ratio"][5] for r in main)),
+        "main_ratio7": (min(r["ratio"][7] for r in main), max(r["ratio"][7] for r in main)),
+        "main_rho7": (min(r["rho"][7] for r in main), max(r["rho"][7] for r in main)),
+        "main_rho10": (min(r["rho"][10] for r in main), max(r["rho"][10] for r in main)),
+        "n_main": len(main),
+        "trib": trib,
+        "som_n": len(som),
+        "som_hold7": sum(r["rho"][7] >= HOLDS for r in som),
+        "som_rho7": (min(r["rho"][7] for r in som), max(r["rho"][7] for r in som)),
+        "chatara": cha,
+        "chisapani": chi,
+        "akokoro": ako,
+        "first_issue_year": 2016,
+        "holds": HOLDS,
+    }
+    others = [
+        get("N'Djamena (Chari)"),
+        get("Bahadurabad (Jamuna)"),
+        get("Mawa (Padma)"),
+        get("Niamey (Niger)", "local flood"),
+        get("Niamey (Niger)", "Guinean flood"),
+    ]
+    out["others_min_rho7"] = min(r["rho"][7] for r in others)
+    C.add(
+        "proxy_main_stem_holds_to_7",
+        all(r["rho"][7] >= HOLDS for r in main),
+        "every Benue main-stem gauge keeps seasonal-peak rank correlation at or above 0.95 at lead 7",
+    )
+    C.add(
+        "proxy_somalia_holds_to_7",
+        out["som_hold7"] == len(som),
+        "every Somalia station-season keeps it at lead 7",
+    )
+    C.add(
+        "proxy_others_hold_to_7",
+        out["others_min_rho7"] >= HOLDS,
+        "N'Djamena, Bahadurabad, Mawa and Niamey keep it at lead 7",
+    )
+    C.add(
+        "proxy_fail_list",
+        {r["label"] for r in fail7} == {trib["label"], cha["label"], chi["label"], ako["label"]},
+        "the rows under 0.95 at lead 7 are the Nigeria tributary gauge, Chatara, Chisapani and Akokoro",
+    )
+    C.add(
+        "proxy_tributary_loses_rank_early",
+        trib["rho"][3] < WEAK and trib["ratio"][7] < 0.8,
+        "the Nigeria tributary gauge is under 0.90 by lead 3 and its reforecast runs under 0.8 of the reanalysis at lead 7",
+    )
+    C.add(
+        "proxy_nepal_fails_on_rank_not_magnitude",
+        cha["rho"][7] < 0.7
+        and chi["rho"][7] < 0.7
+        and abs(cha["ratio"][7] - 1) < 0.05
+        and abs(chi["ratio"][7] - 1) < 0.05
+        and cha["lo7"] < 0
+        and chi["lo7"] < 0,
+        "Chatara and Chisapani lose rank by lead 7, with intervals reaching below zero, while the magnitude ratio stays within 5% of 1",
+    )
+    C.add(
+        "proxy_nepal_usable_to_2",
+        cha["lead_ok"] == 2 and chi["lead_ok"] == 2,
+        "in Nepal the reanalysis stands in to lead 2",
+    )
+    C.add(
+        "proxy_benue_drift",
+        out["main_ratio5"][1] < 0.97 and out["main_ratio7"][1] < 0.92,
+        "on the Benue main stem the reforecast runs below the reanalysis on days above the 2-year level at leads 5 and 7",
+    )
+    C.add(
+        "proxy_akokoro_just_short",
+        WEAK <= ako["rho"][7] < HOLDS,
+        "Akokoro is between 0.90 and 0.95 at lead 7",
+    )
+    C.add(
+        "proxy_chad_bangladesh_cover_action",
+        all(L[k]["action_covered"] == "all" for k in ("Chad 2025", "Bangladesh 2025")),
+        "for Chad and Bangladesh the reanalysis holds at the action lead at every station",
+    )
+    C.add(
+        "proxy_niger_has_no_forecast_lead",
+        L["Niger 2025"]["action"] is None and L["Niger 2025"]["readiness"] is None,
+        "the reference records no forecast lead for Niger, whose trigger is an observed level",
+    )
+    C.add(
+        "proxy_nepal_readiness_not_covered",
+        L["Nepal 2025"]["readiness"] > L["Nepal 2025"]["hi"],
+        "Nepal's readiness lead is beyond the leads where the reanalysis holds",
+    )
+    return out
+
+
+# ------------------------------------------------------------------------------------ Somalia
+def somalia(C: Checks) -> dict:
+    s23, s26, sv5, pub = (
+        rows(f"rescore/som_{k}.csv") for k in ("2023", "2026", "glofas_v5", "published")
+    )
+    corr, eps = [], []
+    for st in SOM_STATIONS:
+        for season in ("gu", "deyr"):
+            a, b, v, p = (
+                one(t, "Somalia correlation", block="correlation", station=st, season=season)
+                for t in (s23, s26, sv5, pub)
+            )
+            corr.append(
+                {
+                    "station": title(st),
+                    "season": season.title(),
+                    "river": "Juba" if st in JUBA else "Shabelle",
+                    "pub": num(p["daily_rho_ref"]),
+                    "lag_pub": integer(p["best_lag_ref"]),
+                    "v5": num(v["daily_rho_ref"]),
+                    "g23": num(a["daily_rho_ref"]),
+                    "g26": num(b["daily_rho_ref"]),
+                    "lag_v5": integer(v["best_lag_ref"]),
+                    "lag23": integer(a["best_lag_ref"]),
+                    "lag26": integer(b["best_lag_ref"]),
+                    "own_v5": num(v["daily_rho_own"]),
+                    "own23": num(a["daily_rho_own"]),
+                    "own26": num(b["daily_rho_own"]),
+                    "peak_v5": num(v["peak_rho_own"]),
+                    "peak23": num(a["peak_rho_own"]),
+                    "peak26": num(b["peak_rho_own"]),
+                }
+            )
+        ev5 = one(sv5, "Somalia episodes", block="episodes", station=st, model_rp="3")
+        a_s, b_s, b_d = (
+            one(
+                t,
+                "Somalia episodes",
+                block="episodes",
+                station=st,
+                model_rp="3",
+                rp_convention=conv,
+            )
+            for t, conv in ((s23, "shipped"), (s26, "shipped"), (s26, "derived"))
+        )
+        p = one(pub, "Somalia published episodes", block="episodes", station=st)
+        ep = lambda r: {
+            "n": integer(r["model_episodes"]),
+            "hits": integer(r["hits"]),
+            "fa": integer(r["false_alarms"]),
+            "pod": num(r["POD"]),
+            "far": num(r["FAR"]),
+            "thr": num(r["threshold_m3s"]),
+        }
+        eps.append(
+            {
+                "station": title(st),
+                "obs": integer(b_d["obs_episodes"]),
+                "pub": {
+                    "n": integer(p["model_episodes"]),
+                    "pod": num(p["POD"]),
+                    "far": num(p["FAR"]),
+                },
+                "v5": ep(ev5),
+                "g23": ep(a_s),
+                "g26": ep(b_s),
+                "g26d": ep(b_d),
+            }
+        )
+    gu = [r for r in corr if r["season"] == "Gu"]
+    dy = [r for r in corr if r["season"] == "Deyr"]
+    rng = lambda rs, k: (min(r[k] for r in rs), max(r[k] for r in rs))
+    mean = lambda xs: sum(xs) / len(xs)
+    repro = [r for r in corr if abs(r["pub"] - r["g23"]) <= 0.005]
+    not_repro = [r for r in corr if abs(r["pub"] - r["g23"]) > 0.005]
+    names = lambda rs: [r["station"] for r in rs]
+    out = {
+        "corr": corr,
+        "eps": eps,
+        "n": len(corr),
+        "n_gauges": len(eps),
+        "g26_rng": rng(corr, "g26"),
+        "v5_rng": rng(corr, "v5"),
+        "n_26_over_v5": sum(r["g26"] > r["v5"] for r in corr),
+        "deyr23": rng(dy, "g23"),
+        "deyr26": rng(dy, "g26"),
+        "gu23": rng(gu, "g23"),
+        "gu26": rng(gu, "g26"),
+        "gu_lag23": rng(gu, "lag23"),
+        "gu_lag26": rng(gu, "lag26"),
+        "n_repro": len(repro),
+        "not_repro": sorted({r["station"] for r in not_repro}),
+        "max_repro_gap": max(abs(r["pub"] - r["g23"]) for r in corr),
+        "eps_repro": sum(
+            e["pub"]["n"] == e["g23"]["n"]
+            and abs(e["pub"]["pod"] - e["g23"]["pod"]) < 0.005
+            and abs(e["pub"]["far"] - e["g23"]["far"]) < 0.005
+            for e in eps
+        ),
+        # GRRR 2026 against GloFAS v5, both at their own quantile
+        "more_caught": names([e for e in eps if e["g26d"]["hits"] > e["v5"]["hits"]]),
+        "same_caught": names([e for e in eps if e["g26d"]["hits"] == e["v5"]["hits"]]),
+        "fewer_caught": names([e for e in eps if e["g26d"]["hits"] < e["v5"]["hits"]]),
+        "more_fa": names([e for e in eps if e["g26d"]["fa"] > e["v5"]["fa"]]),
+        "fewer_fa": names([e for e in eps if e["g26d"]["fa"] < e["v5"]["fa"]]),
+        "same_fa": names([e for e in eps if e["g26d"]["fa"] == e["v5"]["fa"]]),
+        # the release's shipped levels against its own quantile
+        "shipped_more_caught": names([e for e in eps if e["g26"]["hits"] > e["g26d"]["hits"]]),
+        "shipped_more_fa": names([e for e in eps if e["g26"]["fa"] > e["g26d"]["fa"]]),
+        # against the 2023 bucket, both at shipped levels
+        "pod_up_vs_23": names([e for e in eps if e["g26"]["pod"] > e["g23"]["pod"] + 1e-9]),
+        "pod_down_vs_23": names([e for e in eps if e["g26"]["pod"] < e["g23"]["pod"] - 1e-9]),
+        "far_up_vs_23": names([e for e in eps if e["g26"]["far"] > e["g23"]["far"] + 0.05]),
+        "worst": min(eps, key=lambda e: e["g26"]["pod"]),
+        "dollow": next(e for e in eps if e["station"] == "Dollow"),
+    }
+    # The adopted mechanism gives each season's windows one model (reference/frameworks.toml):
+    # GRRR 2026 against that model, season by season.
+    ref = load.ref("frameworks")["som"]
+    col = {"google": ("g23", "GRRR 2023", s23), "glofas_v5": ("v5", "GloFAS v5", sv5)}
+    by_season = {}
+    for season in ("Gu", "Deyr"):
+        model = ref[f"{season.lower()}_model"]["value"]
+        if model not in col:
+            raise ValueError(f"reference/frameworks.toml: unknown Somalia {season} model {model!r}")
+        k, label, table = col[model]
+        rs = [r for r in corr if r["season"] == season]
+
+        def total(t, c, season=season):
+            return sum(
+                integer(
+                    one(
+                        t,
+                        "Somalia episodes by season",
+                        block="episodes_by_season",
+                        station=st,
+                        season=season.lower(),
+                        model_rp="3",
+                        rp_convention="derived",
+                    )[c]
+                )
+                for st in SOM_STATIONS
+            )
+
+        by_season[season] = {
+            "model": label,
+            "n": len(rs),
+            "rho_up": names([r for r in rs if r["g26"] > r[k] + 0.005]),
+            "rho_down": names([r for r in rs if r["g26"] < r[k] - 0.005]),
+            "rho_level": names([r for r in rs if abs(r["g26"] - r[k]) <= 0.005]),
+            "rho_inc": rng(rs, k),
+            "rho26": rng(rs, "g26"),
+            "obs": total(s26, "obs_episodes"),
+            "h_inc": total(table, "hits"),
+            "fa_inc": total(table, "false_alarms"),
+            "h26": total(s26, "hits"),
+            "fa26": total(s26, "false_alarms"),
+        }
+    out["by_season"] = by_season
+    out["n_season_rho_up"] = sum(len(v["rho_up"]) for v in by_season.values())
+    # the spoke's own replay of the Gu windows on the new model: median correlation per river
+    median = lambda xs: statistics.median(xs)
+    out["gu_median"] = {
+        river: (
+            median([r["g23"] for r in gu if r["river"] == river]),
+            median([r["g26"] for r in gu if r["river"] == river]),
+        )
+        for river in ("Juba", "Shabelle")
+    }
+    out["gu_median_spoke"] = {
+        "Juba": ref["on_new_model_gu_correlation_juba"]["value"],
+        "Shabelle": ref["on_new_model_gu_correlation_shabelle"]["value"],
+    }
+    C.add(
+        "som_gu_correlation_agrees_with_spoke_replay",
+        all(
+            abs(out["gu_median"][r][i] - out["gu_median_spoke"][r][i]) <= 0.01
+            for r in out["gu_median"]
+            for i in (0, 1)
+        ),
+        "the median Gu correlation on each river, earlier model and new, is within 0.01 of the one the Somalia spoke's own replay reports",
+    )
+    C.add(
+        "som_2026_not_below_season_model",
+        not any(v["rho_down"] for v in by_season.values()),
+        "GRRR 2026 is not below the season's own model in daily correlation at any gauge",
+    )
+    C.add(
+        "som_deyr_more_caught_than_glofas",
+        by_season["Deyr"]["model"] == "GloFAS v5"
+        and by_season["Deyr"]["h26"] > by_season["Deyr"]["h_inc"]
+        and by_season["Deyr"]["fa26"] <= by_season["Deyr"]["fa_inc"],
+        "in Deyr GRRR 2026 catches more episodes than GloFAS v5 with no more false alarms",
+    )
+    C.add(
+        "som_gu_level_with_2023",
+        by_season["Gu"]["model"] == "GRRR 2023"
+        and by_season["Gu"]["h26"] == by_season["Gu"]["h_inc"]
+        and abs(by_season["Gu"]["fa26"] - by_season["Gu"]["fa_inc"]) <= 1,
+        "in Gu GRRR 2026 and GRRR 2023 catch the same number of episodes, within one false alarm",
+    )
+    C.add(
+        "som_2026_closer_than_v5_everywhere",
+        out["n_26_over_v5"] == len(corr),
+        "GRRR 2026 has a higher daily rank correlation with the reference gauge than GloFAS v5 at every station and season",
+    )
+    C.add(
+        "som_gain_over_2023_is_in_deyr",
+        mean([r["g26"] - r["g23"] for r in dy]) > 3 * mean([r["g26"] - r["g23"] for r in gu])
+        and out["deyr23"][1] < 0.7,
+        "against the 2023 bucket the gain in daily correlation is concentrated in Deyr",
+    )
+    C.add(
+        "som_never_below_2023",
+        all(r["g26"] >= r["g23"] - 0.005 for r in corr),
+        "GRRR 2026 is not below the 2023 bucket in daily correlation at any station and season",
+    )
+    C.add(
+        "som_gu_lag_flips",
+        out["gu_lag26"][1] < 0 and out["gu_lag23"][0] >= -1,
+        "in Gu the best lag is negative at every gauge for the 2026 release and zero or positive (within a day) for the 2023 bucket",
+    )
+    C.add(
+        "som_published_reproduced",
+        out["eps_repro"] == len(eps) and out["not_repro"] == ["Dollow"],
+        "the 2023 bucket through this code gives the published episode scores at every gauge and the published daily correlation within 0.005 everywhere but Dollow",
+    )
+    C.add(
+        "som_2026_catches_at_least_as_many_as_v5",
+        not out["fewer_caught"],
+        "at its own quantile GRRR 2026 catches at least as many RP3 episodes as GloFAS v5 at every gauge",
+    )
+    C.add(
+        "som_jowhar_poor_for_all",
+        out["worst"]["station"] == "Jowhar"
+        and all(
+            next(e for e in eps if e["station"] == "Jowhar")[k]["pod"] <= 0.25
+            for k in ("v5", "g23", "g26")
+        ),
+        "Jowhar has the lowest catch, at or under a quarter for all three models",
+    )
+    return out
+
+
+# ------------------------------------------------------------------------------------ Nepal
+def nepal(C: Checks) -> dict:
+    t23, t26 = rows("rescore/npl_2023.csv"), rows("rescore/npl_2026.csv")
+    pub = load.ref("frameworks")["published"]
+
+    def cell(t, station, source, conv, rp, role="used"):
+        r = one(
+            t,
+            "Nepal",
+            station=station,
+            source=source,
+            rp_convention=conv,
+            rp=str(rp),
+            basin_role=role,
+        )
+        return {
+            "matched": integer(r["n_matched"]),
+            "n": integer(r["n_reference"]),
+            "fa": integer(r["false_alarms"]),
+            "thr": num(r["threshold_m3s"]),
+            "end": r["record_end"][:4],
+        }
+
+    table = []
+    for st in ("Chatara", "Chisapani"):
+        for rp in (2, 5):
+            for source, conv in (
+                ("GRRR", "quantile_full"),
+                ("GRRR", "shipped"),
+                ("GloFAS v4", "dashboard"),
+            ):
+                a, b = cell(t23, st, source, conv, rp), cell(t26, st, source, conv, rp)
+                table.append(
+                    {"station": st, "rp": rp, "source": source, "conv": conv, "m23": a, "m26": b}
+                )
+    g = lambda st, rp, source, conv: next(
+        r
+        for r in table
+        if (r["station"], r["rp"], r["source"], r["conv"]) == (st, rp, source, conv)
+    )
+    cha5, cha5_gl = g("Chatara", 5, "GRRR", "shipped"), g("Chatara", 5, "GloFAS v4", "dashboard")
+    cha2, cha2_gl = (
+        g("Chatara", 2, "GRRR", "quantile_full"),
+        g("Chatara", 2, "GloFAS v4", "dashboard"),
+    )
+    chi2, chi2_gl = (
+        g("Chisapani", 2, "GRRR", "quantile_full"),
+        g("Chisapani", 2, "GloFAS v4", "dashboard"),
+    )
+    chi5, chi5_gl = (
+        g("Chisapani", 5, "GRRR", "quantile_full"),
+        g("Chisapani", 5, "GloFAS v4", "dashboard"),
+    )
+    spoke5 = cell(t26, "Chatara", "GRRR", "shipped", 5, role="recorded")
+    spoke2 = cell(t26, "Chatara", "GRRR", "quantile_full", 2, role="recorded")
+    out = {
+        "table": table,
+        "chatara_n": cha5["m26"]["n"],
+        "chatara_end": cha5["m26"]["end"],
+        "chisapani_n": chi2["m26"]["n"],
+        "chisapani_end": chi2["m26"]["end"],
+        "cha5": cha5,
+        "cha5_gl": cha5_gl,
+        "cha2": cha2,
+        "cha2_gl": cha2_gl,
+        "chi2": chi2,
+        "chi2_gl": chi2_gl,
+        "chi5": chi5,
+        "chi5_gl": chi5_gl,
+        "spoke5": spoke5,
+        "spoke2": spoke2,
+        "pub_grrr": pub["npl_chisapani_grrr_rp2"]["value"],
+        "pub_glofas": pub["npl_chisapani_glofas_rp2"]["value"],
+        "chatara_best": max(
+            r[k]["matched"] for r in table if r["station"] == "Chatara" for k in ("m23", "m26")
+        ),
+    }
+    of = lambda c: f"{c['matched']} of {c['n']}"
+    C.add(
+        "npl_published_reproduced",
+        of(chi2["m23"]) == out["pub_grrr"] and of(chi2_gl["m26"]) == out["pub_glofas"],
+        "the 2023 bucket and GloFAS v4 through this code give the published 6 of 7 and 5 of 7 at Chisapani at the 2-year level",
+    )
+    C.add(
+        "npl_chisapani_drops_on_2026",
+        chi2["m26"]["matched"] < chi2["m23"]["matched"]
+        and chi5["m26"]["matched"] < chi5["m23"]["matched"],
+        "at Chisapani the 2026 release matches fewer crossings than the 2023 bucket at both levels",
+    )
+    C.add(
+        "npl_chatara_poor_for_all",
+        out["chatara_best"] <= out["chatara_n"] / 3,
+        "at Chatara no model matches more than a third of the crossings at either level",
+    )
+    C.add(
+        "npl_chatara_rp5_same_catch_more_fa",
+        cha5["m26"]["matched"] == cha5_gl["m26"]["matched"]
+        and cha5["m26"]["fa"] > cha5_gl["m26"]["fa"],
+        "at Chatara at the 5-year level GRRR 2026 matches as many crossings as GloFAS v4 with more false alarms",
+    )
+    C.add(
+        "npl_chisapani_rp2_level",
+        chi2["m26"]["matched"] == chi2_gl["m26"]["matched"]
+        and chi2["m26"]["fa"] == chi2_gl["m26"]["fa"],
+        "at Chisapani at the 2-year level GRRR 2026 and GloFAS v4 match the same number of crossings with the same false alarms",
+    )
+    C.add(
+        "npl_basin_choice_same_at_rp5",
+        (spoke5["matched"], spoke5["fa"]) == (cha5["m26"]["matched"], cha5["m26"]["fa"]),
+        "at Chatara at the 5-year level the result is the same on the basin the spoke records as on the basin used",
+    )
+    return out
+
+
+# ------------------------------------------------------------------------------------ Nigeria
+def nigeria(C: Checks) -> dict:
+    t23, t26 = rows("rescore/nga_2023.csv"), rows("rescore/nga_2026.csv")
+    st_tab = {
+        r["hybas"]: r for r in rows("stations/stations.csv") if r["framework"] == NIGERIA_TEST
+    }
+    table = []
+    for b in t26:
+        a = one(t23, "Nigeria 2023", station=b["station"], hybas=b["hybas"])
+        ex = b["excluded"]
+        if ex != a["excluded"]:
+            raise ValueError(f"Nigeria {b['station']}: the two releases disagree on exclusion")
+        s = st_tab[b["hybas"].replace("hybas_", "")]
+        r = {
+            "station": b["station"],
+            "hybas": b["hybas"].replace("hybas_", ""),
+            "role": b["basin_role"],
+            "label": b["basin_label"],
+            "basin_km2": num(s["basin_km2"]),
+            "verdict": s["verdict"],
+            "relation": s["relation"],
+            "excluded": ex,
+            "years": integer(b["n_valid_years"]),
+            "daily23": num(a["daily_rho"]),
+            "daily26": num(b["daily_rho"]),
+        }
+        if not ex:
+            for k in ("peak_rho", "f1_3yr", "f1_5yr"):
+                r[k + "23"], r[k + "26"] = num(a[k]), num(b[k])
+            for rel, src in (("23", a), ("26", b)):
+                h, f, m = (integer(src[c]) for c in ("hits_3yr", "false_alarms_3yr", "misses_3yr"))
+                r["h" + rel], r["fa" + rel], r["m" + rel] = h, f, m
+                r["csi" + rel] = h / (h + f + m)
+        table.append(r)
+    used = [r for r in table if r["role"] == "used" and not r["excluded"]]
+    rec = {r["station"]: r for r in table if r["role"] == "recorded" and not r["excluded"]}
+    excl = [r for r in table if r["role"] == "used" and r["excluded"]]
+    names = lambda rs: [r["station"] for r in rs]
+    yb = next(r for r in used if r["station"] == "Yidere Bode")
+    out = {
+        "table": table,
+        "used": used,
+        "recorded": rec,
+        "excluded": excl,
+        "n_stations": len([r for r in table if r["role"] == "used"]),
+        "n_scored": len(used),
+        "years": (min(r["years"] for r in used), max(r["years"] for r in used)),
+        "peak_up": names([r for r in used if r["peak_rho26"] > r["peak_rho23"] + 0.005]),
+        "peak_down": names([r for r in used if r["peak_rho26"] < r["peak_rho23"] - 0.005]),
+        "csi_up": names([r for r in used if r["csi26"] > r["csi23"] + 1e-9]),
+        "csi_down": names([r for r in used if r["csi26"] < r["csi23"] - 1e-9]),
+        "csi_same": names([r for r in used if abs(r["csi26"] - r["csi23"]) <= 1e-9]),
+        "daily_up": names([r for r in used if r["daily26"] > r["daily23"] + 0.005]),
+        "daily_down": names([r for r in used if r["daily26"] < r["daily23"] - 0.005]),
+        # the same test on the notebook's basins
+        "rec_csi_up": [s for s, r in rec.items() if r["csi26"] > r["csi23"] + 1e-9],
+        "rec_csi_down": [s for s, r in rec.items() if r["csi26"] < r["csi23"] - 1e-9],
+        "rec_csi_same": [s for s, r in rec.items() if abs(r["csi26"] - r["csi23"]) <= 1e-9],
+        "flips": [
+            r["station"] for r in used if r["station"] in rec and _dir(r) != _dir(rec[r["station"]])
+        ],
+        "yb": yb,
+        "yb_notebook": rec["Yidere Bode"],
+        "lokoja": next(r for r in used if r["station"] == "Lokoja"),
+        "lokoja_notebook": rec["Lokoja"],
+    }
+    C.add(
+        "nga_2026_never_higher_csi",
+        not out["csi_up"],
+        "on the basins used, GRRR 2026 has a higher critical success index than the 2023 bucket at no station",
+    )
+    C.add(
+        "nga_basin_choice_matters",
+        len(out["flips"]) >= 2,
+        "at two or more stations the direction of the result differs between the basin used and the basin the notebook recorded",
+    )
+    C.add(
+        "nga_yidere_bode_is_check", yb["verdict"] == "check", "Yidere Bode's basin is marked check"
+    )
+    return out
+
+
+def _dir(r: dict) -> int:
+    d = r["csi26"] - r["csi23"]
+    return (d > 1e-9) - (d < -1e-9)
+
+
+# ------------------------------------------------------------------------------------ Chad
+def years(s: str) -> list[int]:
+    return [] if s in ("", "none") else [int(y) for y in s.split(",")]
+
+
+def chad(C: Checks) -> dict:
+    t23, t26 = rows("rescore/tcd_2023.csv"), rows("rescore/tcd_2026.csv")
+    pub = load.ref("frameworks")["published"]
+
+    def m(t, model):
+        r = one(t, "Chad", model=model)
+        return {
+            "n": integer(r["n_years"]),
+            "hits": integer(r["hits"]),
+            "fn": years(r["false_negatives"]),
+            "fp": years(r["false_positives"]),
+            "rho": num(r["peak_rho"]),
+            "early": num(r["mean_days_early"]),
+            "obs": years(r["obs_years_over"]),
+            "years": years(r["years"]),
+        }
+
+    g26, g23, gl = m(t26, "GRRR 2026"), m(t23, "GRRR 2023"), m(t26, "GloFAS v4 reanalysis")
+    out = {
+        "g26": g26,
+        "g23": g23,
+        "gl": gl,
+        "n_obs": len(gl["obs"]),
+        "obs": gl["obs"],
+        "first": min(gl["years"]),
+        "last": max(gl["years"]),
+        "pub_fn": pub["tcd_false_negatives"]["value"],
+        "pub_fp": pub["tcd_false_positives"]["value"],
+        "pub_n": pub["tcd_years_analysed"]["value"],
+        "pub_early": pub["tcd_days_early"]["value"],
+        "pub_hits": len(gl["obs"]) - len(pub["tcd_false_negatives"]["value"]),
+    }
+    C.add(
+        "tcd_published_reproduced",
+        gl["fn"] == out["pub_fn"]
+        and gl["fp"] == out["pub_fp"]
+        and gl["n"] == out["pub_n"]
+        and round(gl["early"]) == out["pub_early"],
+        "GloFAS v4 through this code gives the document's false negatives, false positives, number of years and mean days early",
+    )
+    C.add(
+        "tcd_2026_flags_more_observed_years",
+        g26["hits"] > gl["hits"] and len(g26["fp"]) < len(gl["fp"]),
+        "GRRR 2026 flags more of the observed 4-year years than GloFAS v4, with fewer false alarms",
+    )
+    C.add(
+        "tcd_2026_higher_rho",
+        g26["rho"] > gl["rho"],
+        "GRRR 2026 has the higher annual-peak rank correlation",
+    )
+    C.add(
+        "tcd_same_lead",
+        abs(g26["early"] - gl["early"]) < 3,
+        "the two models' peaks come within three days of each other ahead of the observed peak",
+    )
+    C.add(
+        "tcd_2023_same_hits_as_2026",
+        g23["hits"] == g26["hits"],
+        "the 2023 bucket flags as many of the observed years as the 2026 release",
+    )
+    return out
+
+
+# ------------------------------------------------------------------------------------ Bangladesh
+def bangladesh(C: Checks) -> dict:
+    t23, t26 = rows("rescore/bgd_2023.csv"), rows("rescore/bgd_2026.csv")
+
+    def m(t, release, conv):
+        r = one(t, "Bangladesh", release=release, rp_convention=conv)
+        return {
+            "thr": num(r["threshold_m3s"]),
+            "n": integer(r["n_reference"]),
+            "events": integer(r["n_source"]),
+            "matched": integer(r["n_matched"]),
+            "fa": integer(r["false_alarms"]),
+        }
+
+    gl = m(t26, "glofas_v4", "quantile_full")
+    out = {
+        "gl": gl,
+        "g26q": m(t26, "2026", "quantile_full"),
+        "g26s": m(t26, "2026", "shipped"),
+        "g23q": m(t23, "2023", "quantile_full"),
+        "g23s": m(t23, "2023", "shipped"),
+        "n": gl["n"],
+        "events": [d for d in t26[0]["observed_events"].split(";")],
+    }
+    out["event_years"] = sorted({int(d[:4]) for d in out["events"]})
+    cells = [out[k] for k in ("gl", "g26q", "g26s", "g23q", "g23s")]
+    out["matched_rng"] = (min(c["matched"] for c in cells), max(c["matched"] for c in cells))
+    C.add(
+        "bgd_no_model_catches_most",
+        out["matched_rng"][1] <= out["n"] * 0.6,
+        "no model and convention matches more than 60% of the observed severe floods",
+    )
+    C.add(
+        "bgd_2026_not_ahead_of_glofas",
+        out["g26q"]["matched"] <= gl["matched"]
+        and out["g26s"]["matched"] <= gl["matched"]
+        and out["g26q"]["fa"] >= gl["fa"],
+        "GRRR 2026 matches no more floods than GloFAS v4 at either level, with as many or more false alarms at its own quantile",
+    )
+    return out
+
+
+# ------------------------------------------------------------------------------------ gauge tests together
+def gauge(C: Checks) -> dict:
+    t = rows("rescore/gauge_tests.csv")
+    R = []
+    for r in t:
+        R.append(
+            {
+                "framework": r["framework"],
+                "station": r["station"],
+                "role": r["basin_role"],
+                "label": r["basin_label"],
+                "incumbent": r["incumbent"],
+                "test": r["test"],
+                "n": integer(r["n_obs"]),
+                "h_inc": integer(r["hits_incumbent"]),
+                "fa_inc": integer(r["fa_incumbent"]),
+                "h26": integer(r["hits_grrr_2026"]),
+                "fa26": integer(r["fa_grrr_2026"]),
+                "rho_inc": opt(r["rho_incumbent"]),
+                "rho26": opt(r["rho_grrr_2026"]),
+                "csi_inc": num(r["csi_incumbent"]),
+                "csi26": num(r["csi_grrr_2026"]),
+                "dir": r["csi_direction"],
+            }
+        )
+    used = [r for r in R if r["role"] == "used"]
+    fws = list(dict.fromkeys(r["framework"] for r in used))
+    by = {}
+    for fw in fws:
+        rs = [r for r in used if r["framework"] == fw]
+        up, down, same = (sum(r["dir"] == d for r in rs) for d in ("higher", "lower", "same"))
+        if len(rs) == 1:
+            word = rs[0]["dir"]
+        elif up and down:
+            word = "mixed by station"
+        elif down and not up:
+            word = "lower or level" if same else "lower"
+        elif up and not down:
+            word = "higher or level" if same else "higher"
+        else:
+            word = "same"
+        parts = [f"{w} at {k}" for w, k in (("higher", up), ("lower", down), ("equal", same)) if k]
+        by[fw] = {
+            "split": ", ".join(parts) + f" of {len(rs)} stations",
+            "rows": rs,
+            "n": len(rs),
+            "up": up,
+            "down": down,
+            "same": same,
+            "word": word,
+            "incumbent": rs[0]["incumbent"],
+            "test": rs[0]["test"],
+        }
+    rho = [r for r in used if r["rho26"] is not None]
+    out = {
+        "rows": R,
+        "used": used,
+        "by": by,
+        "frameworks": fws,
+        "n_stations": len(used),
+        "n_up": sum(r["dir"] == "higher" for r in used),
+        "n_down": sum(r["dir"] == "lower" for r in used),
+        "n_same": sum(r["dir"] == "same" for r in used),
+        "n_rho": len(rho),
+        "n_rho_up": sum(r["rho26"] > r["rho_inc"] for r in rho),
+        "rho_down": [f"{r['station']}" for r in rho if r["rho26"] <= r["rho_inc"]],
+        "higher_fw": [fw for fw in fws if by[fw]["word"].startswith("higher")],
+        "lower_fw": [fw for fw in fws if by[fw]["word"].startswith("lower")],
+        "mixed_fw": [fw for fw in fws if by[fw]["word"] == "mixed by station"],
+    }
+    rho_by = {}
+    for fw in fws:
+        rs = [r for r in rho if r["framework"] == fw]
+        if rs:
+            rho_by[fw] = {"n": len(rs), "up": sum(r["rho26"] > r["rho_inc"] for r in rs)}
+    out["rho_by"] = rho_by
+    out["rho_all_up"] = [fw for fw, v in rho_by.items() if v["up"] == v["n"]]
+    out["rho_all_up_n"] = sum(rho_by[fw]["n"] for fw in out["rho_all_up"])
+    C.add(
+        "gauge_not_consistently_better",
+        out["n_down"] >= out["n_up"],
+        "across the stations, GRRR 2026 has the lower critical success index at as many stations as it has the higher, or more",
+    )
+    C.add(
+        "gauge_tracks_closer_in_somalia_and_chad",
+        out["rho_all_up"] == ["Somalia", "Chad 2025"],
+        "GRRR 2026 has the higher rank correlation with the observed record at every gauge in Somalia and Chad, and not at every station of any other framework",
+    )
+    C.add(
+        "gauge_no_framework_higher_everywhere_but_chad",
+        out["higher_fw"] == ["Chad 2025"],
+        "Chad is the only framework where the 2026 model has the higher critical success index at every station",
+    )
+    return out
+
+
+# ------------------------------------------------------------------------------------ six-framework ledger
+def ledger(C: Checks) -> dict:
+    paired = rows("ledger/paired.csv")
+    rates = {r["framework"]: r for r in rows("ledger/rates.csv")}
+    corr = rows("ledger/impact_corr.csv")
+
+    def p(fw, imp):
+        r = one(paired, "paired", framework=fw, impact=imp)
+        out = {
+            k: integer(r[k])
+            for k in (
+                "n_years",
+                "n_impact_years",
+                "hits_incumbent",
+                "hits_grrr_2026",
+                "fa_incumbent",
+                "fa_grrr_2026",
+                "diff",
+                "fa_diff",
+            )
+        }
+        out.update(
+            {
+                k: opt(r[k])
+                for k in (
+                    "diff_lo",
+                    "diff_hi",
+                    "csi_incumbent",
+                    "csi_grrr_2026",
+                    "csi_diff",
+                    "csi_diff_lo",
+                    "csi_diff_hi",
+                )
+            }
+        )
+        out["excludes_zero"] = not (out["csi_diff_lo"] <= 0 <= out["csi_diff_hi"])
+        return out
+
+    fws = [f for f in dict.fromkeys(r["framework"] for r in paired) if f != "All frameworks"]
+    table = []
+    for fw in fws:
+        e, c = p(fw, "emdat_basin"), p(fw, "cerf_flood_usd")
+        win = one(corr, "window", framework=fw, column="grrr_2026", impact="emdat_basin")
+        d = [x["csi_diff"] for x in (e, c)]
+        word = (
+            "same"
+            if all(abs(v) < 1e-9 for v in d)
+            else (
+                "lower"
+                if all(v <= 1e-9 for v in d)
+                else ("higher" if all(v >= -1e-9 for v in d) else "mixed")
+            )
+        )
+        table.append(
+            {
+                "framework": fw.replace(" (Chatara)", "").replace(" (Bahadurabad)", ""),
+                "key": fw,
+                "incumbent": rates[fw]["incumbent_label"],
+                "emdat": e,
+                "cerf": c,
+                "word": word,
+                "window": (win["window_start"][:4], win["window_end"][:4]),
+                "aa_out": [y for y in win["aa_years_excluded"].split(",") if y],
+                "rp": num(rates[fw]["rp"]),
+                "model_trigger": rates[fw]["incumbent_label"] != "ABN gauge",
+            }
+        )
+    pe, pc = p("All frameworks", "emdat_basin"), p("All frameworks", "cerf_flood_usd")
+    out = {
+        "table": table,
+        "n": len(table),
+        "pe": pe,
+        "pc": pc,
+        "more_caught": [
+            r["framework"] for r in table if r["emdat"]["diff"] > 0 or r["cerf"]["diff"] > 0
+        ],
+        "fewer_caught": [
+            r["framework"] for r in table if r["emdat"]["diff"] < 0 or r["cerf"]["diff"] < 0
+        ],
+        "higher": [r["framework"] for r in table if r["word"] == "higher"],
+        "lower": [r["framework"] for r in table if r["word"] == "lower"],
+        "mixed": [r["framework"] for r in table if r["word"] == "mixed"],
+        "same": [r["framework"] for r in table if r["word"] == "same"],
+    }
+    C.add(
+        "ledger_2026_never_catches_more",
+        not out["more_caught"],
+        "in no framework does GRRR 2026 catch more impact years than the incumbent, on either record",
+    )
+    C.add(
+        "ledger_pooled_emdat_within_noise",
+        not pe["excludes_zero"],
+        "pooled over the six frameworks, the difference in critical success index on EM-DAT has an interval that includes zero",
+    )
+    C.add(
+        "ledger_pooled_cerf_fewer_caught",
+        pc["diff"] < 0 and pc["diff_hi"] < 0,
+        "pooled over the six frameworks, GRRR 2026 catches fewer CERF years than the incumbents, with an interval that excludes zero",
+    )
+    C.add(
+        "ledger_pooled_cerf_csi_interval_ends_near_zero",
+        pc["csi_diff"] < 0 and -0.02 < pc["csi_diff_hi"] < 0.02,
+        "pooled, the critical success index on the CERF record is lower for GRRR 2026 and the upper end of the interval is within 0.02 of zero",
+    )
+    led = rows("ledger/year_ledger.csv")
+    som_years = lambda col: sorted(
+        integer(r["year"]) for r in led if r["framework"] == "Somalia" and opt(r[col]) == 1
+    )
+    out["som_incumbent_years"] = som_years("incumbent")
+    C.add(
+        "ledger_somalia_incumbent_matches_backtest",
+        out["som_incumbent_years"] == som_years("framework_fired"),
+        "for Somalia the incumbent column, scored by the ledger's one rule, flags the same years as the mechanism's own backtest",
+    )
+    C.add(
+        "ledger_no_framework_higher",
+        not out["higher"],
+        "in no framework is GRRR 2026's critical success index higher on both records",
+    )
+    return out
+
+
+# ------------------------------------------------------------------------------------ 61 countries
+def impact(C: Checks) -> dict:
+    st = rows("impact_eval/impact_stats.csv")
+    co = rows("impact_eval/countries.csv")
+    ps = rows("impact_eval/points_summary.csv")
+    sub = rows("impact_eval/emdat_subtypes_by_period.csv")
+    names = {c["iso3"]: c["country"] for c in co}
+
+    def row(r):
+        o = {
+            k: opt(r[k])
+            for k in (
+                "rho_emdat_google",
+                "rho_emdat_google_lo",
+                "rho_emdat_google_hi",
+                "rho_emdat_glofas",
+                "rho_emdat_glofas_lo",
+                "rho_emdat_glofas_hi",
+                "csi_google",
+                "csi_glofas",
+                "csi_diff",
+                "csi_diff_lo",
+                "csi_diff_hi",
+            )
+        }
+        o.update(
+            {
+                k: integer(r[k])
+                for k in ("n_impact_years", "hits_google", "hits_glofas", "fa_google", "fa_glofas")
+            }
+        )
+        o["excludes_zero"] = o["csi_diff_lo"] is not None and not (
+            o["csi_diff_lo"] <= 0 <= o["csi_diff_hi"]
+        )
+        o["rho_gap"] = (
+            None if o["rho_emdat_google"] is None else o["rho_emdat_google"] - o["rho_emdat_glofas"]
+        )
+        return o
+
+    pooled = {
+        (r["variant"], r["measure"], integer(r["rp"])): row(r)
+        for r in st
+        if r["unit"].startswith("pooled")
+    }
+    per = [r for r in st if r["variant"] == "main" and not r["unit"].startswith("pooled")]
+    scored = sorted({r["unit"] for r in per})
+    e5 = {r["unit"]: row(r) for r in per if r["rp"] == "5" and r["measure"] == "emdat_top_years"}
+    c5 = {
+        r["unit"]: row(r) for r in per if r["rp"] == "5" and r["measure"] == "cerf_allocation_year"
+    }
+    both_rho = [
+        u
+        for u in scored
+        if e5[u]["rho_emdat_google"] is not None and e5[u]["rho_emdat_glofas"] is not None
+    ]
+    cerf_ok = [
+        u for u in scored if c5[u]["csi_google"] is not None and c5[u]["csi_glofas"] is not None
+    ]
+    kept = {p["iso3"]: integer(p["kept"]) for p in ps}
+    drops = {
+        k: sum(integer(p[k]) for p in ps)
+        for k in ("uparea_below_min", "cell_taken", "area_mismatch")
+    }
+    periods = sorted({r["period"] for r in sub})
+    share = {}
+    for per_ in periods:
+        g = where(sub, period=per_)
+        tot = sum(integer(r["events"]) for r in g)
+        share[per_] = {r["subtype"]: integer(r["events"]) / tot for r in g}
+        share[per_]["events"] = tot
+    M, E, K = "main", "emdat_top_years", "cerf_allocation_year"
+    out = {
+        "n_countries": len(co),
+        "n_scored": len(scored),
+        "no_points": sorted(names[i] for i in names if kept.get(i, 0) == 0),
+        "applications": sum(integer(c["applications"]) for c in co),
+        "applications_aa": sum(integer(c["applications_anticipatory"]) for c in co),
+        "usd_m": sum(num(c["usd"]) for c in co) / 1e6,
+        "first_year": min(integer(c["first_year"]) for c in co),
+        "outlets": sum(integer(p["outlets"]) for p in ps),
+        "points": sum(kept.values()),
+        "drops": drops,
+        "points_table": sorted(
+            (
+                {
+                    "iso3": p["iso3"],
+                    "country": names[p["iso3"]],
+                    "outlets": integer(p["outlets"]),
+                    "kept": integer(p["kept"]),
+                    **{k: integer(p[k]) for k in drops},
+                }
+                for p in ps
+            ),
+            key=lambda r: -r["kept"],
+        ),
+        "pooled": pooled,
+        "e5": pooled[(M, E, 5)],
+        "c5": pooled[(M, K, 5)],
+        "rows_e": [(rp, pooled[(M, E, rp)]) for rp in (2, 5, 10)],
+        "rows_c": [(rp, pooled[(M, K, rp)]) for rp in (2, 5, 10)],
+        "river_e5": pooled[("emdat_no_flash_coastal", E, 5)],
+        "noaa_c5": pooled[("cerf_no_anticipatory", K, 5)],
+        "variants_e": [(rp, pooled[("emdat_no_flash_coastal", E, rp)]) for rp in (2, 5, 10)],
+        "variants_c": [(rp, pooled[("cerf_no_anticipatory", K, rp)]) for rp in (2, 5, 10)],
+        "rho_wins": sum(e5[u]["rho_emdat_google"] > e5[u]["rho_emdat_glofas"] for u in both_rho),
+        "rho_n": len(both_rho),
+        "csi_wins": sum(c5[u]["csi_google"] > c5[u]["csi_glofas"] for u in cerf_ok),
+        "csi_losses": sum(c5[u]["csi_google"] < c5[u]["csi_glofas"] for u in cerf_ok),
+        "csi_n": len(cerf_ok),
+        "per_e5": e5,
+        "per_c5": c5,
+        "names": names,
+        "subtype_share": share,
+        "periods": periods,
+        "riverine_first": share[periods[0]].get("Riverine flood", 0.0),
+        "riverine_last": share[periods[-1]].get("Riverine flood", 0.0),
+        "general_last": share[periods[-1]].get("Flood (General)", 0.0),
+        "years": (1981, 2024),
+    }
+    out["csi_ties"] = out["csi_n"] - out["csi_wins"] - out["csi_losses"]
+    e, c = out["e5"], out["c5"]
+    C.add(
+        "impact_rho_google_higher",
+        all(pooled[(M, E, rp)]["rho_gap"] > 0 for rp in (2, 5, 10)),
+        "pooled, Google's country score correlates more with EM-DAT people affected than GloFAS's at all three levels",
+    )
+    C.add(
+        "impact_rho_intervals_overlap",
+        e["rho_emdat_google_lo"] < e["rho_emdat_glofas_hi"],
+        "at the 5-year level the two models' correlation intervals overlap",
+    )
+    C.add(
+        "impact_cerf_csi_google_higher_excludes_zero",
+        c["csi_diff"] > 0 and c["excludes_zero"],
+        "against CERF allocation years at the 5-year level Google's critical success index is higher, with an interval that excludes zero",
+    )
+    C.add(
+        "impact_emdat_csi_within_noise",
+        not e["excludes_zero"],
+        "against EM-DAT's worst years at the 5-year level the difference in critical success index has an interval that includes zero",
+    )
+    C.add(
+        "impact_cerf_edge_not_at_10",
+        not pooled[(M, K, 10)]["excludes_zero"],
+        "at the 10-year level the CERF difference has an interval that includes zero",
+    )
+    C.add(
+        "impact_both_correlations_modest",
+        max(e["rho_emdat_google"], e["rho_emdat_glofas"]) < 0.5,
+        "both correlations with EM-DAT are under 0.5",
+    )
+    C.add(
+        "impact_riverine_filter_keeps_direction",
+        out["river_e5"]["rho_gap"] > 0 and not out["river_e5"]["excludes_zero"],
+        "without flash and coastal floods Google's correlation with EM-DAT stays the higher and the difference in critical success index stays within noise",
+    )
+    C.add(
+        "impact_cerf_edge_survives_without_anticipatory",
+        out["noaa_c5"]["csi_diff"] > 0 and out["noaa_c5"]["excludes_zero"],
+        "without the anticipatory allocations Google's edge on CERF years at the 5-year level remains, with an interval that excludes zero",
+    )
+    C.add(
+        "impact_emdat_typing_changed",
+        out["riverine_first"] > 0.5 and out["riverine_last"] < 0.1 and out["general_last"] > 0.5,
+        "EM-DAT typed most floods riverine in the first period and under a tenth in the last, when most are typed general",
+    )
+    C.add(
+        "impact_google_ahead_in_most_countries_rho",
+        out["rho_wins"] > out["rho_n"] / 2,
+        "Google's EM-DAT correlation is the higher in more than half the countries",
+    )
+    return out
+
+
+# ------------------------------------------------------------------------------------ the two models against each other
+def agreement(C: Checks) -> dict:
+    ag = rows("impact_eval/agreement_summary.csv")
+    lowt = rows("impact_eval/low_agreement.csv")
+    names = {c["iso3"]: c["country"] for c in rows("impact_eval/countries.csv")}
+    g = lambda cls: one(ag, "agreement", unit="all", size_class=cls)
+
+    def row(r):
+        both, go, gl = (integer(r[k]) for k in ("both_rp5", "google_only_rp5", "glofas_only_rp5"))
+        return {
+            "n": integer(r["n_points"]),
+            "rho_daily": num(r["rho_daily_median"]),
+            "low": num(r["share_rho_daily_lt_0.3"]),
+            "rho_amax": num(r["rho_amax_median"]),
+            "ratio": num(r["ratio_rp5_median"]),
+            "within": num(r["ratio_rp5_within_1.5"]),
+            "kappa": num(r["kappa_rp5_median"]),
+            "both": both,
+            "google_only": go,
+            "glofas_only": gl,
+            "both_share": both / (both + go + gl),
+        }
+
+    def low(unit, cls):
+        r = one(lowt, "low agreement", unit=unit, size_class=cls)
+        o = {
+            k: integer(r[k])
+            for k in (
+                "n_points",
+                "n_low",
+                "n_low_dry_glofas",
+                "n_low_dry_google",
+                "n_low_dry_both",
+                "n_low_dry_either",
+            )
+        }
+        o["flowing"] = (
+            o["n_low"] - o["n_low_dry_either"]
+        )  # barely correlated although both models have flow
+        o["flowing_share"] = o["flowing"] / o["n_points"]
+        o["dry_share"] = o["n_low_dry_either"] / o["n_low"] if o["n_low"] else 0.0
+        return o
+
+    classes = [
+        ("all", "all rivers"),
+        ("1k-5k", "1,000 to 5,000 km²"),
+        ("5k-50k", "5,000 to 50,000 km²"),
+        (">50k", "over 50,000 km²"),
+    ]
+    by_country = sorted(
+        (
+            {"iso3": r["unit"], "country": names[r["unit"]], **low(r["unit"], "all")}
+            for r in lowt
+            if r["unit"] != "all"
+        ),
+        key=lambda r: -r["n_low"],
+    )
+    L = low("all", "all")
+    top = by_country[:5]
+    out = {
+        "rows": [(lab, row(g(c)), low("all", c)) for c, lab in classes],
+        "all": row(g("all")),
+        "small": row(g("1k-5k")),
+        "mid": row(g("5k-50k")),
+        "big": row(g(">50k")),
+        "low": L,
+        "low_big": low("all", ">50k"),
+        "low_small": low("all", "1k-5k"),
+        "low_top": top,
+        "low_top_share": sum(r["n_low"] for r in top) / L["n_low"],
+        "low_by_country": {r["iso3"]: r for r in by_country},
+        "low_rho": 0.3,
+        "dry_m3s": 0.1,
+    }
+    C.add(
+        "agree_rises_with_river_size",
+        out["small"]["rho_daily"] < out["mid"]["rho_daily"] < out["big"]["rho_daily"],
+        "the two models' daily correlation rises with river size",
+    )
+    C.add(
+        "agree_low_pairs_more_common_on_small_rivers",
+        out["small"]["low"] > 2 * out["big"]["low"],
+        "points where the two models barely correlate are more than twice as common on small rivers as on large ones",
+    )
+    C.add(
+        "agree_low_pairs_mostly_dry_channels",
+        L["dry_share"] > 0.7,
+        "more than seven in ten of the barely correlated points are channels with a mean flow under 0.1 m3/s in at least one model",
+    )
+    C.add(
+        "agree_low_pairs_concentrated",
+        out["low_top_share"] > 0.6,
+        "more than six in ten of the barely correlated points are in five countries",
+    )
+    C.add(
+        "agree_flags_mostly_differ",
+        out["all"]["both_share"] < 0.5,
+        "fewer than half of the point-years either model flags at the 5-year level are flagged by both",
+    )
+    return out
+
+
+# ------------------------------------------------------------------------------------ what is live now
+def live(C: Checks) -> dict:
+    """What changed on the live services after the frameworks were designed, as
+    reference/frameworks.toml records it, and whether this benchmark's own tables agree with
+    the replays the two spokes ran themselves."""
+    ref = load.ref("frameworks")
+    g, nga, som = ref["google"], ref["nga-2026"], ref["som"]
+    w0, w1 = nga["backtest_window"]["value"]
+    ours = sorted(
+        integer(r["year"])
+        for r in rows("ledger/year_ledger.csv")
+        if r["framework"] == "Nigeria 2026"
+        and w0 <= integer(r["year"]) <= w1
+        and num(r["grrr_2026"]) == 1
+    )
+    design, new = som["gu_years_design_model"]["value"], som["gu_years_new_model"]["value"]
+    out = {
+        "since": g["live_model_since"]["value"].isoformat(),
+        "gauge_ids": g["live_gauge_ids"]["value"],
+        "nga_replay_date": nga["on_new_model_date"]["value"].isoformat(),
+        "nga_replay_years": sorted(nga["on_new_model_years"]["value"]),
+        "nga_levels": nga["on_new_model_levels"]["value"],
+        "nga_endorsed_level": nga["endorsed_level_wuroboki_m3s"]["value"],
+        "nga_level_old_new": nga["on_new_model_level_wuroboki_m3s"]["value"],
+        "nga_ledger_years": ours,
+        "nga_window": (w0, w1),
+        "som_replay_date": som["on_new_model_date"]["value"].isoformat(),
+        "som_gu_live": som["gu_model_live"]["value"],
+        "som_gu_years_design": design,
+        "som_gu_years_new": new,
+        "som_dropped": sorted(set(design) - set(new)),
+        "som_added": sorted(set(new) - set(design)),
+        "som_backtest_n": len(som["backtest_years"]["value"]),
+        "som_replay_activations": som["on_new_model_activations"]["value"],
+        "som_deyr_live": som["deyr_live_levels"]["value"],
+    }
+    C.add(
+        "live_nigeria_ledger_matches_spoke_replay",
+        ours == out["nga_replay_years"],
+        "the endorsed rule on GRRR 2026 in the year ledger gives the same activation years as the Nigeria spoke's own replay on the new model",
+    )
+    C.add(
+        "live_nigeria_years_unchanged",
+        out["nga_replay_years"] == sorted(nga["backtest_years"]["value"]),
+        "the Nigeria spoke's replay on the new model gives the framework's own backtest years",
+    )
+    C.add(
+        "live_nigeria_endorsed_level_is_old_model",
+        out["nga_endorsed_level"] == out["nga_level_old_new"][0],
+        "the level the Nigeria repository holds at its quality-verified gauge is the one its replay page lists as the old model's",
+    )
+    C.add(
+        "live_somalia_gu_swaps_one_year",
+        len(out["som_dropped"]) == 1 and len(out["som_added"]) == 1,
+        "on the new model Somalia's Gu windows are no longer reached in one year of the design's four and are reached in one new year",
+    )
+    return out
+
+
+# ------------------------------------------------------------------------------------ one row per framework
+def by_framework(F: dict) -> list[dict]:
+    """The summary table: each framework's gauge test beside its country's row of the wider
+    test. `gauge` is None where the framework has no gauge test with a model in it."""
+    ref = load.ref("frameworks")
+    spec = [
+        ("npl-2025", "Nepal 2025", "NPL", "Nepal 2025", ""),
+        ("bgd-2025", "Bangladesh 2025", "BGD", "Bangladesh 2025", ""),
+        ("tcd-2025", "Chad 2025", "TCD", "Chad 2025", ""),
+        (
+            "ner-2025",
+            "Niger 2025",
+            "NER",
+            None,
+            "no model in the trigger: the gauge is the trigger",
+        ),
+        (
+            "nga-2026",
+            "Nigeria 2026",
+            "NGA",
+            "Nigeria",
+            "against GRDC discharge, a test the framework did not use",
+        ),
+        (
+            "uga",
+            "Uganda (in development)",
+            "UGA",
+            None,
+            "no gauge test: the draft scores against an impact record",
+        ),
+        ("som", "Somalia (analysis)", "SOM", "Somalia", ""),
+    ]
+    out = []
+    for key, name, iso, gkey, note in spec:
+        out.append(
+            {
+                "key": key,
+                "name": name,
+                "iso3": iso,
+                "incumbent": ref[key]["runs_on"]["value"],
+                "gauge": F["gauge"]["by"][gkey] if gkey else None,
+                "note": note,
+                "e": F["impact"]["per_e5"][iso],
+                "c": F["impact"]["per_c5"][iso],
+            }
+        )
+    return out
+
+
+# ------------------------------------------------------------------------------------ all of it
+def build() -> tuple[dict, Checks]:
+    C = Checks()
+    F = {
+        "meta": meta(),
+        "coverage": coverage(C),
+        "stations": stations(C),
+        "proxy": proxy(C),
+        "som": somalia(C),
+        "npl": nepal(C),
+        "nga": nigeria(C),
+        "tcd": chad(C),
+        "bgd": bangladesh(C),
+        "gauge": gauge(C),
+        "ledger": ledger(C),
+        "live": live(C),
+        "impact": impact(C),
+        "agree": agreement(C),
+    }
+    F["by_framework"] = by_framework(F)
+    return F, C

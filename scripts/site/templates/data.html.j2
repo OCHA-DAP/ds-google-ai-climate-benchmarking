@@ -1,0 +1,26 @@
+{% extends "base.html.j2" %}
+{% block title %}Data and provenance{% endblock %}
+{% block description %}Every table the site is built from, the script that wrote it, what it was computed from and when.{% endblock %}
+{% block body %}
+<div class="eyebrow">Data and provenance</div>
+<h1>Every table behind the site</h1>
+<p class="lede">The site is built from {{ F.meta.n_files }} small tables in the repository's <code>results/</code> folder and nothing else. Each was written by a script and recorded with its checksum. The build stops if a table does not match its record.</p>
+<h2>How a number gets here</h2>
+<ol>
+<li><strong>Sources.</strong> Google's two releases (public bucket), the team's copy of the GloFAS v4 reanalysis, the frameworks' own GloFAS series and gauge records, EM-DAT (snapshot of {{ F.meta.emdat_snapshot|date }}) and the public CERF feed (copy of {{ F.meta.cerf_feed|date }}).</li>
+<li><strong>Analysis scripts</strong> read the sources and write tables to <code>results/</code>. They need credentials and are run by a person: <code>uv run scripts/pipeline.py</code>.</li>
+<li><strong>Reference facts</strong> transcribed from framework documents live in <code>reference/</code>, each with a quoted passage from its source, checked by <code>scripts/check_reference.py</code>.</li>
+<li><strong>The site build</strong> reads those two folders and nothing else. Every number in a sentence is a value from a table. Every statement in words is tied to a test of the tables, and the build stops when one no longer holds.</li>
+</ol>
+<p>Results were last computed on {{ F.meta.updated|date }} at commit{{ "s" if F.meta.commits|length > 1 }} {% for c in F.meta.commits %}<code>{{ c }}</code>{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+<h2>The tables</h2>
+{% for group, files in groups %}
+<h3>{{ group }}</h3>
+<div class="wrap"><table class="plan">
+<tr><th>Table</th><th class="num">Rows</th><th>Written by</th><th>Computed from</th><th>Written</th></tr>
+{% for rel, e in files %}
+<tr><td><a href="results/{{ rel }}"><code>{{ rel }}</code></a></td><td class="num">{{ e.rows|n if e.rows is defined else "" }}</td><td><a href="{{ repo }}/blob/{{ build.ref }}/{{ e.script }}"><code>{{ e.script }}</code></a></td><td><small>{% for k, v in e.inputs.items() %}{{ k|replace("_", " ") }}: {{ v if v is string else v|string }}{% if not loop.last %}; {% endif %}{% endfor %}</small></td><td>{{ e.written }}</td></tr>
+{% endfor %}
+</table></div>
+{% endfor %}
+{% endblock %}

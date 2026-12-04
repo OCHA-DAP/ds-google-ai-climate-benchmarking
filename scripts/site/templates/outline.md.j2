@@ -1,0 +1,164 @@
+{% set G, L, I, A, ST, P, S, LV = F.gauge, F.ledger, F.impact, F.agree, F.stations, F.proxy, F.som, F.live %}
+# Flood model benchmark paper outline
+
+An evaluation of Google's GRR 2026 release for use in OCHA/CERF flood anticipatory action, set inside a humanitarian framing. Audience: decision makers at CERF, OCHA and Google.org. Main text short, with a handful of key figures; everything technical in annexes.
+
+*This page is generated. The prose is `scripts/site/templates/outline.md.j2`; every table, figure and number is filled from `results/` and `reference/` when the site is built, so they cannot drift from the analysis. "GRR 2026" here and "GRRR 2026" on the results page are the same release. Results computed {{ F.meta.updated|date }}.*
+
+## 1. Summary
+
+- The question: can GRR 2026 take over, or add to, the forecast arm of our flood frameworks, and does it serve the humanitarian purpose better than what each framework runs today?
+- The answer in three lines: where it differs from the incumbent, where it does not, and what we cannot yet say (forecast skill).
+- One table: each framework, the model it runs on, what the evidence suggests.
+
+{{ holds("live_nigeria_years_unchanged") }}{{ holds("live_somalia_gu_swaps_one_year") }}*As read on {{ F.meta.sources_read|date }}: the question has partly been overtaken. Google's live service has run GRR 2026 since {{ LV.since|date }}, under new gauge identifiers. Somalia's Gu windows were refitted on it in December 2026. Nigeria's action levels are still the earlier model's; its repository's replay of {{ LV.nga_replay_date|date }} found the same {{ LV.nga_replay_years|length|word }} activation years on the new model. "Incumbent" below means the model a design was scored on.*
+
+**Draft of the three lines, from the current results.**
+
+1. {{ holds("gauge_tracks_closer_in_somalia_and_chad") }}{{ holds("impact_rho_google_higher") }}{{ holds("impact_cerf_csi_google_higher_excludes_zero") }}*Where it differs.* At the frameworks' gauges GRR 2026 follows the observed river more closely than the incumbent at every gauge in Somalia and in Chad, {{ G.rho_all_up_n|word }} stations in all, and at {{ G.rho_by["Nigeria"].up|word }} of {{ G.rho_by["Nigeria"].n|word }} in Nigeria. Across the {{ I.n_scored }} countries CERF has funded a flood response in, its history sits slightly closer to the humanitarian record: correlation with EM-DAT people affected {{ I.e5.rho_emdat_google|dec }} against {{ I.e5.rho_emdat_glofas|dec }}, and a critical success index on CERF allocation years of {{ I.c5.csi_google|dec }} against {{ I.c5.csi_glofas|dec }} (difference {{ I.c5.csi_diff|signed }}, 90% interval {{ iv(I.c5.csi_diff_lo, I.c5.csi_diff_hi) }}).
+2. {{ holds("gauge_not_consistently_better") }}{{ holds("ledger_2026_never_catches_more") }}*Where it does not.* It does not catch more floods. Counting events caught against false alarms it is ahead of the incumbent at {{ G.n_up }} of {{ G.n_stations }} gauge stations and behind at {{ G.n_down }}. At the frameworks' own thresholds it catches {{ L.pe.hits_grrr_2026 }} of {{ L.pe.n_impact_years }} EM-DAT impact years against the incumbents' {{ L.pe.hits_incumbent }} and {{ L.pc.hits_grrr_2026 }} of {{ L.pc.n_impact_years }} CERF years against {{ L.pc.hits_incumbent }}, and in no framework more.
+3. {{ holds("proxy_nepal_usable_to_2") }}*What we cannot yet say.* Anything about forecasts. Every result is a reanalysis scored after the fact. Google's own reforecast ranks floods as its reanalysis does to a week ahead at {{ P.n_hold7 }} of {{ P.n }} station-seasons, and not in Nepal beyond lead {{ P.chatara.lead_ok }}. No GloFAS reforecast is held, so the two cannot be compared at lead time.
+
+*Figure status: the summary table is Table 2 in section 6, generated.*
+
+## 2. Where flood anticipatory action stands today
+
+- OCHA/CERF flood frameworks run on a patchwork of observational and forecast data. GloFAS v4 carries most of the forecast arm; GRR 2023 was used in a few until Google's live service moved to GRR 2026 on {{ LV.since|date }}; GeoGloWS has been evaluated.
+- National and local gauge data serve the observational arm of triggers and are what each framework evaluated its chosen forecast against.
+- One table: framework, country, forecast source, observational source, trigger, lead time.
+
+**Table 1.** Generated from `reference/review.toml` and `reference/frameworks.toml`, where each cell is tied to a quoted passage in a public source. Lead times are the longest lead each trigger fires at.
+
+| Framework | Trigger | Observed record it was evaluated against | Lead time |
+|---|---|---|---|
+{% for r in review %}
+| {{ r.name }} ({{ r.status }}) | {{ r.trigger.text }} | {{ r.truth.text }} | {{ lead_times.get(r.id, "not a forecast-model trigger") }} |
+{% endfor %}
+
+## 3. Why GRR 2026, and what an evaluation can and cannot show
+
+- Google released GRR 2026 in November: global, free, with a basin in every CERF country and coverage of ungauged rivers. We evaluate it for potential use in our frameworks.
+- These models predict streamflow, not humanitarian impact. Impact is governed by exposure, vulnerability, response and reporting, so a perfect flow model need not line up with it.
+- Capturing humanitarian impact is still our target, so we look from that lens as well. Two evaluations follow: hydrological, within our context; humanitarian relevance.
+- ECMWF and Google publish their own, more comprehensive hydrological skill analyses. We cite them and do not redo them.
+- Scope: reanalysis against reanalysis. We are evaluating the underlying models, and reanalysis is sufficient for that; forecast skill is out of scope (Google's reforecast record is also too short).
+
+*Figure status: none in the main text. The check that supports the scope line is in Annex A.*
+
+## 4. Evaluation 1: hydrological, within our frameworks
+
+- Against the gauges our frameworks were built on (Somalia, Nepal, Chad, Bangladesh; Nigeria against GRDC discharge, a record its framework did not use): the models' return-period levels and flagged years versus the observed record. Niger's trigger is the gauge itself and Uganda's draft has no gauge test, so neither has a model comparison here. Key figure: per-station comparison, GRR 2026 and the incumbent.
+- Against the incumbent itself: how different GRR 2026 is from GloFAS v4 by river size, and where they disagree (small rivers, dry channels). Switching changes which years a trigger would have fired in, even where the two look similar on average. Key figure: agreement by river size.
+- One sentence only, as future work: public gauge sets (GRDC-Caravan) could widen this, though they hold little in our countries and sit inside both models' training data.
+
+**Figure 2.** Each gauge test scored the same way for GRR 2026 and the model the framework was designed on: rank correlation, events caught, false-alarm ratio and CSI per station.
+{{ figure("gauge", "Figure 2. Gauge tests, GRR 2026 against the incumbent, per station.") }}
+{{ holds("gauge_no_framework_higher_everywhere_but_chad") }}The 2026 model's CSI is higher at {{ G.n_up }} of {{ G.n_stations }} stations, lower at {{ G.n_down }} and equal at {{ G.n_same }}: higher in Chad, lower in {{ G.lower_fw|reject("equalto", "Nigeria")|map("replace", " 2025", "")|list|andlist }}, mixed in Somalia, and in Nigeria lower at {{ G.by["Nigeria"].down|word }} stations and equal at {{ G.by["Nigeria"].same|word }}.
+
+**Figure 3.** Daily agreement between GRR 2026 and GloFAS v4 at {{ A.all.n|n }} matched points, by river size.
+{{ figure("agree_rho", "Figure 3. Daily rank correlation between the two reanalyses at each matched point, by river size.") }}
+{{ holds("agree_rises_with_river_size") }}{{ holds("agree_low_pairs_mostly_dry_channels") }}Median daily correlation {{ A.small.rho_daily|dec }} on rivers under 5,000 km², {{ A.big.rho_daily|dec }} over 50,000 km². The spike near zero is {{ A.low.n_low|n }} points, {{ A.low.dry_share|pct }} of them channels that are dry in at least one model.
+
+*Figure status: both generated. Open: whether Figure 3 should also show the 5-year-level ratio by river size (Annex D) or stay as one panel.*
+
+{{ holds("stations_none_fails") }}{{ holds("stations_framework_basins_agree_with_rule") }}{{ holds("stations_chatara_differs_from_spoke") }}{{ holds("stations_lokoja_carries_combined_flow") }}**Station audit: are the two models compared on the same reach?** Each station's Google sub-basin is the framework's own where it triggers on Google, and otherwise the basin whose polygon contains the framework's GloFAS cell, or its gauge where there is no cell. The basin's drainage area must be within 10% of the GloFAS upstream area there; if not, the adjacent basin whose area matches is taken. {{ ST.n_ok }} of {{ ST.n }} stations pass and {{ ST.checks|length|word }} are marked for a second look, neither a framework's trigger station. For all {{ ST.n_framework }} stations whose basin is the framework's own, the rule lands on the same basin independently. Two findings changed what is scored. At Chatara the Nepal repository's basin ({{ ST.chatara_spoke.basin_km2|n }} km²) ends above the Tamor, while the framework's GloFAS cell ({{ ST.chatara.cell_km2|n }} km²) is below it; the basin the cell falls in ({{ ST.chatara.basin_km2|n }} km²) is used. At Lokoja the notebook's basin was the Niger above the Benue confluence; observed flows show the gauge carries both rivers ({{ ST.lokoja.lokoja_vs_baro|n }} m³/s against {{ ST.lokoja.baro|n }} at Baro above the confluence, on common days). An earlier pass had already moved N'Djamena below the Logone confluence. Rule, table and a map per station: [station audit]({{ root }}stations/); decision record 0005.
+{{ station_map("chatara_koshi", "Chatara: the basin the Nepal repository records (dashed) ends above the Tamor; the framework's GloFAS cell (square) is below it, in the basin used.") }}
+
+*Figure status: a map for each of the {{ ST.n }} stations is generated on the station audit page. Open: whether the main text carries one example map or none.*
+
+## 5. Evaluation 2: relevance to the humanitarian record
+
+- All {{ I.n_countries }} countries CERF has funded a flood rapid response in: do the years each model flags line up with EM-DAT affected and with CERF allocation years? Key figure: per-country comparison and the pooled table at the 5-year level.
+- {{ holds("impact_emdat_csi_within_noise") }}{{ holds("impact_cerf_edge_not_at_10") }}Read with section 3's caveat: a small edge for GRR 2026, in sample, on evidence that shows relevance rather than skill. The edge is in the correlation with EM-DAT and in CERF years at the 5-year level; on EM-DAT's worst years, and on CERF years at the 10-year level, the difference is within noise.
+
+**Figure 4, two panels.** Per country at the 5-year level, GloFAS v4 to GRR 2026.
+{{ figure("country_rho", "Figure 4a. Rank correlation of the country score with EM-DAT people affected, 2000 to 2024.") }}
+{{ figure("country_csi", "Figure 4b. Critical success index against CERF rapid-response flood years, 2006 to 2024.") }}
+
+**Pooled table, {{ I.n_scored }} countries.** ({{ I.no_points|andlist }} have no river of 1,000 km² and are not scored.)
+
+| Level | EM-DAT correlation, GRR 2026 | GloFAS v4 | EM-DAT worst years, CSI 2026 v GloFAS | CERF years, CSI 2026 v GloFAS | CERF difference, 90% interval |
+|---|---|---|---|---|---|
+{% for (rp, e), (_, c) in zip(I.rows_e, I.rows_c) %}
+| {{ rp }}-year | {{ e.rho_emdat_google|dec }} [{{ e.rho_emdat_google_lo|dec }}, {{ e.rho_emdat_google_hi|dec }}] | {{ e.rho_emdat_glofas|dec }} [{{ e.rho_emdat_glofas_lo|dec }}, {{ e.rho_emdat_glofas_hi|dec }}] | {{ e.csi_google|dec }} v {{ e.csi_glofas|dec }} | {{ c.csi_google|dec }} v {{ c.csi_glofas|dec }} | {{ c.csi_diff|signed }} {{ iv(c.csi_diff_lo, c.csi_diff_hi) }} |
+{% endfor %}
+
+{{ holds("impact_riverine_filter_keeps_direction") }}{{ holds("impact_cerf_edge_survives_without_anticipatory") }}Two checks on the impact record, new since the first draft. Without the floods EM-DAT types as flash, coastal or glacial-lake: correlation {{ I.river_e5.rho_emdat_google|dec }} against {{ I.river_e5.rho_emdat_glofas|dec }} at the 5-year level, CSI difference within noise. Without the {{ I.applications_aa }} anticipatory CERF applications, which were released on a forecast: CSI {{ I.noaa_c5.csi_google|dec }} against {{ I.noaa_c5.csi_glofas|dec }}, difference {{ I.noaa_c5.csi_diff|signed }} {{ iv(I.noaa_c5.csi_diff_lo, I.noaa_c5.csi_diff_hi) }}.
+
+*Figure status: panels and the pooled table generated. Open: whether to show 2-, 5- and 10-year levels or the 5-year only.*
+
+## 6. What this means for the frameworks
+
+- Per framework: keep, add, or switch, with the operational factors that weigh as much as skill (data access, latency, support, continuity of thresholds, and trust that Google's access and outputs stay reliable: no unannounced version changes or discontinued products under a live trigger). That risk is no longer hypothetical: on {{ LV.since|date }} the live service changed model and the earlier gauge identifiers stopped resolving.
+- Costs of switching: thresholds and historical validation redone; a mixed portfolio is possible.
+
+**Table 2.** Evaluation 1 is each framework's gauge test (Figure 2), GRR 2026 against the model the framework was designed on (for Somalia, the model of the season an episode starts in). Evaluation 2 is the country's row in Figure 4 at the 5-year level, GRR 2026 against GloFAS v4 for every country, so for Nigeria and Somalia it is not against the incumbent. Verdicts are left open.
+
+| Framework | Trigger reads | Eval 1: gauge test, CSI 2026 v incumbent | Eval 2: EM-DAT rank corr. 2026 v GloFAS v4 | Eval 2: CERF CSI 2026 v GloFAS v4 | Draft verdict |
+|---|---|---|---|---|---|
+{% for r in F.by_framework %}
+| {{ r.name }} | {{ r.incumbent }} | {% if r.gauge %}{{ r.gauge.word }}{% if r.gauge.n == 1 %}: {{ r.gauge.rows[0].csi26|dec }} v {{ r.gauge.rows[0].csi_inc|dec }} ({{ r.gauge.rows[0].h26 }} v {{ r.gauge.rows[0].h_inc }} of {{ r.gauge.rows[0].n }} caught, false alarms {{ r.gauge.rows[0].fa26 }} v {{ r.gauge.rows[0].fa_inc }}){% else %}: {{ r.gauge.split }}{% endif %}{% if r.note %}; {{ r.note }}{% endif %}{% else %}{{ r.note }}{% endif %} | {{ r.e.rho_emdat_google|dec }} v {{ r.e.rho_emdat_glofas|dec }} | {% if r.c.csi_google is not none %}{{ r.c.csi_google|dec }} v {{ r.c.csi_glofas|dec }} ({{ r.c.n_impact_years }} CERF year{{ "s" if r.c.n_impact_years != 1 }}){% else %}no CERF year{% endif %} | to decide |
+{% endfor %}
+
+*Table status: generated. Operational-factor columns (data access, latency, support, continuity, trust) are not yet filled and have no source but team judgement.*
+
+## 7. Limits and next steps
+
+- Reanalysis not forecast; in sample; gauge-sparse regions; GloFAS v5 compared only in Somalia.
+- Next: forecast skill once a GloFAS reforecast is available; v5; independent flood records (CEMS archive, Floodscan) as a third line of evidence.
+- Not done on the humanitarian side: whether the points a model flags lie in the districts EM-DAT names for that year's floods. The Nigeria framework's own evaluation, against FloodScan, is not re-run here; its repository replayed it on the new model and found the same activation years and scores.
+
+*Figure status: none planned.*
+
+## Annexes
+
+- A. Methods: station matching, return-period levels, scoring, agreement metrics.
+- B. Data: the two stores, the GloFAS mirror, HydroBASINS, EM-DAT, the CERF feed, blob paths.
+- C. Per-country tables and figures.
+- D. Point audit and model-agreement detail.
+- E. Reproducibility: code, commands, run times.
+
+### Annex A figures
+
+Reanalysis as a stand-in for the reforecast: seasonal-peak rank correlation of the GRR 2026 reforecast against its reanalysis by station and lead, and the summary against each framework's lead time. Supports the scope line in section 3. On the results page, [section 4]({{ root }}benchmark/#proxy).
+{{ figure("proxy_summary", "Annex A. Leads where the reanalysis stands in for the reforecast, against each framework's lead time.") }}
+
+### Annex C figures
+
+The gauge tests behind Figure 2, one per country, on the results page, [section 5]({{ root }}benchmark/#gauges): Somalia (daily correlation, episodes caught, false-alarm ratio), Nepal, Nigeria (annual-peak correlation and CSI, on the basin used and on the notebook's), Chad, Bangladesh.
+
+### Annex D figures
+
+How far apart the two models' 5-year levels are, by river size (companion to Figure 3).
+{{ figure("agree_ratio", "Annex D. Ratio of the two models' 5-year levels at each matched point, by river size.") }}
+
+Station audit: a map per station on the [station audit page]({{ root }}stations/). Point audit: the matched points of every country on the [point audit page]({{ root }}points/).
+
+The six-framework year ledger from the earlier framing: GRR 2026 against the incumbent on each framework's own comparison window, and the year-by-year panel, on the results page, [annex]({{ root }}benchmark/#ledger). These use the framework-years convention, not the {{ I.n_countries }}-country scoring, so they do not map one to one onto Figure 4; keep as annex or drop.
+
+### Annex E
+
+Every table behind these numbers, with the script that wrote it and what it was computed from: [data and provenance]({{ root }}data/).
+
+## Key figures for the main text (target four or five)
+
+1. Frameworks, their data sources and triggers (table).
+2. Per-station comparison at framework gauges.
+3. Model agreement by river size.
+4. Humanitarian-record comparison per country.
+5. Recommendation table per framework.
+
+*Coverage: 1, Table 1 generated from sourced reference facts; 2 and 3 generated; 4 generated as two panels with the pooled table; 5, Table 2 generated, verdict and operational columns empty. Station maps and country point maps generated. The EM-DAT flood-type filter and the CERF anticipatory filter are run. Not done: flagged points against the admin units EM-DAT names.*
+
+## Open check
+
+- [ ] Confirm the ECMWF (GloFAS v4 calibration and verification) and Google (Nature 2024 and the 2026 release) skill analyses to cite in section 3.
+
+Confirmed sources for section 3:
+
+- ECMWF, [GloFAS v4 calibration: hydrological model performance](https://confluence.ecmwf.int/spaces/CEMS/pages/340755428/GloFAS+v4+calibration+hydrological+model+performance) (CEMS wiki, not a paper). 1,995 calibration gauges, ERA5-forced 1979–2019 run; median KGE' 0.70.
+- Nearing et al. (2024), [Global prediction of extreme floods in ungauged watersheds](https://doi.org/10.1038/s41586-024-07145-1), Nature 627, 559–563. Benchmarks against GloFAS v4 reanalysis at nowcast only, because the v4 reforecast was too short, which matches our scope.
+- Cohen et al. (2026), [Extending Medium-Range Global Flood Forecasts: Google Global Flood Forecasting Model v2](https://egusphere.copernicus.org/preprints/2026/egusphere-2026-2283/), EGUsphere preprint under review. 1,223 test basins, compared with v1 and third-party benchmarks; NSE/KGE, not flood-event metrics.
+- Loike, Cohen, Nearing et al., [EGU26-6973](https://meetingorganizer.copernicus.org/EGU26/EGU26-6973.html?pdf=): abstract on the new model and the Google Runoff Reanalysis & Reforecast release, benchmarked against GloFAS and GeoGLOWS.
+
+No peer-reviewed paper on the 2026 release yet; cite the preprint and abstract as such.
