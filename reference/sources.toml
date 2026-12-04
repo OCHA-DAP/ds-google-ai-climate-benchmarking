@@ -17,6 +17,9 @@ read_on = 2026-12-03
 repo = "OCHA-DAP/ds-knowledge-base"
 commit = "994b0027f03161c25ad13f82326c79f69f2faae7"
 
+# The Nigeria replay page is on a feature branch, not on main. It is the one pin that is not on
+# a default branch: if that branch is squashed and deleted, its commit can become unreachable and
+# the facts quoted from it (nga-2026.on_new_model_*) need a new source.
 [repos."OCHA-DAP/ds-aa-nga-flooding"]
 commit = "ab96930544c85b3a6a2c5c202c6105f9326c9c86"
 refs = {"feat/niger-benue-multistate-monitoring" = "49462028bccc83e60acfd83b18f9c7385d796c40"}

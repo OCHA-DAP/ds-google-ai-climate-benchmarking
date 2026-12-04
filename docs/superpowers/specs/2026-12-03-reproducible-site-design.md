@@ -160,11 +160,18 @@ repository owner's decision (below).
   yearly totals (`ledger/year_ledger.csv`: people affected per framework country and year;
   `impact_eval/top_emdat_years.csv`: the five worst years per country) and flood years
   derived from gauge records shared by national services.
-- About a third of the quotes in `reference/` come from knowledge-base pages whose front
-  matter says `visibility: internal`, in a repository that is itself public.
-- The unpushed commits on this line still contain the old page builder, with its one-line
-  summaries of internal documents, and `docs/stock-take-2026-11-03.md` links team Drive
-  documents (that file is already on the pushed `initial-work` branch).
+- 99 of the 308 quotes in `reference/` come from knowledge-base pages whose front matter says
+  `visibility: internal`, in a repository that is itself public (`scripts/check_reference.py`
+  prints the count by kind of source). The rest are from published framework documents, public
+  spoke repositories and knowledge-base pages marked public.
+- The unpushed commits add no text derived from internal documents (checked over
+  `git log -p HEAD --not --remotes`). The older one-line summaries, in the retired page
+  builder's framework review and in the caveat lines of `incumbents.py`, entered history in
+  commits that are already on GitHub (branches `rescore` and `glofas-mirror`), and
+  `docs/stock-take-2026-11-03.md`, which links team Drive documents, is on `initial-work`. This
+  branch removes the first two from the tip. Removing them from history is a separate decision.
+- `main` is an empty root commit and this branch sits on `impact-eval` and `glofas-mirror`, so
+  a pull request against `main` carries that whole stack, not only this work.
 
 ### Not done
 

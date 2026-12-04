@@ -185,9 +185,27 @@ class Sources:
         return sorted(i["name"] for i in items if i["type"] == "dir")
 
 
-def check_sources(src: Sources) -> tuple[list[str], list[str], int]:
-    """(problems, sources that could not be opened, quotes checked)."""
+FRONT_MATTER_VISIBILITY = re.compile(r"^visibility:\s*([A-Za-z]+)", re.MULTILINE)
+
+
+def kind_of(repo: str, path: str, text: str, kb_repo: str) -> str:
+    """What kind of source a quote comes from. A knowledge-base page carries `visibility:` in
+    its front matter: the knowledge base's own marker of whether the page has been cleared for
+    its public site (`internal` is its default), although the repository is public either way."""
+    if repo != kb_repo:
+        return "a public spoke repository"
+    if path.startswith("raw/"):
+        return "a published framework document (knowledge-base text extract)"
+    m = FRONT_MATTER_VISIBILITY.search(text.split("\n---", 2)[0] if text.startswith("---") else "")
+    if m is None:
+        return "a knowledge-base page with no visibility marker"
+    return f"a knowledge-base page marked visibility: {m.group(1)}"
+
+
+def check_sources(src: Sources) -> tuple[list[str], list[str], int, dict[str, int]]:
+    """(problems, sources that could not be opened, quotes checked, quotes by kind of source)."""
     problems, unopened, n = [], [], 0
+    kinds: dict[str, int] = {}
     for f in sorted(REFERENCE.glob("*.toml")):
         if f == PINS:
             continue
@@ -221,9 +239,11 @@ def check_sources(src: Sources) -> tuple[list[str], list[str], int]:
                     unopened.append(f"{loc}: {name}: {e}")
                     continue
                 n += 1
+                k = kind_of(repo, path, text, src.kb_repo)
+                kinds[k] = kinds.get(k, 0) + 1
                 if squash(quote) not in squash(text):
                     problems.append(f"{loc}: quote not found in {name}: {quote[:90]!r}")
-    return problems, unopened, n
+    return problems, unopened, n, kinds
 
 
 def check_portfolio(src: Sources) -> tuple[list[str], list[str]]:
@@ -313,10 +333,12 @@ def main() -> int:
         p.error("--latest needs the network")
     src = Sources(a.latest, a.offline)
     pp, pu = check_portfolio(src)
-    sp, su, n = check_sources(src)
+    sp, su, n, kinds = check_sources(src)
     problems, unopened = pp + sp, pu + su
     at = "the heads of their branches" if a.latest else "the pinned commits"
     print(f"{n} quotes checked at {at}")
+    for k, c in sorted(kinds.items(), key=lambda kv: -kv[1]):
+        print(f"  {c:4d} from {k}")
     for x in problems:
         print(x, file=sys.stderr)
     if unopened and not a.offline:

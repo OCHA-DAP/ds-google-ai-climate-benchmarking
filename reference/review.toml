@@ -18,7 +18,8 @@
 #
 # Nine of the knowledge-base pages quoted here carry `visibility: internal` in their front
 # matter (the knowledge base's default when a page has not been reviewed for its public site),
-# although the repository they are in is public. `scripts/check_reference.py` counts them.
+# although the repository they are in is public. `scripts/check_reference.py` prints how many
+# quotes come from each kind of source.
 #
 # truth_kind, the kind of record the trigger was judged against (this review's reading of the
 # `truth` cell): gauge, satellite (flood extent), impact, or none (no outside record: the

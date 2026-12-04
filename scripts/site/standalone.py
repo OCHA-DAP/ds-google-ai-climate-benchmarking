@@ -25,6 +25,11 @@ SITE = REPO / "_site"
 PAGE = SITE / "benchmark" / "index.html"
 OUT = OUTPUTS / "standalone" / "index.html"
 LINK = re.compile(r'<a href="\.\./([a-z]*/?)"[^>]*>(.*?)</a>', re.DOTALL)
+# a link to a file or folder at a commit: .../tree/<sha>/... or .../blob/<sha>/...
+REPO_LINK = re.compile(
+    r'<a href="https://github\.com/OCHA-DAP/ds-google-ai-climate-benchmarking/(?:tree|blob)/[^"]*">(.*?)</a>',
+    re.DOTALL,
+)
 
 
 def main() -> int:
@@ -61,10 +66,26 @@ def main() -> int:
     s = LINK.sub(lambda m: f"{m.group(2)} (page <code>{m.group(1)}</code> of the built site)", s)
     if 'href="../' in s:
         raise ValueError("a link into the site is left in the standalone copy")
+    # A link to this commit on GitHub leads nowhere until the commit is pushed.
+    pushed = bool(
+        subprocess.run(
+            ["git", "branch", "-r", "--contains", "HEAD"],
+            cwd=REPO,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+    )
+    if not pushed:
+        s, n_repo = REPO_LINK.subn(lambda m: m.group(1), s)
+        if n_repo == 0:
+            raise ValueError("expected links to this commit on GitHub on the results page")
+    where = "" if pushed else " (a commit that is not on GitHub yet, so links to it are plain text)"
     banner = (
         '<div class="asof" style="border-left-color:var(--accent)"><p><strong>A copy of the '
         f"results page</strong>, built on {dt.date.today():%-d %B %Y} from commit <code>{sha}</code> "
-        "of OCHA-DAP/ds-google-ai-climate-benchmarking. The repository builds the whole site: "
+        f"of OCHA-DAP/ds-google-ai-climate-benchmarking{where}. The repository builds the whole "
+        "site: "
         "this page, a station audit, a point audit, the paper outline, and every table with its "
         "provenance. This copy carries the results page only. It is generated, so to change "
         "anything here, change the repository and rebuild.</p></div>\n"
