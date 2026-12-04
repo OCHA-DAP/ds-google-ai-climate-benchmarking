@@ -504,12 +504,23 @@ def somalia(C: Checks) -> dict:
                     "river": "Juba" if st in JUBA else "Shabelle",
                     "pub": num(p["daily_rho_ref"]),
                     "lag_pub": integer(p["best_lag_ref"]),
+                    # the 2023 bucket with the lag counted in rows of the gauge record, as the
+                    # spoke counts it: what the published column is checked against
+                    "g23_rows": num(a["daily_rho_ref_rowshift"]),
                     "v5": num(v["daily_rho_ref"]),
                     "g23": num(a["daily_rho_ref"]),
                     "g26": num(b["daily_rho_ref"]),
                     "lag_v5": integer(v["best_lag_ref"]),
                     "lag23": integer(a["best_lag_ref"]),
                     "lag26": integer(b["best_lag_ref"]),
+                    # a best lag at the edge of the range searched is a bound, not a measured lag
+                    "edge_v5": integer(v["lag_ref_at_bound"]) == 1,
+                    "edge23": integer(a["lag_ref_at_bound"]) == 1,
+                    "edge26": integer(b["lag_ref_at_bound"]) == 1,
+                    "lag_own_v5": integer(v["best_lag_own"]),
+                    "lag_own23": integer(a["best_lag_own"]),
+                    "lag_own26": integer(b["best_lag_own"]),
+                    "own_edge": any(integer(t["lag_own_at_bound"]) == 1 for t in (a, b, v)),
                     "own_v5": num(v["daily_rho_own"]),
                     "own23": num(a["daily_rho_own"]),
                     "own26": num(b["daily_rho_own"]),
@@ -558,8 +569,8 @@ def somalia(C: Checks) -> dict:
     dy = [r for r in corr if r["season"] == "Deyr"]
     rng = lambda rs, k: (min(r[k] for r in rs), max(r[k] for r in rs))
     mean = lambda xs: sum(xs) / len(xs)
-    repro = [r for r in corr if abs(r["pub"] - r["g23"]) <= 0.005]
-    not_repro = [r for r in corr if abs(r["pub"] - r["g23"]) > 0.005]
+    repro = [r for r in corr if abs(r["pub"] - r["g23_rows"]) <= 0.005]
+    not_repro = [r for r in corr if abs(r["pub"] - r["g23_rows"]) > 0.005]
     names = lambda rs: [r["station"] for r in rs]
     out = {
         "corr": corr,
@@ -573,11 +584,13 @@ def somalia(C: Checks) -> dict:
         "deyr26": rng(dy, "g26"),
         "gu23": rng(gu, "g23"),
         "gu26": rng(gu, "g26"),
-        "gu_lag23": rng(gu, "lag23"),
-        "gu_lag26": rng(gu, "lag26"),
+        "gu_own23": rng(gu, "lag_own23"),
+        "gu_own26": rng(gu, "lag_own26"),
+        "any_edge": any(r["edge_v5"] or r["edge23"] or r["edge26"] for r in corr),
         "n_repro": len(repro),
         "not_repro": sorted({r["station"] for r in not_repro}),
-        "max_repro_gap": max(abs(r["pub"] - r["g23"]) for r in corr),
+        "max_repro_gap": max(abs(r["pub"] - r["g23_rows"]) for r in corr),
+        "max_day_gap": max(abs(r["g23"] - r["g23_rows"]) for r in corr),
         "eps_repro": sum(
             e["pub"]["n"] == e["g23"]["n"]
             and abs(e["pub"]["pod"] - e["g23"]["pod"]) < 0.005
@@ -704,13 +717,18 @@ def somalia(C: Checks) -> dict:
     )
     C.add(
         "som_gu_lag_flips",
-        out["gu_lag26"][1] < 0 and out["gu_lag23"][0] >= -1,
-        "in Gu the best lag is negative at every gauge for the 2026 release and zero or positive (within a day) for the 2023 bucket",
+        out["gu_own26"][1] < 0 and out["gu_own23"][0] >= 0 and not any(r["own_edge"] for r in gu),
+        "in Gu the best lag against each station's own gauge is negative at every gauge for the 2026 release and zero or positive for the 2023 bucket, and none sits at the edge of the range searched",
     )
     C.add(
         "som_published_reproduced",
         out["eps_repro"] == len(eps) and out["not_repro"] == ["Dollow"],
-        "the 2023 bucket through this code gives the published episode scores at every gauge and the published daily correlation within 0.005 everywhere but Dollow",
+        "the 2023 bucket through this code gives the published episode scores at every gauge and, with the lag counted in rows of the gauge record as the spoke counts it, the published daily correlation within 0.005 everywhere but Dollow",
+    )
+    C.add(
+        "som_lag_in_days_moves_little",
+        out["max_day_gap"] <= 0.01,
+        "counting the lag in days, where the spoke counts rows of the gauge record, moves the 2023 bucket's daily correlation by no more than 0.01 at any station and season",
     )
     C.add(
         "som_2026_catches_at_least_as_many_as_v5",
@@ -748,6 +766,9 @@ def nepal(C: Checks) -> dict:
             "matched": integer(r["n_matched"]),
             "n": integer(r["n_reference"]),
             "fa": integer(r["false_alarms"]),
+            # the same counts under the Nepal book's event rule (rescore_npl.book_counts)
+            "matched_book": integer(r["n_matched_book"]),
+            "fa_book": integer(r["false_alarms_book"]),
             "thr": num(r["threshold_m3s"]),
             "end": r["record_end"][:4],
         }
@@ -806,11 +827,21 @@ def nepal(C: Checks) -> dict:
             r[k]["matched"] for r in table if r["station"] == "Chatara" for k in ("m23", "m26")
         ),
     }
-    of = lambda c: f"{c['matched']} of {c['n']}"
+    # every distinct cell of the table: both releases for GRRR, the one series for GloFAS
+    cells = [r[k] for r in table for k in (("m23", "m26") if r["source"] == "GRRR" else ("m26",))]
+    out["n_cells"] = len(cells)
+    out["n_fa_moved"] = sum(c["fa"] != c["fa_book"] for c in cells)
+    of_book = lambda c: f"{c['matched_book']} of {c['n']}"
     C.add(
         "npl_published_reproduced",
-        of(chi2["m23"]) == out["pub_grrr"] and of(chi2_gl["m26"]) == out["pub_glofas"],
-        "the 2023 bucket and GloFAS v4 through this code give the published 6 of 7 and 5 of 7 at Chisapani at the 2-year level",
+        of_book(chi2["m23"]) == out["pub_grrr"] and of_book(chi2_gl["m26"]) == out["pub_glofas"],
+        "the 2023 bucket and GloFAS v4 through this code, under the book's event rule, give the published 6 of 7 and 5 of 7 at Chisapani at the 2-year level",
+    )
+    C.add(
+        "npl_event_rule_moves_false_alarms_only",
+        all(c["matched"] == c["matched_book"] and c["fa"] <= c["fa_book"] for c in cells)
+        and out["n_fa_moved"] > 0,
+        "counting an unbroken spell above the level as one event gives the crossings caught that the book's rule gives in every row, and never more false alarms",
     )
     C.add(
         "npl_chisapani_drops_on_2026",
@@ -830,10 +861,10 @@ def nepal(C: Checks) -> dict:
         "at Chatara at the 5-year level GRRR 2026 matches as many crossings as GloFAS v4 with more false alarms",
     )
     C.add(
-        "npl_chisapani_rp2_level",
+        "npl_chisapani_rp2_same_catch_no_more_fa",
         chi2["m26"]["matched"] == chi2_gl["m26"]["matched"]
-        and chi2["m26"]["fa"] == chi2_gl["m26"]["fa"],
-        "at Chisapani at the 2-year level GRRR 2026 and GloFAS v4 match the same number of crossings with the same false alarms",
+        and chi2["m26"]["fa"] <= chi2_gl["m26"]["fa"],
+        "at Chisapani at the 2-year level GRRR 2026 matches as many crossings as GloFAS v4, with no more false alarms",
     )
     C.add(
         "npl_basin_choice_same_at_rp5",
@@ -1026,16 +1057,19 @@ def bangladesh(C: Checks) -> dict:
     cells = [out[k] for k in ("gl", "g26q", "g26s", "g23q", "g23s")]
     out["matched_rng"] = (min(c["matched"] for c in cells), max(c["matched"] for c in cells))
     C.add(
-        "bgd_no_model_catches_most",
-        out["matched_rng"][1] <= out["n"] * 0.6,
-        "no model and convention matches more than 60% of the observed severe floods",
+        "bgd_2026_behind_glofas",
+        all(
+            out[k]["matched"] < gl["matched"] and out[k]["fa"] >= gl["fa"] for k in ("g26q", "g26s")
+        ),
+        "GRRR 2026 matches fewer floods than GloFAS v4 at either level, with as many or more false alarms",
     )
     C.add(
-        "bgd_2026_not_ahead_of_glofas",
-        out["g26q"]["matched"] <= gl["matched"]
-        and out["g26s"]["matched"] <= gl["matched"]
-        and out["g26q"]["fa"] >= gl["fa"],
-        "GRRR 2026 matches no more floods than GloFAS v4 at either level, with as many or more false alarms at its own quantile",
+        "bgd_2026_behind_2023",
+        all(
+            out[a]["matched"] < out[b]["matched"] and out[a]["fa"] > out[b]["fa"]
+            for a, b in (("g26q", "g23q"), ("g26s", "g23s"))
+        ),
+        "GRRR 2026 matches fewer floods than the 2023 bucket at either level, with more false alarms",
     )
     return out
 
