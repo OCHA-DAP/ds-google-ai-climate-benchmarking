@@ -52,7 +52,17 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from common import OUT, RESULTS_DIR, RPS, YEARS, publish_table, require, sync_from_blob
+from common import (
+    OUT,
+    RESULTS_DIR,
+    RPS,
+    YEARS,
+    check_points,
+    kept_points,
+    publish_table,
+    require,
+    sync_from_blob,
+)
 from ocha_stratus import emdat
 from scipy.stats import spearmanr
 
@@ -65,6 +75,7 @@ from year_ledger import BOOT, _counts, _paired_row
 import cache
 
 EMDAT_FROM = 2000
+RAW = "_amount"  # suffix of the column that keeps a value as it was before ranking
 CERF_FROM = 2006
 MODELS = ("google", "glofas")
 NOT_RIVER = ("Flash flood", "Coastal flood", "Glacial lake outburst flood")
@@ -77,10 +88,13 @@ VARIANTS = {
 
 def load_points(isos: list[str]) -> tuple[pd.DataFrame, pd.DataFrame]:
     py, ag = [], []
+    kept = kept_points()
     for iso in isos:
         f = require(OUT / "point_year" / f"{iso}.parquet", f"pull.py has not run for {iso}")
         py.append(pd.read_parquet(f))
         ag.append(pd.read_parquet(OUT / "agreement" / f"{iso}.parquet"))
+        check_points(iso, py[-1].gauge_id, kept, "point_year")
+        check_points(iso, ag[-1].gauge_id, kept, "agreement")
     return pd.concat(py, ignore_index=True), pd.concat(ag, ignore_index=True)
 
 
@@ -190,7 +204,10 @@ def stats_for(
     d: pd.DataFrame, label: str, rng, emdat_col: str = "emdat_affected", cerf_col: str = "cerf_usd"
 ) -> list[dict]:
     rows = []
-    d = d.assign(emdat_affected=d[emdat_col], cerf_usd=d[cerf_col])
+    # In the pooled rows the EM-DAT column holds within-country ranks, and a rank is never zero:
+    # the amount behind it says whether anything was recorded that year.
+    amount = d[emdat_col + RAW] if emdat_col + RAW in d else d[emdat_col]
+    d = d.assign(emdat_affected=d[emdat_col], cerf_usd=d[cerf_col], emdat_amount=amount)
     em = d[(d.year >= EMDAT_FROM)].copy()
     ce = d[(d.year >= CERF_FROM)].copy()
     for rp in RPS:
@@ -199,7 +216,7 @@ def stats_for(
             "unit": label,
             "rp": rp,
             "n_years_emdat": len(em),
-            "n_emdat_years_nonzero": int((em.emdat_affected > 0).sum()),
+            "n_emdat_years_nonzero": int((em.emdat_amount > 0).sum()),
             "n_years_cerf": len(ce),
             "n_cerf_allocation_years": int((ce.cerf_usd > 0).sum()),
         }
@@ -207,7 +224,7 @@ def stats_for(
             rho, lo, hi = rho_boot(em[f"score_{m}_rp{rp}"].values, em.emdat_affected.values, rng)
             r[f"rho_emdat_{m}"], r[f"rho_emdat_{m}_lo"], r[f"rho_emdat_{m}_hi"] = rho, lo, hi
         fg, ff = flag_years(em[sg], rp).values, flag_years(em[sf], rp).values
-        imp = flag_years(em.emdat_affected, rp).values
+        imp = flag_years(em.emdat_affected, rp).values & (em.emdat_amount > 0).values
         rows.append({**r, "measure": "emdat_top_years", **two_by_two(fg, ff, imp, rng)})
         fg, ff = flag_years(ce[sg], rp).values, flag_years(ce[sf], rp).values
         rows.append(
@@ -297,6 +314,7 @@ def main() -> int:
     ]
     pooled = cy[cy.year >= EMDAT_FROM].copy()
     for c in ranked:
+        pooled[c + RAW] = pooled[c]
         pooled[c] = pooled.groupby("iso3")[c].rank(pct=True)
     rows += stats_for(pooled, "pooled_within_country_ranks", rng)
     st = pd.DataFrame(rows)

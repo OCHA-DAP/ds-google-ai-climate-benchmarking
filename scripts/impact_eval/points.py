@@ -1,7 +1,7 @@
 """Stage 2: match every Google outlet in the CERF countries to a GloFAS cell; keep or drop.
 
 Inputs
-    outputs/distributed_model_2026_11_basins_by_country.csv   check_grrr_coverage.py: outlet, country, has_prediction
+    check_grrr_coverage.basins_by_country                      every outlet joined to a country (pinned Natural Earth), has_prediction
     outputs/impact_eval/countries.csv                          stage 1
     global/glofas/v4/reanalysis/cells.parquet                  the mirror's cell index (row-major, land only)
     global/hydrobasins/v1c/processed/lev12_attributes.parquet  hydrobasins.py: UP_AREA per HYBAS_ID
@@ -48,8 +48,9 @@ from common import (
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import provenance
+from check_grrr_coverage import basins_by_country
 from grrr_2026_11 import ANON, REANALYSIS
-from paths import OUTPUTS
+from paths import CACHE
 
 import cache
 
@@ -112,12 +113,9 @@ def snap(outlets: pd.DataFrame, cells: pd.DataFrame, target_km2: np.ndarray) -> 
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     co = pd.read_csv(require(OUT / "countries.csv", "run countries.py first"))
-    bc = pd.read_csv(
-        require(
-            OUTPUTS / "distributed_model_2026_11_basins_by_country.csv",
-            "run scripts/check_grrr_coverage.py first (it joins every outlet to a country)",
-        )
-    )
+    # joined here, not read from a file another stage left behind, so the points always follow
+    # the current outlet-to-country rule
+    bc = basins_by_country(CACHE)
     out = (
         bc[bc.iso.isin(co.iso3) & bc.has_prediction]
         .drop(columns=["has_prediction"])

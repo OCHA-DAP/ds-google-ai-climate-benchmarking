@@ -32,6 +32,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import sys
 import tomllib
 import urllib.request
@@ -52,10 +53,23 @@ import cache
 
 IDENTITY_BASIN = "subhybas_1121902040"  # a large river in Nigeria
 
+# Natural Earth admin-0 at 1:50m, pinned to the commit the benchmark was built on and checked
+# by hash, so the outlet-to-country join cannot change under it.
+NE_COMMIT = "9380cca83db5f9aef52d5e762765100745f84b27"
 NE_URL = (
-    "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/"
+    f"https://raw.githubusercontent.com/nvkelso/natural-earth-vector/{NE_COMMIT}/geojson/"
     "ne_50m_admin_0_countries.geojson"
 )
+NE_SHA256 = "3e458fc036ad0a66411f2c1e6cac49c5d7bfb81cb1123bc513b22511a2b7fdeb"
+# Polygons Natural Earth gives no ISO code (ISO_A3 and ISO_A3_EH both -99). An outlet inside
+# one is counted under the country whose impact records cover that territory, where there is
+# one; the others keep Natural Earth's own code, which is not an ISO code and joins no record.
+NE_NO_ISO = {
+    "SOL": ("SOM", "Somalia"),  # Somaliland: EM-DAT and CERF record it under Somalia
+    "CYN": None,  # Northern Cyprus: no record used here; stays CYN
+    "KOS": None,  # Kosovo: no ISO 3166 code and no record used here; stays KOS
+    "KAS": None,  # Siachen Glacier: disputed; stays KAS
+}
 CHUNK = 128  # basins per zarr chunk along gauge_id, in both stores
 
 
@@ -64,9 +78,30 @@ def natural_earth(cache: Path) -> gpd.GeoDataFrame:
     if not f.exists():
         cache.mkdir(parents=True, exist_ok=True)
         urllib.request.urlretrieve(NE_URL, f)
-    ne = gpd.read_file(f)[["ADM0_A3", "ISO_A3", "NAME", "geometry"]]
-    # Natural Earth leaves ISO_A3 as -99 for a few territories; fall back to ADM0_A3
-    ne["iso"] = ne.ISO_A3.where(ne.ISO_A3 != "-99", ne.ADM0_A3)
+    got = hashlib.sha256(f.read_bytes()).hexdigest()
+    if got != NE_SHA256:
+        raise ValueError(
+            f"{f} is not the pinned Natural Earth file (sha256 {got[:12]}, expected "
+            f"{NE_SHA256[:12]}); delete it to download the pinned one"
+        )
+    ne = gpd.read_file(f)[["ADM0_A3", "ISO_A3", "ISO_A3_EH", "NAME", "geometry"]]
+    # ISO_A3 is -99 for France and Norway, which ISO_A3_EH fills, and for the polygons that
+    # have no ISO code at all, which NE_NO_ISO lists one by one
+    iso = ne.ISO_A3.where(ne.ISO_A3 != "-99", ne.ISO_A3_EH)
+    none = iso == "-99"
+    unknown = sorted(set(ne.ADM0_A3[none]) - set(NE_NO_ISO))
+    if unknown:
+        raise ValueError(
+            f"Natural Earth polygons with no ISO code that NE_NO_ISO does not list: {unknown}"
+        )
+    for adm0, to in NE_NO_ISO.items():
+        rows = ne["ADM0_A3"] == adm0
+        if not rows.any():
+            raise ValueError(f"NE_NO_ISO lists {adm0}, which is not in the Natural Earth file")
+        iso[rows] = to[0] if to else adm0
+        if to:
+            ne.loc[rows, "NAME"] = to[1]
+    ne["iso"] = iso
     return ne
 
 

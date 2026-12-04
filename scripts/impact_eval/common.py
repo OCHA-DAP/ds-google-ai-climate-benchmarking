@@ -90,6 +90,25 @@ def publish_table(df: pd.DataFrame, filename: str) -> None:
         blob_write_csv(df, blob_name("summary", filename))
 
 
+def check_points(iso3: str, got: pd.Series, kept: pd.DataFrame, what: str) -> None:
+    """Raise unless a per-country file holds exactly the points the points table keeps for the
+    country. The files are pulled once and reused, so without this a change to the matching
+    rule, or to which outlets belong to a country, would be scored on the old points."""
+    want, have = set(kept.loc[kept.iso3 == iso3, "gauge_id"]), set(got)
+    if want != have:
+        raise ValueError(
+            f"{iso3}: {what} holds {len(have):,} points and the points table keeps {len(want):,} "
+            f"({len(want - have):,} not pulled, {len(have - want):,} no longer kept); "
+            f"run `impact_eval/pull.py --countries {iso3} --force`"
+        )
+
+
+def kept_points() -> pd.DataFrame:
+    """The points the current points table keeps: iso3 and gauge_id."""
+    pts = pd.read_parquet(require(OUT / "points.parquet", "run points.py first"))
+    return pts.loc[pts.keep, ["iso3", "gauge_id"]]
+
+
 def sync_from_blob(kind: str, isos: list[str]) -> list[str]:
     """Fill outputs/impact_eval/<kind>/ from the blob for the countries whose file is there;
     returns the isos that have one. Lets score and agreement run on a machine that did not pull."""

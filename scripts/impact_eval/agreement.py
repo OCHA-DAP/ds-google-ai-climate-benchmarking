@@ -25,7 +25,16 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from common import OUT, RESULTS_DIR, RPS, publish_table, require, sync_from_blob
+from common import (
+    OUT,
+    RESULTS_DIR,
+    RPS,
+    check_points,
+    kept_points,
+    publish_table,
+    require,
+    sync_from_blob,
+)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import provenance
@@ -138,7 +147,11 @@ def main() -> int:
     ]
     if not files:
         raise FileNotFoundError("no agreement files: run pull.py first")
-    ag = pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
+    kept = kept_points()
+    parts = [pd.read_parquet(f) for f in files]
+    for f, part in zip(files, parts, strict=True):
+        check_points(f.stem, part.gauge_id, kept, "agreement")
+    ag = pd.concat(parts, ignore_index=True)
     publish_table(ag, "agreement_points.parquet")
     d = ag[ag.complete].copy()
     d["size_class"] = pd.cut(d.uparea_glofas_km2, CLASSES, labels=LABELS)
