@@ -8,10 +8,12 @@ keeps DL + 0.85 m). This script:
   (`2020-06-07 Water level data Bahadurabad Upper danger level.xlsx`, 1987-2019, and
   `SW46.9L_19-11-2020.xls`, 2016-2020 at 3-hourly, averaged per day);
 - takes observed events as the first day of each spell of >= 3 consecutive days at or above
-  DL + 0.85 m, spells more than 7 days apart being separate events;
-- takes model events as days above the RP5 discharge (the release's own table, and the quantile
-  1 - 1/5 of annual maxima over the reanalysis), collapsed with a 7-day gap;
-- matches within +-7 days (hits, misses, false alarms), only over the years both records cover;
+  DL + 0.85 m, spells with 7 days or fewer between them being one event;
+- takes model events as spells of days above the RP5 discharge (the release's own table, and
+  the quantile 1 - 1/5 of annual maxima over the reanalysis), a new spell starting when more
+  than 7 days pass without an exceedance;
+- an observed event is caught when a model spell comes within 7 days of it, and a spell that
+  catches none is a false alarm, only over the years both records cover;
 - no annual-peak comparison: the 1987-2019 file holds only days above the danger level.
 
 No published detection number is carried on the KB page for this station. The incumbent is
@@ -42,7 +44,7 @@ import provenance
 import station_basins
 from grrr_releases import BASES, empirical_quantile_threshold, reanalysis, shipped_return_periods
 from incumbents import glofas_bgd_bahadurabad
-from rescore_npl import GAP_DAYS, WINDOW_DAYS, collapse_to_events, match_events
+from rescore_npl import GAP_DAYS, WINDOW_DAYS, match_spells, spells
 
 FFWC_DIR = "private/exploration/bgd/ffwc"
 DANGER_LEVEL, OFFSET, RUN_DAYS = 19.5, 0.85, 3
@@ -69,9 +71,18 @@ def observed_events(wl: pd.Series) -> pd.DatetimeIndex:
     thr = DANGER_LEVEL + OFFSET
     full = wl.reindex(pd.date_range(wl.index.min(), wl.index.max()))
     above = (full >= thr).astype(int)
-    run = above.groupby((above != above.shift()).cumsum()).cumsum()
-    starts = run.index[(run == RUN_DAYS)] - pd.Timedelta(days=RUN_DAYS - 1)
-    return collapse_to_events(pd.DatetimeIndex(starts))
+    block = (above != above.shift()).cumsum()
+    runs = [
+        (g.index[0], g.index[-1]) for _, g in above[above == 1].groupby(block) if len(g) >= RUN_DAYS
+    ]
+    if not runs:
+        raise ValueError("the FFWC record holds no spell of the framework's severe-flood length")
+    events, last_end = [runs[0][0]], runs[0][1]
+    for start, end in runs[1:]:
+        if (start - last_end).days > GAP_DAYS:
+            events.append(start)
+        last_end = end
+    return pd.DatetimeIndex(events)
 
 
 def main(argv=None) -> int:
@@ -95,8 +106,7 @@ def main(argv=None) -> int:
     }
     rows = []
     for conv, t in thr.items():
-        ev = collapse_to_events(q[q > t].index)
-        m = match_events(ev, refs)
+        m = match_spells(spells(q[q > t].index), refs)
         rows.append(
             {
                 "release": a.release,
@@ -120,7 +130,7 @@ def main(argv=None) -> int:
             "rp_convention": "quantile_full",
             "rp": 5,
             "threshold_m3s": t,
-            **match_events(collapse_to_events(gl[gl > t].index), refs_gl),
+            **match_spells(spells(gl[gl > t].index), refs_gl),
             "note": f"GloFAS v4 ends {gl.index.max().date()}; {len(refs_gl)} of {len(refs)} observed events in range",
         }
     )

@@ -5,9 +5,17 @@ re-runs it on the November 2026 release:
 
 - truth: upward crossings of the DHM danger level (Chatara 7.0 m, record to 2012; Chisapani
   10.5 m, to 2015), no recession rule;
-- model events: days above the RP2 or RP5 discharge, collapsed with a 7-day gap, only up to the
-  end of the DHM record;
-- match within ±7 days; hits, misses and false alarms.
+- model events: spells of days above the RP2 or RP5 discharge, a new spell starting when more
+  than 7 days pass without an exceedance, only up to the end of the DHM record;
+- a crossing is caught when a spell comes within 7 days of it; a spell that catches no crossing
+  is a false alarm.
+
+The book collapses exceedance days by their distance from the first day of an event, which
+splits one exceedance longer than a week into several events. The false alarms here count
+spells, so one long flood is one event however long the model stays above its level. The
+book's own rule is kept beside it (the `_book` columns): it is what the published counts are
+checked against, and it shows what the choice of rule changes. On these records the crossings
+caught are the same under either rule and only the false alarms differ.
 
 Return-period conventions, all reported:
 - `quantile_full`: the book's GRRR convention, quantile 1 - 1/RP of the annual maxima over the
@@ -61,23 +69,35 @@ GLOFAS_FILE = "public/processed/npl/glofas/npl_cems-glofas-historical_v4.nc"
 GAP_DAYS, WINDOW_DAYS = 7, 7
 
 
-def collapse_to_events(dates: pd.DatetimeIndex, gap_days: int = GAP_DAYS) -> pd.DatetimeIndex:
+def spells(
+    dates: pd.DatetimeIndex, gap_days: int = GAP_DAYS
+) -> list[tuple[pd.Timestamp, pd.Timestamp]]:
+    """Runs of exceedance days as (first day, last day). A new spell starts when more than
+    `gap_days` pass after the last exceedance day."""
     if len(dates) == 0:
-        return pd.DatetimeIndex([])
+        return []
     dates = dates.sort_values()
-    events = [dates[0]]
+    out, start, last = [], dates[0], dates[0]
     for d in dates[1:]:
-        if (d - events[-1]).days > gap_days:
-            events.append(d)
-    return pd.DatetimeIndex(events)
+        if (d - last).days > gap_days:
+            out.append((start, last))
+            start = d
+        last = d
+    out.append((start, last))
+    return out
 
 
-def match_events(
-    source: pd.DatetimeIndex, reference: pd.DatetimeIndex, window_days: int = WINDOW_DAYS
-):
+def match_spells(
+    source: list[tuple[pd.Timestamp, pd.Timestamp]],
+    reference: pd.DatetimeIndex,
+    window_days: int = WINDOW_DAYS,
+) -> dict:
+    """Reference dates caught by a spell that comes within `window_days` of them, and spells
+    that catch none."""
     w = pd.Timedelta(days=window_days)
-    matched = [s for s in source if any(abs(s - r) <= w for r in reference)]
-    ref_hit = [r for r in reference if any(abs(s - r) <= w for s in source)]
+    near = lambda a, b, r: a - w <= r <= b + w
+    ref_hit = [r for r in reference if any(near(a, b, r) for a, b in source)]
+    matched = [1 for a, b in source if any(near(a, b, r) for r in reference)]
     return {
         "n_reference": len(reference),
         "n_source": len(source),
@@ -87,11 +107,34 @@ def match_events(
     }
 
 
+def book_counts(
+    dates: pd.DatetimeIndex,
+    reference: pd.DatetimeIndex,
+    gap_days: int = GAP_DAYS,
+    window_days: int = WINDOW_DAYS,
+) -> dict:
+    """The same counts under the Nepal book's rule, for reproducing its numbers: an exceedance
+    day starts a new event when it is more than `gap_days` after the first day of the event
+    before it, and a crossing is caught when an event's first day is within `window_days`."""
+    events = []
+    for d in dates.sort_values():
+        if not events or (d - events[-1]).days > gap_days:
+            events.append(d)
+    w = pd.Timedelta(days=window_days)
+    matched = [s for s in events if any(abs(s - r) <= w for r in reference)]
+    ref_hit = [r for r in reference if any(abs(s - r) <= w for s in events)]
+    return {
+        "n_source_book": len(events),
+        "n_matched_book": len(ref_hit),
+        "false_alarms_book": len(events) - len(matched),
+    }
+
+
 def detect(series: pd.Series, threshold: float, refs: pd.DatetimeIndex, end: pd.Timestamp) -> dict:
     s = series[~series.index.duplicated()]
     s = s[s.index <= end]
-    events = collapse_to_events(s[s > threshold].index)
-    return match_events(events, refs)
+    days = s[s > threshold].index
+    return {**match_spells(spells(days), refs), **book_counts(days, refs)}
 
 
 def main(argv=None) -> int:
