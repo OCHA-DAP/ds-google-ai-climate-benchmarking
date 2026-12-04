@@ -1,0 +1,452 @@
+# Facts about the flood frameworks the benchmark scores, and the published numbers the site
+# shows beside the benchmark's own reruns. Each fact is a `value` with its `sources`.
+#
+# A source is a verbatim quote from a public file: `file` is a path inside the public knowledge
+# base (OCHA-DAP/ds-knowledge-base), `repo` and `path` a file in a public spoke repository
+# (`ref` names a branch other than the default one). `scripts/check_reference.py` fails if a
+# quote is not in the file it names, at the commit pinned in sources.toml. Nothing here comes
+# from the internal companion repository or from Google Drive.
+#
+# Facts per framework:
+#   runs_on              the forecast source each trigger reads, in the source's own words: a
+#                        model version is named only where the source names it
+#   backtest_years       the framework's own published backtest (fire) years
+#   backtest_window      first and last year that backtest covered
+#   return_period_years  the framework's stated return period for the trigger level; the year
+#                        ledger scores every column at this level, to the nearest whole year
+#   action_lead_days     longest lead the action trigger fires at
+#   readiness_lead_days  longest lead the readiness trigger fires at
+# The [google] table and the `on_new_model` facts record what changed when Google's live
+# service moved to the model this benchmark tests.
+# A fact is left out where no public source states it:
+#   - Nepal 2025 and Bangladesh 2025 publish no backtest years for this version.
+#   - Nepal 2025 (DHM bulletin) and Niger 2025 (observed gauge) have no model action trigger, so
+#     no action lead; Niger has no readiness lead either.
+#   - Somalia has no single return period: the adopted configuration sets one per river-season
+#     window (TRIGGER_CONFIG in the spoke's src/constants.py). It carries the level of the
+#     spoke's severe-season benchmark instead (`severe_return_period_years`).
+#   - Uganda carries what the site uses: what it runs on and the action lead.
+
+[google.live_model_since]
+value = 2026-11-30
+sources = [
+  {repo = "OCHA-DAP/ds-aa-som-floods", path = "src/constants.py", quote = "Google moved its live forecasts to a new model on 2026-11-30"},
+  {repo = "OCHA-DAP/ds-aa-som-floods", path = "CLAUDE.md", quote = "The Flood Forecasting API moved to a new model: the `hybas_`"},
+]
+
+# gauge identifiers on the live service: the earlier model's are gone
+[google.live_gauge_ids]
+value = "subhybas_<number>"
+sources = [
+  {repo = "OCHA-DAP/ds-aa-som-floods", path = "CLAUDE.md", quote = "ids return 404, the same basins are served as `subhybas_<number>`"},
+]
+
+[nga-2026]
+name = "Nigeria 2026"
+iso3 = "NGA"
+kb_page = "frameworks/nga-flooding/2026-07-27.md"
+
+[nga-2026.runs_on]
+value = "Google GRRR for action, GloFAS for readiness"
+sources = [
+  {file = "frameworks/nga-flooding/2026-07-27.md", quote = "fires when ≥6 of 10 selected Google GRRR gauges simultaneously exceed their individual 4-year return-period threshold"},
+  {file = "raw/frameworks/nga-flooding/2026-07-27.txt", quote = "The readiness trigger is activated if the GloFAS ensemble mean discharge exceeds 3,132 m³/s at Wuroboki (G5004) within the first 12 days of leadtime of the forecast"},
+]
+
+# The spoke's own replay of the action trigger on Google's November 2026 model, 4 November
+# 2026: same gauges, season, calibration years, level and gauge count, levels refitted.
+[nga-2026.on_new_model_years]
+value = [1998, 1999, 2012, 2018, 2019, 2022]
+sources = [
+  {repo = "OCHA-DAP/ds-aa-nga-flooding", path = "exploration/2026/cerf/google-model-update/index.html", ref = "feat/niger-benue-multistate-monitoring", quote = "Both models meet the rule in 1998, 1999, 2012, 2018, 2019, 2022: 1-in-4.5, as in the"},
+  {repo = "OCHA-DAP/ds-aa-nga-flooding", path = "exploration/2026/cerf/google-model-update/index.html", ref = "feat/niger-benue-multistate-monitoring", quote = "Scores against FloodScan are therefore identical (section 5)."},
+]
+
+[nga-2026.on_new_model_date]
+value = 2026-11-04
+sources = [
+  {repo = "OCHA-DAP/ds-aa-nga-flooding", path = "exploration/2026/cerf/google-model-update/index.html", ref = "feat/niger-benue-multistate-monitoring", quote = "Analysis of 4 November 2026."},
+]
+
+[nga-2026.on_new_model_levels]
+value = "about three times higher"
+sources = [
+  {repo = "OCHA-DAP/ds-aa-nga-flooding", path = "exploration/2026/cerf/google-model-update/index.html", ref = "feat/niger-benue-multistate-monitoring", quote = "The new model runs about three times higher at these gauges"},
+  {repo = "OCHA-DAP/ds-aa-nga-flooding", path = "exploration/2026/cerf/google-model-update/index.html", ref = "feat/niger-benue-multistate-monitoring", quote = "The levels have to be replaced by the refitted ones (section 4) when the"},
+]
+
+# the same gauge on the replay page: the old model's level, then the new model's (the row is
+# identified by the gauge's outlet coordinates)
+[nga-2026.on_new_model_level_wuroboki_m3s]
+value = [1114.0, 3548.9]
+sources = [
+  {repo = "OCHA-DAP/ds-aa-nga-flooding", path = "exploration/2026/cerf/google-model-update/index.html", ref = "feat/niger-benue-multistate-monitoring", quote = "<td class=n>9.394, 12.369</td><td class=n>1,114.0</td><td class=n><em>3,548.9</em></td><td class=n>3.19x</td>"},
+]
+
+# the endorsed level at the quality-verified gauge, as the spoke's main branch holds it: the
+# earlier model's
+[nga-2026.endorsed_level_wuroboki_m3s]
+value = 1114.0
+sources = [
+  {repo = "OCHA-DAP/ds-aa-nga-flooding", path = "src/constants.py", quote = '"hybas_1120842550": 1114.0,  # Wuroboki / Kangli (quality-verified)'},
+]
+
+[nga-2026.backtest_years]
+value = [1998, 1999, 2012, 2018, 2019, 2022]
+sources = [
+  {file = "frameworks/nga-flooding/2026-07-27.md", quote = "the simulated record is the reanalysis fire years 1998, 1999, 2012, 2018, 2019, 2022 (6 in 26 years → 4.5-yr RP)"},
+  {file = "raw/frameworks/nga-flooding/2026-07-27.captions.txt", quote = "Action RP 4.5 yrs, prob 22%, years 1998, 1999, 2012, 2018, 2019, 2022"},
+]
+
+[nga-2026.backtest_window]
+value = [1998, 2023]
+sources = [
+  {file = "frameworks/nga-flooding/2026-07-27.md", quote = "Empirical Weibull RP from wet-season (Aug–Nov) annual maxima, 1998–2023 (GRRR) / 2003–2022 (GloFAS reforecast)"},
+  {file = "raw/frameworks/nga-flooding/2026-07-27.captions.txt", quote = "analysis years 1998-2023 action, 2003-2022 readiness"},
+]
+
+# the per-gauge level; the action trigger as a whole fires about 1-in-4.5 years
+[nga-2026.return_period_years]
+value = 4.0
+sources = [
+  {file = "frameworks/nga-flooding/2026-07-27.md", quote = "fires when ≥6 of 10 selected Google GRRR gauges simultaneously exceed their individual 4-year return-period threshold"},
+  {file = "raw/frameworks/nga-flooding/2026-07-27.txt", quote = "simultaneously exceed their individual 4 -year return period thresholds"},
+]
+
+[nga-2026.action_lead_days]
+value = 5
+sources = [
+  {file = "raw/frameworks/nga-flooding/2026-07-27.txt", quote = "Operationally, the trigger is expected to fire up to 5 days before a 1 -in-4 year flood"},
+  {file = "frameworks/nga-flooding/2026-07-27.md", quote = 'GRRR reforecast horizon ≤7 days (doc: "expected to fire up to 5 days before a 1-in-4 year flood")'},
+]
+
+[nga-2026.readiness_lead_days]
+value = 12
+sources = [
+  {file = "raw/frameworks/nga-flooding/2026-07-27.txt", quote = "The readiness trigger is activated if the GloFAS ensemble mean discharge exceeds 3,132 m³/s at Wuroboki (G5004) within the first 12 days of leadtime of the forecast"},
+  {file = "frameworks/nga-flooding/2026-07-27.md", quote = '≤12 days (doc: "within the first 12 days of leadtime"; `READINESS_MAX_LEADTIME = 12` on `main`)'},
+]
+
+# Analysis, no CERF framework yet. The values describe the adopted design, one model per
+# river-season window (spoke src/constants.py), not the earlier multi-model consensus whose
+# results table the KB analysis page still carries.
+[som]
+name = "Somalia"
+iso3 = "SOM"
+kb_page = "analysis/som-flooding-multisource.md"
+
+[som.runs_on]
+value = "Google Flood Hub in Gu, GloFAS v5 in Deyr"
+sources = [
+  {repo = "OCHA-DAP/ds-aa-som-floods", path = "src/constants.py", quote = "Google carries Gu, GloFAS v5 carries Deyr"},
+  {file = "pipelines/som-floods-monitoring.md", quote = "Gu on Google Flood Hub, Deyr on GloFAS v5-fitted thresholds"},
+]
+
+# the model each season's windows ran on when the design was calibrated; the year ledger and
+# the gauge table take Somalia's comparison model from these two
+[som.gu_model]
+value = "google"
+sources = [
+  {repo = "OCHA-DAP/ds-aa-som-floods", path = "src/constants.py", quote = "Google carries Gu, GloFAS v5 carries Deyr"},
+]
+
+[som.deyr_model]
+value = "glofas_v5"
+sources = [
+  {repo = "OCHA-DAP/ds-aa-som-floods", path = "src/constants.py", quote = "Google carries Gu, GloFAS v5 carries Deyr"},
+]
+
+# since December 2026 the Gu windows read the model this benchmark tests
+[som.gu_model_live]
+value = "google_grrr_2026_11"
+sources = [
+  {repo = "OCHA-DAP/ds-aa-som-floods", path = "src/constants.py", quote = '("juba", "gu"): {"source": "google_grrr_2026_11", "rp": 7, "n_req": 3},'},
+  {repo = "OCHA-DAP/ds-aa-som-floods", path = "src/constants.py", quote = "Gu, from 2026-12: Google moved its live forecasts to a new model on 2026-11-30, so the Gu windows"},
+]
+
+[som.gu_years_design_model]
+value = [2013, 2016, 2018, 2020]
+sources = [
+  {repo = "OCHA-DAP/ds-aa-som-floods", path = "src/constants.py", quote = "as the earlier model gave at Juba 1-in-5 and Shabelle 1-in-6 (2013, 2016, 2018, 2020)"},
+]
+
+[som.gu_years_new_model]
+value = [2016, 2018, 2020, 2023]
+sources = [
+  {repo = "OCHA-DAP/ds-aa-som-floods", path = "CLAUDE.md", quote = "Gu runs at Juba 1-in-7 and Shabelle 1-in-6: reached in 2016, 2018, 2020 and 2023 in 1999 to 2023 (4 of 25, return period 6.5 years"},
+]
+
+# The spoke's own replay of the Gu windows on the new model with the design's return periods
+# unchanged, 4 November 2026 (before the December refit raised the Juba level to 1-in-7).
+[som.on_new_model_activations]
+value = 7
+sources = [
+  {repo = "OCHA-DAP/ds-aa-som-floods", path = "pages/google-model-update/index.html", quote = "(1-in-3.2) on the old model, 7 (1-in-3.7) on the new;"},
+]
+
+# median March to May correlation with the SWALIM gauges, earlier model then new model
+[som.on_new_model_gu_correlation_juba]
+value = [0.86, 0.88]
+sources = [
+  {repo = "OCHA-DAP/ds-aa-som-floods", path = "pages/google-model-update/index.html", quote = "gauges about as well as the old model on the Juba (median correlation 0.86 &rarr; 0.88) and better on the"},
+]
+
+[som.on_new_model_gu_correlation_shabelle]
+value = [0.79, 0.89]
+sources = [
+  {repo = "OCHA-DAP/ds-aa-som-floods", path = "pages/google-model-update/index.html", quote = "Shabelle (0.79 &rarr; 0.89)."},
+]
+
+[som.on_new_model_date]
+value = 2026-11-04
+sources = [
+  {repo = "OCHA-DAP/ds-aa-som-floods", path = "pages/google-model-update/index.html", quote = "and the readiness leg run on GloFAS and do not change. 4 November 2026."},
+]
+
+# Deyr was calibrated on the GloFAS v5 reanalysis; the live forecast is still version 4
+[som.deyr_live_levels]
+value = "GloFAS v4-fitted levels until v5 is operational"
+sources = [
+  {file = "pipelines/som-floods-monitoring.md", quote = "Operational forecast is still v4 (v4.5, 16 Apr 2026); v5 pre-operational on EWDS. Pipeline runs on v4-fitted levels"},
+]
+
+# The adopted design has a level per window (Juba Gu 7, Juba Deyr 4, Shabelle Gu 6, Shabelle
+# Deyr 5), so there is no single return period. The spoke judges the mechanism on severe
+# seasons, defined at 1-in-5; the year ledger scores Somalia at that level.
+[som.severe_return_period_years]
+value = 5
+sources = [
+  {repo = "OCHA-DAP/ds-aa-som-floods", path = "src/constants.py", quote = "SEVERE_RP = 5"},
+  {repo = "OCHA-DAP/ds-aa-som-floods", path = "pages/trigger-single-model/summary.html", quote = "and a severe season when two reach their 1-in-5 level"},
+]
+
+# on the earlier Google model, the one the design was calibrated on; the spoke's December 2026
+# refit on Google's November 2026 model gives Gu 2016, 2018, 2020, 2023, so 2013 is no longer
+# reached (see gu_years_new_model)
+[som.backtest_years]
+value = [2006, 2013, 2014, 2016, 2018, 2019, 2020, 2023]
+sources = [
+  {repo = "OCHA-DAP/ds-aa-som-floods", path = "src/constants.py", quote = "envelope activates in 2006, 2013, 2014, 2016, 2018, 2019, 2020, 2023"},
+  {repo = "OCHA-DAP/ds-aa-som-floods", path = "pages/trigger-single-model/summary.html", quote = "On the 1999 to 2023 gauge record the mechanism activates 8 times in 25 years (1-in-3.2), catches all 7 severe seasons, and activates once in a year with no gauge flood (2013)"},
+]
+
+[som.backtest_window]
+value = [1999, 2023]
+sources = [
+  {repo = "OCHA-DAP/ds-aa-som-floods", path = "src/constants.py", quote = "TRIGGER_YEARS = (1999, 2023)"},
+  {file = "analysis/som-flooding-multisource.md", quote = "(Weibull, backtest 1999-2023"},
+]
+
+[som.action_lead_days]
+value = 7
+sources = [
+  {file = "pipelines/som-floods-monitoring.md", quote = "action leads 1-7, readiness GloFAS leads 8-12"},
+  {repo = "OCHA-DAP/ds-aa-som-floods", path = "CLAUDE.md", quote = "Action reads leads 1–7 d on the window's source; readiness reads GloFAS at leads 8–12 d for every window"},
+]
+
+[som.readiness_lead_days]
+value = 12
+sources = [
+  {file = "pipelines/som-floods-monitoring.md", quote = "action leads 1-7, readiness GloFAS leads 8-12"},
+  {repo = "OCHA-DAP/ds-aa-som-floods", path = "CLAUDE.md", quote = "Action reads leads 1–7 d on the window's source; readiness reads GloFAS at leads 8–12 d for every window"},
+]
+
+[npl-2025]
+name = "Nepal 2025"
+iso3 = "NPL"
+kb_page = "frameworks/npl-flooding/2025-08-25.md"
+
+[npl-2025.runs_on]
+value = "GloFAS for readiness, the DHM flood bulletin for action"
+sources = [
+  {file = "frameworks/npl-flooding/2025-08-25.md", quote = "The readiness trigger fires when the GloFAS 7-day forecast predicts ≥ 50% probability of reaching the 1-in-5-year return period (10,300 m³/s at Chatara)"},
+  {file = "raw/frameworks/npl-flooding/2025-08-25.txt", quote = "1. Chatara Station is marked red in the DHM 3-day flood bulletin"},
+]
+
+[npl-2025.return_period_years]
+value = 5.0
+sources = [
+  {file = "frameworks/npl-flooding/2025-08-25.md", quote = "The readiness trigger fires when the GloFAS 7-day forecast predicts ≥ 50% probability of reaching the 1-in-5-year return period (10,300 m³/s at Chatara)"},
+  {file = "raw/frameworks/npl-flooding/2025-08-25.txt", quote = "GloFAS forecast predicts 50% probability of reaching 1-in-5year return period in the following 7 days"},
+]
+
+[npl-2025.readiness_lead_days]
+value = 7
+sources = [
+  {file = "raw/frameworks/npl-flooding/2025-08-25.txt", quote = "A readiness trigger based on the GloFAS1 forecast that will provide a maximum of 7 days’ lead time ahead"},
+  {file = "frameworks/npl-flooding/2025-08-25.md", quote = "a GloFAS-based readiness trigger (7-day lead time)"},
+]
+
+[tcd-2025]
+name = "Chad 2025"
+iso3 = "TCD"
+kb_page = "frameworks/tcd-flooding/2025-07-31.md"
+
+[tcd-2025.runs_on]
+value = "GloFAS v4"
+sources = [
+  {file = "frameworks/tcd-flooding/2025-07-31.md", quote = "**Keys off:** GloFAS v4 ensemble-mean river discharge (m³/s) at the N'Djamena station on the Chari"},
+]
+
+[tcd-2025.backtest_years]
+value = [2003, 2005, 2010, 2012, 2022]
+sources = [
+  {file = "frameworks/tcd-flooding/2025-07-31.md", quote = "the action window (≤10 d) would have fired in 2003, 2005, 2010, 2012 and 2022"},
+  {file = "raw/frameworks/tcd-flooding/2025-07-31.txt", quote = "On voit qu’on aurait déclenché l’action pour les cinq années avec les débits les plus élevés (2010, 2022, 2003, 2012, et 2005)"},
+]
+
+# the framework document's own sentence; the KB page says 2003-2022 (see the review table)
+[tcd-2025.backtest_window]
+value = [2003, 2023]
+sources = [
+  {file = "raw/frameworks/tcd-flooding/2025-07-31.txt", quote = "le déclencheur d’action aurait déclenché ou pas correctement toutes les années de 2003 à 2023"},
+]
+
+[tcd-2025.return_period_years]
+value = 4.0
+sources = [
+  {file = "frameworks/tcd-flooding/2025-07-31.md", quote = "4,542 m³/s = ~4-yr return period in the GloFAS reanalysis"},
+  {file = "frameworks/tcd-flooding/2025-07-31.md", quote = "estimated RP of 3.0 yr (≤14 days) and 4.0 yr (≤10 days) per the PDF table"},
+]
+
+[tcd-2025.action_lead_days]
+value = 10
+sources = [
+  {file = "frameworks/tcd-flooding/2025-07-31.md", quote = "If any is ≥ 4,542 m³/s within 14 days, the readiness trigger fires; if any is ≥ 4,542 m³/s within 10 days, the action trigger fires"},
+]
+
+[tcd-2025.readiness_lead_days]
+value = 14
+sources = [
+  {file = "frameworks/tcd-flooding/2025-07-31.md", quote = "If any is ≥ 4,542 m³/s within 14 days, the readiness trigger fires; if any is ≥ 4,542 m³/s within 10 days, the action trigger fires"},
+]
+
+[bgd-2025]
+name = "Bangladesh 2025"
+iso3 = "BGD"
+kb_page = "frameworks/bgd-flooding/2025-04-25.md"
+
+[bgd-2025.runs_on]
+value = "GloFAS for readiness (v4 is the operational service since July 2023), the FFWC forecast for action"
+sources = [
+  {file = "raw/frameworks/bgd-flooding/2025-04-25.txt", quote = "is forecasted by the GloFAS model with a maximum 15-day lead time to be more than 50% likely to cross the 1-in-5-year return period"},
+  {file = "frameworks/bgd-flooding/2025-04-25.md", quote = "GloFAS v4.0 has been the operational Copernicus EMS service since 26 July 2023"},
+  {file = "raw/frameworks/bgd-flooding/2025-04-25.txt", quote = "Action trigger is reached when the water level at Bahadurabad is forecasted by the FFWC 5-day lead time model to cross the government-defined “Danger Level” + 0.85 meters"},
+]
+
+[bgd-2025.return_period_years]
+value = 5.0
+sources = [
+  {file = "raw/frameworks/bgd-flooding/2025-04-25.txt", quote = "is forecasted by the GloFAS model with a maximum 15-day lead time to be more than 50% likely to cross the 1-in-5-year return period"},
+  {file = "frameworks/bgd-flooding/2025-04-25.md", quote = "Calibrated against GloFAS reanalysis to derive 1-in-5-year return period thresholds"},
+]
+
+# the action trigger is the FFWC 5-day forecast
+[bgd-2025.action_lead_days]
+value = 5
+sources = [
+  {file = "raw/frameworks/bgd-flooding/2025-04-25.txt", quote = "Action trigger is reached when the water level at Bahadurabad is forecasted by the FFWC 5-day lead time model to cross the government-defined “Danger Level” + 0.85 meters"},
+]
+
+[bgd-2025.readiness_lead_days]
+value = 15
+sources = [
+  {file = "raw/frameworks/bgd-flooding/2025-04-25.txt", quote = "is forecasted by the GloFAS model with a maximum 15-day lead time to be more than 50% likely to cross the 1-in-5-year return period"},
+  {file = "frameworks/bgd-flooding/2025-04-25.md", quote = "A probabilistic GloFAS-based readiness trigger fires at up to 15 days' lead time"},
+]
+
+# The trigger is the observed river level at Niamey; no forecast model, so no lead facts.
+[ner-2025]
+name = "Niger 2025"
+iso3 = "NER"
+kb_page = "frameworks/ner-flooding/2025-11-04.md"
+
+[ner-2025.runs_on]
+value = "the observed river level at Niamey, no forecast model"
+sources = [
+  {file = "frameworks/ner-flooding/2025-11-04.md", quote = "No forecast model is involved in the endorsed trigger — it is purely observational"},
+]
+
+# seasons in which the 604 cm action level would have been reached (local or Guinean flood)
+[ner-2025.backtest_years]
+value = [1998, 1999, 2010, 2012, 2013, 2015, 2019, 2020, 2024]
+sources = [
+  {file = "raw/frameworks/ner-flooding/2025-11-04.txt", quote = "le seuil de déclenchement aurait été atteint en 8 années pour les crues locales (1998, 2010, 2012, 2013, 2015, 2019, 2020, et 2024)"},
+  {file = "raw/frameworks/ner-flooding/2025-11-04.txt", quote = "en 2 années pour les crues guinéennes (1999 et 2024"},
+]
+
+[ner-2025.backtest_window]
+value = [1979, 2024]
+sources = [
+  {file = "raw/frameworks/ner-flooding/2025-11-04.txt", quote = "basée sur les données des saisons 1979 à 2024 de l’ABN"},
+  {file = "frameworks/ner-flooding/2025-11-04.md", quote = "Return periods computed from 1979–2024 historical data (46 flood seasons)"},
+]
+
+[ner-2025.return_period_years]
+value = 5.1
+sources = [
+  {file = "raw/frameworks/ner-flooding/2025-11-04.txt", quote = "ce seuil a une période de retour d’environ cinq (5,1) ans (il aurait été atteint 9 des 46 saisons"},
+  {file = "frameworks/ner-flooding/2025-11-04.md", quote = "At 604 cm the overall return period is ~5.1 years (9 activations in 46 seasons)"},
+]
+
+[uga]
+name = "Uganda (in development)"
+iso3 = "UGA"
+kb_page = "frameworks/uga-flooding/development.md"
+
+[uga.runs_on]
+value = "the GloFAS ensemble in Teso; rainfall forecasts and a lake level in the other zones"
+sources = [
+  {file = "frameworks/uga-flooding/development.md", quote = "at least 60% of the 51 GloFAS members put the largest river flow anywhere in a Teso district, or in one of its counties or sub-counties, above the largest official 5-yr level in that area, within 5 days"},
+  {file = "frameworks/uga-flooding/development.md", quote = "Elgon: the CHIRPS-GEFS 5-day forecast averaged over the zone's 15 districts. Karamoja: the CHIRPS-GEFS 5-day forecast in each of 9 districts"},
+]
+
+[uga.action_lead_days]
+value = 5
+sources = [
+  {file = "frameworks/uga-flooding/development.md", quote = "portal computes it (GloFAS ensemble, 5-yr return level, at least 60% of members, lead up to 5 days)"},
+]
+
+# Published numbers shown beside the benchmark's reruns.
+# Not included: the annual-peak Spearman of GRRR against GRDC at Yidere Bode (0.76). In the
+# spoke notebook it is drawn inside a figure only, so there is no text to quote, and the
+# notebook (2.8 MB) is over the size the checker can read.
+
+[published.npl_chisapani_grrr_rp2]
+value = "6 of 7"
+sources = [
+  {file = "frameworks/npl-flooding/2025-08-25.md", quote = "Google GRRR matches 6 of 7 DHM danger-level crossings at Chisapani vs GloFAS 5 of 7 and GEOGloWS 0 of 7"},
+  {file = "frameworks/npl-flooding/draft-geoglows.md", quote = "Google GRRR matches 6/7 DHM crossings at Chisapani (RP2) — better than GloFAS (5/7) and far better than GEOGloWS (0/7)"},
+]
+
+[published.npl_chisapani_glofas_rp2]
+value = "5 of 7"
+sources = [
+  {file = "frameworks/npl-flooding/2025-08-25.md", quote = "Google GRRR matches 6 of 7 DHM danger-level crossings at Chisapani vs GloFAS 5 of 7 and GEOGloWS 0 of 7"},
+  {file = "frameworks/npl-flooding/draft-geoglows.md", quote = "Google GRRR matches 6/7 DHM crossings at Chisapani (RP2) — better than GloFAS (5/7) and far better than GEOGloWS (0/7)"},
+]
+
+[published.tcd_false_negatives]
+value = [2019, 2020]
+sources = [
+  {file = "raw/frameworks/tcd-flooding/2025-07-31.txt", quote = "On voit que les années 2020 et 2019 auraient eu un niveau d’eau maximum observé supérieur au seuil de période de retour de 4 ans observationnel, mais n’auraient pas déclenchés - des faux négatifs"},
+]
+
+[published.tcd_false_positives]
+value = [2003, 2005]
+sources = [
+  {file = "raw/frameworks/tcd-flooding/2025-07-31.txt", quote = "Inversement, on voit que les années 2003 et 2005 auraient été des faux positifs"},
+]
+
+[published.tcd_years_analysed]
+value = 18
+sources = [
+  {file = "raw/frameworks/tcd-flooding/2025-07-31.txt", quote = "Des 18 années inclus dans l’analyse, dans 17 le pic de réanalyse est plus tôt que l’observationnel"},
+]
+
+[published.tcd_days_early]
+value = 31
+sources = [
+  {file = "raw/frameworks/tcd-flooding/2025-07-31.txt", quote = "Le délai moyen est de 31 jours"},
+  {file = "frameworks/tcd-flooding/2025-07-31.md", quote = "GloFAS reanalysis peaks ~31 days earlier than observed river level (DRE)"},
+]
