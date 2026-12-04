@@ -6,14 +6,17 @@ independent evidence base on where AI climate models add value for anticipatory 
 across the CERF portfolio, due 30 June 2027. Floods first; cyclones when Google's cyclone
 data arrives.
 
-**Status (3 Dec 2026).** The flood benchmark of Google's November 2026 release (GRRR 2026)
+**Status (4 Dec 2026).** The flood benchmark of Google's November 2026 release (GRRR 2026)
 is run and written up as a site that is built from this repository: the results, a station
 audit, a point audit, the paper outline, and every table with its provenance. The site is
 live at <https://ocha-dap.github.io/ds-google-ai-climate-benchmarking/>. The results in two lines:
 GRRR 2026 follows the gauges more closely than the models the frameworks were designed on,
 and it does not catch more of the floods that mattered. Google's live service has run GRRR
 2026 since 30 November 2026, so for the two mechanisms that read Google the practical
-question is now what changes with it.
+question is now what changes with it. A code review on 3 December found ten problems in the
+analysis code; all were fixed and the tables rerun on 4 December, and pull request 4 lists
+what moved. No person has reviewed the analysis or its framing yet, and the per-framework
+verdicts in the paper outline are still open.
 
 ## How a number gets onto the site
 
