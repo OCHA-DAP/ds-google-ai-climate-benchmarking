@@ -23,8 +23,11 @@ response, year by year"), built for every framework with a Google-evaluable stat
   the framework's own definition (danger level + 0.85 m for 3 days) and its model columns use
   the Weibull rule; the two are not on the same footing and the header says so.
   Each column header carries fires / baseline years, the empirical return period.
-- emdat_affected: EM-DAT total affected by floods in the country that year (team blob mirror;
-  the snapshot's date is recorded in results/MANIFEST.json);
+- emdat_affected: EM-DAT total affected by floods in the country that year, from 2000 (team
+  blob mirror; the snapshot's date is recorded in results/MANIFEST.json). The team loader
+  returns events from 2000 on, the provider's own line between its main record and the
+  earlier events it flags as historic, so the EM-DAT comparison starts in 2000, as the
+  country evaluation does. Earlier years are blank and are not scored;
 - cerf_flood_usd: CERF rapid-response flood allocations for the country that year,
   cerf_aa_usd the anticipatory ones, cerf_total_usd the two combined (the figure shows the
   total), from the dated copy of the public OneGMS feed (`cerf.py`).
@@ -72,6 +75,7 @@ import cache
 
 YEARS = list(range(1998, 2026))
 BASELINE = (1998, 2023)
+EMDAT_FROM = 2000  # first year of the team's EM-DAT record (the loader drops "historic" events)
 REF = tomllib.loads((REFERENCE / "frameworks.toml").read_text())
 REF_KEY = {  # ledger row -> its entry in reference/frameworks.toml
     "Nigeria 2026": "nga-2026",
@@ -228,7 +232,10 @@ def incumbent_flags(
             2023,
         )
     }
-    out["Niger 2025"] = (obs["Niger 2025"], baselines["Niger 2025"], max(obs["Niger 2025"]))
+    niger_window = FRAMEWORKS["Niger 2025"]["window"]
+    if niger_window is None:
+        raise ValueError("Niger 2025 has no backtest window in reference/frameworks.toml")
+    out["Niger 2025"] = (obs["Niger 2025"], baselines["Niger 2025"], niger_window[1])
     yrs, covs, ends = set(), [], []
     for st in ["luuq", "belet_weyne"]:
         series = {
@@ -283,31 +290,45 @@ def observed_series() -> dict[str, tuple[pd.Series, list[int] | None]]:
 
 
 OBSERVED_YEARS: dict[str, int] = {}  # baseline years the observed record actually has
-OBSERVED_END: dict[str, int] = {}  # last year the observed record covers
+OBSERVED_COVER: dict[str, set[int]] = {}  # every year the observed record says something about
 
 
 def observed_flags(baselines: dict[str, tuple[int, int]]) -> dict[str, set[int]]:
-    """Years the observed record flags; OBSERVED_YEARS gets the baseline years each record has."""
+    """Years the observed record flags. OBSERVED_COVER gets the years each record covers: a
+    year outside it is blank in the ledger, never "no flood". OBSERVED_YEARS counts the covered
+    years inside the baseline."""
     out = {}
     obs = observed_series()
     for fw, (s, months) in obs.items():
-        out[fw], _, OBSERVED_YEARS[fw] = weibull_flags(s, months, RP_LEVEL[fw], baselines[fw])
-        OBSERVED_END[fw] = int(s.index.year.max())
-    # Somalia: reference gauge levels, the Weibull level per season on the same baseline
-    yrs = set()
+        out[fw], _, _ = weibull_flags(s, months, RP_LEVEL[fw], baselines[fw])
+        OBSERVED_COVER[fw] = {int(y) for y in seasonal_max(s, months).index}
+    # Somalia: reference gauge levels, the Weibull level per season on the same baseline. A
+    # year is covered when both gauges have a reading in both seasons.
+    yrs, cover = set(), None
     for st in ["luuq", "belet_weyne"]:
         lv = load_level(SOM_GAUGES[st][1])
         for months in SOM_SEASONS.values():
             f, _, _ = weibull_flags(lv, months, RP_LEVEL["Somalia"], baselines["Somalia"])
             yrs |= f
-    out["Somalia"] = yrs
-    OBSERVED_YEARS["Somalia"] = baselines["Somalia"][1] - baselines["Somalia"][0] + 1
-    out["Bangladesh 2025 (Bahadurabad)"] = {
-        int(d.year) for d in observed_events(load_ffwc_bahadurabad())
-    }
+            have = {int(y) for y in seasonal_max(lv, months).index}
+            cover = have if cover is None else cover & have
+    out["Somalia"] = {y for y in yrs if y in cover}
+    OBSERVED_COVER["Somalia"] = cover
+    # Bangladesh: the FFWC file lists days above the danger level, so a year inside its span
+    # with no severe flood is a real "none"; a year outside its span is not covered.
+    wl = load_ffwc_bahadurabad()
+    out["Bangladesh 2025 (Bahadurabad)"] = {int(d.year) for d in observed_events(wl)}
+    OBSERVED_COVER["Bangladesh 2025 (Bahadurabad)"] = set(
+        range(int(wl.index.year.min()), int(wl.index.year.max()) + 1)
+    )
+    # Niger: the published threshold years, over the years its backtest covered
+    window = FRAMEWORKS["Niger 2025"]["window"]
+    if window is None:
+        raise ValueError("Niger 2025 has no backtest window in reference/frameworks.toml")
     out["Niger 2025"] = set(FRAMEWORKS["Niger 2025"]["fired"])
-    for fw in ("Bangladesh 2025 (Bahadurabad)", "Niger 2025"):
-        OBSERVED_YEARS[fw] = baselines[fw][1] - baselines[fw][0] + 1
+    OBSERVED_COVER["Niger 2025"] = set(range(window[0], window[1] + 1))
+    for fw, (b0, b1) in baselines.items():
+        OBSERVED_YEARS[fw] = sum(y in OBSERVED_COVER[fw] for y in range(b0, b1 + 1))
     return out
 
 
@@ -403,6 +424,11 @@ def emdat_affected(iso3: str, basin_words: list[str] | None = None) -> dict[int,
     text mentions the monitored basin (whole-event totals)."""
     em = emdat.load_emdat_from_blob(iso3=iso3)
     fl = em[em["Disaster Type"].astype(str).str.contains("Flood", case=False)]
+    if fl["Start Year"].min() < EMDAT_FROM:
+        raise ValueError(
+            f"{iso3}: the EM-DAT loader returned events from {int(fl['Start Year'].min())}, before "
+            f"{EMDAT_FROM}; the impact window (IMPACT) assumes the record starts in {EMDAT_FROM}"
+        )
     if basin_words:
         text = (
             fl["Location"].fillna("").astype(str)
@@ -426,7 +452,7 @@ def cerf_flood(iso3: str) -> tuple[dict[int, float], dict[int, float]]:
 
 FLAG_COLS = ["framework_fired", "incumbent", "grrr_2026", "observed", "grrr_2023"]
 IMPACT = [  # (impact column, first year the source covers)
-    ("emdat_basin", 1998),
+    ("emdat_basin", EMDAT_FROM),
     ("cerf_flood_usd", 2006),
 ]
 BOOT = 1000
@@ -654,7 +680,7 @@ def main() -> int:
                     "grrr_2023": int(y in g23[fw]) if y <= 2023 else np.nan,
                     "incumbent": int(y in inc[fw][0]) if y <= inc[fw][2] else np.nan,
                     "grrr_2026": int(y in g26[fw]),
-                    "observed": int(y in obs[fw]) if y <= OBSERVED_END.get(fw, 2025) else np.nan,
+                    "observed": int(y in obs[fw]) if y in OBSERVED_COVER[fw] else np.nan,
                     "emdat_affected": em.get(y, np.nan),
                     "emdat_basin": emb.get(y, np.nan),
                     "cerf_flood_usd": cf.get(y, np.nan) if y >= 2006 else np.nan,
