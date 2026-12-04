@@ -62,13 +62,17 @@ NE_URL = (
 )
 NE_SHA256 = "3e458fc036ad0a66411f2c1e6cac49c5d7bfb81cb1123bc513b22511a2b7fdeb"
 # Polygons Natural Earth gives no ISO code (ISO_A3 and ISO_A3_EH both -99). An outlet inside
-# one is counted under the country whose impact records cover that territory, where there is
-# one; the others keep Natural Earth's own code, which is not an ISO code and joins no record.
+# one is counted under the country whose impact record covers that territory, where one of the
+# scored countries does; the others keep Natural Earth's own code, which is not an ISO code
+# and joins no record. This is a rule for pairing rivers with the impact record that covers
+# them, and says nothing about status (the site's footer carries the disclaimer).
 NE_NO_ISO = {
-    "SOL": ("SOM", "Somalia"),  # Somaliland: EM-DAT and CERF record it under Somalia
-    "CYN": None,  # Northern Cyprus: no record used here; stays CYN
-    "KOS": None,  # Kosovo: no ISO 3166 code and no record used here; stays KOS
-    "KAS": None,  # Siachen Glacier: disputed; stays KAS
+    # Somaliland: EM-DAT files its floods under Somalia (2004-0499-SOM, 2010-0115-SOM)
+    "SOL": ("SOM", "Somalia"),
+    # Kosovo: EM-DAT files its floods under Serbia (2013-0379-SRB, 2016-0446-SRB)
+    "KOS": ("SRB", "Serbia"),
+    "CYN": None,  # Northern Cyprus: Cyprus is not a scored country; stays CYN
+    "KAS": None,  # Siachen Glacier: disputed between two scored countries; stays KAS
 }
 CHUNK = 128  # basins per zarr chunk along gauge_id, in both stores
 
