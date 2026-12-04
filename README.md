@@ -75,7 +75,7 @@ the repository variable `PAGES_ENABLED` is `true`; the commands are at the top o
 ```bash
 uv sync
 uv run scripts/pipeline.py --list              # the stages, what each runs and writes
-uv run scripts/pipeline.py                     # every stage, in order
+uv run scripts/pipeline.py                     # every stage, in order (about 15 minutes)
 uv run scripts/pipeline.py --from rescore      # that stage and everything after it
 uv run scripts/pipeline.py --check --strict    # results/ against its manifest
 uv run scripts/check_reference.py              # reference/ against its sources, at the pins

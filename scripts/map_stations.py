@@ -1,7 +1,7 @@
 """Give every station its Google sub-basin, check it, and write down what a map needs.
 
 For each station in `stations.py` the rule in `basins.py` is applied at the station's
-reference point (docs/decisions/0005):
+reference point (docs/decisions/0006):
 
 - "framework" stations keep the framework's own basin. Where the framework also has a GloFAS
   cell there (Somalia), the basin's drainage area is checked against the cell's, and the rule

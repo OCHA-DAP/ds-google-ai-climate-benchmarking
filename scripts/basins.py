@@ -1,7 +1,7 @@
 """Which Google sub-basin stands for a framework's reference point.
 
 The benchmark puts the Google series beside the series a framework runs on, so both must be
-on the same reach. The rule (docs/decisions/0005):
+on the same reach. The rule (docs/decisions/0006):
 
 1. Start from the sub-basin whose HydroBASINS level-12 polygon contains the reference point:
    the GloFAS cell the framework's series is taken from, or the gauge where the framework has

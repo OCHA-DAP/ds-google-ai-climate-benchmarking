@@ -1,7 +1,7 @@
 """The stations the benchmark scores at, and what each one's Google basin is derived from.
 
 One entry per station. `basis` says which reference point decides the basin
-(`scripts/basins.py`, docs/decisions/0005):
+(`scripts/basins.py`, docs/decisions/0006):
 
 - "framework": the framework triggers on Google basins, so its own basin ids are used as they
   are (Nigeria's ten Benue gauges; the Google leg of the Somalia mechanism).

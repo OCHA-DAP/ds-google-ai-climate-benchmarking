@@ -75,10 +75,15 @@ def f_signed(x, d=2) -> str:
 
 
 def f_iv(lo: float, hi: float, d: int = 2) -> str:
-    """An interval, with enough decimals that a bound which is not zero does not print as zero."""
-    while d < 4 and any(v != 0 and round(v, d) == 0 for v in (lo, hi)):
-        d += 1
-    return f"[{f_signed(lo, d)}, {f_signed(hi, d)}]"
+    """An interval. A bound that is not zero gets enough decimals not to print as zero."""
+
+    def bound(v: float) -> str:
+        k = d
+        while k < 4 and v != 0 and round(v, k) == 0:
+            k += 1
+        return f_signed(v, k)
+
+    return f"[{bound(lo)}, {bound(hi)}]"
 
 
 def f_word(k: int) -> str:

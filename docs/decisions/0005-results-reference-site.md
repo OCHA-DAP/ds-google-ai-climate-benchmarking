@@ -80,8 +80,9 @@ Chosen option: the three layers.
 ### A Quarto book that executes the analysis
 
 - Good, because it is the team's usual shape for a write-up.
-- Bad, because the analysis needs blob and drive credentials and an hour of reads, which a
-  Pages build should not have; freezing the outputs brings back hand-managed state.
+- Bad, because the analysis needs blob and drive credentials and a quarter of an hour of
+  remote reads, which a Pages build should not have; freezing the outputs brings back
+  hand-managed state.
 
 ### Results on the blob, read at build time
 

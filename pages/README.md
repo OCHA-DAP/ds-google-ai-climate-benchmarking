@@ -22,6 +22,13 @@ The build needs no network and no credentials. It fails, and writes nothing, whe
 table does not match `results/MANIFEST.json`, when a template asks for a value that is not
 there, or when a statement in the text no longer holds on the tables.
 
+## A copy that stands alone
+
+`uv run --only-group site scripts/site/standalone.py` writes `outputs/standalone/index.html`: the
+built results page with its links into the site turned to plain text and a banner naming the
+commit. It is for publishing the results page somewhere the site is not (the team's Claude
+artifact is refreshed from it). It is a mechanical copy; never edit it.
+
 ## Changing something
 
 - **A number is wrong.** It comes from a table in `results/`. Fix the script that writes the
