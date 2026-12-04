@@ -177,6 +177,16 @@ the go on 3 December 2026, having seen the points under "What is public" below.
   diff is this line of work only. Merging the stack is still to do; after it, remove
   `reproducible-site` from the workflow's push trigger and deploy conditions.
 
+### Code review, 4 December 2026
+
+A review of `scripts/` on 3 December found ten problems, recorded on pull request 4. All ten
+are fixed, the affected stages were rerun from a clean tree, and the site was rebuilt from the
+new tables. Three of the fixes settle something a maintainer would ask about, and each has a
+decision record: EM-DAT is scored from 2000 (0008), a framework's own rule is kept for
+reproducing its numbers while a corrected one is scored (0009), and outlets in a territory
+with no country code are counted with the country whose impact record covers it (0010). The
+pull request carries the list of what moved.
+
 ### Not done
 
 - Co-location of flagged points with the admin units EM-DAT names.

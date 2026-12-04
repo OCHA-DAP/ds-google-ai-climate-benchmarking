@@ -45,7 +45,12 @@ Three rules hold it together, and CI enforces each:
 Decisions: [0005](docs/decisions/0005-results-reference-site.md) (these layers and the
 site), [0006](docs/decisions/0006-station-basin-rule.md) (which Google basin a station is
 compared on), [0007](docs/decisions/0007-incumbent-is-the-design-model.md) (what
-"incumbent" means).
+"incumbent" means), [0008](docs/decisions/0008-impact-windows-start-with-the-impact-record.md)
+(EM-DAT is scored from 2000),
+[0009](docs/decisions/0009-reproduce-with-the-frameworks-rule-score-with-the-corrected-one.md)
+(a framework's own rule is kept for reproducing its numbers, a corrected one is scored),
+[0010](docs/decisions/0010-outlets-without-a-country-code.md) (which country an outlet in a
+territory without a country code is counted with).
 
 ## The site
 
