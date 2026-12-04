@@ -6,7 +6,12 @@ the November 2026 release:
 - `som_ms_pair_metrics` (notebook 06): best-lag Spearman of the model's daily discharge against
   the river's reference gauge level (Luuq for the Juba, Belet Weyne for the Shabelle), per
   season, lags -10..30, 1998-2023, at least 60 paired days. Also reported against the station's
-  own gauge, which is the question the benchmark asks.
+  own gauge, which is the question the benchmark asks. The gauge is shifted by calendar days.
+  The spoke shifts it by rows of a record that has gaps, which pairs a model day with a
+  reading from another date across each gap; that convention is computed too, for the 2023
+  bucket only (`daily_rho_ref_rowshift`), so the published table can be reproduced, and is
+  used for nothing else. The two differ by under 0.01 here. `lag_ref_at_bound` marks a best
+  lag that sits on the edge of the range searched, where the true lag may lie beyond it.
 - `som_ms_peak_correlations`: Spearman of seasonal maxima, model vs gauge.
 - `som_model_gauge_scores` (notebook 02): episode POD and FAR. Gauge episodes = days at or above
   the station's post-2000 Weibull RP3 level (annual maxima, years >= 2000), grouped with a
@@ -99,16 +104,22 @@ def load_level(fname: str) -> pd.Series:
     return s.rename("level")
 
 
-def best_lag_corr(model: pd.Series, bench: pd.Series, months: list[int]):
+def best_lag_corr(model: pd.Series, bench: pd.Series, months: list[int], by_rows: bool = False):
+    """(rho, lag in days, paired days) at the lag with the strongest rank correlation; a
+    positive lag pairs a model day with the gauge that many days later. The gauge is put on a
+    daily calendar first, so a lag is a number of days whatever gaps its record has.
+    `by_rows` shifts the record as it is stored instead, gaps and all: the spoke's convention,
+    for reproducing its table. (nan, None, 0) when no lag has MIN_OBS paired days."""
     m = model[model.index.month.isin(months)]
     m = m[(m.index.year >= YEARS[0]) & (m.index.year <= YEARS[1])]
-    best = (0.0, None, 0)
+    b = bench if by_rows else bench.asfreq("D")
+    best = (float("nan"), None, 0)
     for lag in range(MIN_LAG, MAX_LAG + 1):
-        j = pd.concat([m, bench.shift(-lag)], axis=1, join="inner").dropna()
+        j = pd.concat([m, b.shift(-lag)], axis=1, join="inner").dropna()
         if len(j) < MIN_OBS:
             continue
         r, _ = stats.spearmanr(j.iloc[:, 0], j.iloc[:, 1])
-        if abs(r) > abs(best[0]):
+        if best[1] is None or abs(r) > abs(best[0]):
             best = (float(r), lag, len(j))
     return best
 
@@ -306,6 +317,14 @@ def main(argv=None) -> int:
                 if len(j) >= 8
                 else float("nan")
             )
+            if lag_ref is None or lag_own is None:
+                raise ValueError(
+                    f"{st} {season}: no lag from {MIN_LAG} to {MAX_LAG} days has {MIN_OBS} paired days"
+                )
+            row_shift = {}
+            if a.release == "2023":  # the spoke's convention, for the reproduction check only
+                r_rows, lag_rows, _ = best_lag_corr(q, ref, months, by_rows=True)
+                row_shift = {"daily_rho_ref_rowshift": r_rows, "best_lag_ref_rowshift": lag_rows}
             rows.append(
                 {
                     "release": a.release,
@@ -315,9 +334,12 @@ def main(argv=None) -> int:
                     "block": "correlation",
                     "daily_rho_ref": r_ref,
                     "best_lag_ref": lag_ref,
+                    "lag_ref_at_bound": int(lag_ref in (MIN_LAG, MAX_LAG)),
+                    **row_shift,
                     "n_ref": n_ref,
                     "daily_rho_own": r_own,
                     "best_lag_own": lag_own,
+                    "lag_own_at_bound": int(lag_own in (MIN_LAG, MAX_LAG)),
                     "n_own": n_own,
                     "peak_rho_own": peak_rho,
                     "n_seasons": len(j),
