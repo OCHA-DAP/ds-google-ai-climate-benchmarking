@@ -15,6 +15,10 @@ the November 2026 release:
   2023-12-23. The baseline took Google's RP3/4/5 from the Flood Hub API thresholds; this script
   derives them by Weibull on the reanalysis over the same window (`derived`) and, for 2026,
   also reads the release's shipped table (`shipped`). The difference is reported, not hidden.
+- The same episode counts split by the rainy season an episode starts in (`episodes_by_season`:
+  March to August is Gu and its recession, September to February is Deyr and its recession).
+  The adopted mechanism gives each season's windows one model, so `gauge_tests.py` needs each
+  model's hits and false alarms by season. The two halves add up to the annual row.
 
 Seasons follow the repo: Gu = Mar-May, Deyr = Oct-Dec (the proxy check used Apr-Jun for Gu).
 
@@ -22,11 +26,23 @@ Seasons follow the repo: Gu = Mar-May, Deyr = Oct-Dec (the proxy check used Apr-
 reanalysis per station from the spoke's blob (1999-2023); it has no shipped return-period table,
 so only the `derived` convention is scored.
 
+The Google basin of each gauge is the one the spoke's constants record, read from
+results/stations/stations.csv.
+
+`--release published` scores nothing: it copies the spoke's own published tables for the
+Google leg (`som_ms_pair_metrics` and `som_model_gauge_scores`) for the seven gauges, so the
+site can show the published number beside each rerun without anyone retyping it. The spoke
+may rewrite those tables, so they are read from a dated copy under this project's blob prefix
+(`PUBLISHED_COPY`); `--snapshot-published` takes a new copy of the spoke's tables as they are
+today.
+
 Usage:
     uv run scripts/rescore_som.py --release 2023
     uv run scripts/rescore_som.py --release 2026
     uv run scripts/rescore_som.py --release glofas_v5
-Writes outputs/rescore_som_<release>.csv (one row per station, season, metric block).
+    uv run scripts/rescore_som.py --release published
+    uv run scripts/rescore_som.py --snapshot-published   # only to move to a newer copy
+Writes results/rescore/som_<release>.csv (one row per station, season, metric block).
 """
 
 from __future__ import annotations
@@ -41,19 +57,29 @@ import pandas as pd
 from scipy import stats
 
 sys.path.insert(0, str(Path(__file__).parent))
-from grrr_releases import reanalysis, shipped_return_periods, weibull_threshold
+import provenance
+import station_basins
+from grrr_releases import BASES, reanalysis, shipped_return_periods, weibull_threshold
 from incumbents import glofas_som
+from paths import CACHE, PROJECT_PREFIX
+
+import cache
 
 STAGE = "dev"
 PREFIX = "ds-aa-som-floods/raw/swalim"
-GAUGES = {  # station: (river, SWALIM file, Flood Hub id)   -- from ds-aa-som-floods constants
-    "dollow": ("juba", "snrfa_level_data_JB009 - Dollow.csv", "hybas_1121039440"),
-    "luuq": ("juba", "snrfa_level_data_JB001 - Luuq.csv", "hybas_1122050700"),
-    "bardheere": ("juba", "snrfa_level_data_JB002 - Bardheere.csv", "hybas_1121087010"),
-    "bualle": ("juba", "snrfa_level_data_JB010 - Bualle.csv", "hybas_1121116000"),
-    "belet_weyne": ("shabelle", "snrfa_level_data_SH001 - Belet Weyne.csv", "hybas_1121024250"),
-    "bulo_burti": ("shabelle", "snrfa_level_data_SH002 - Bulo Burti.csv", "hybas_1121049060"),
-    "jowhar": ("shabelle", "snrfa_level_data_SH004 - Jowhar.csv", "hybas_1122059030"),
+_FILES = {  # station: (river, SWALIM file)   -- from ds-aa-som-floods constants
+    "dollow": ("juba", "snrfa_level_data_JB009 - Dollow.csv"),
+    "luuq": ("juba", "snrfa_level_data_JB001 - Luuq.csv"),
+    "bardheere": ("juba", "snrfa_level_data_JB002 - Bardheere.csv"),
+    "bualle": ("juba", "snrfa_level_data_JB010 - Bualle.csv"),
+    "belet_weyne": ("shabelle", "snrfa_level_data_SH001 - Belet Weyne.csv"),
+    "bulo_burti": ("shabelle", "snrfa_level_data_SH002 - Bulo Burti.csv"),
+    "jowhar": ("shabelle", "snrfa_level_data_SH004 - Jowhar.csv"),
+}
+# station: (river, SWALIM file, Google basin); the basin is the one results/stations/stations.csv uses
+GAUGES = {
+    st: (river, f, station_basins.used(st.replace("_", " ").title()))
+    for st, (river, f) in _FILES.items()
 }
 REFERENCE = {"juba": "luuq", "shabelle": "belet_weyne"}
 SEASONS = {"gu": [3, 4, 5], "deyr": [10, 11, 12]}
@@ -112,18 +138,138 @@ def hits(a: list[tuple], b: list[tuple], tol: int = TOL_DAYS) -> int:
     return sum(any(bs <= e + t and be >= s - t for bs, be in b) for s, e in a)
 
 
+# the rainy season an episode belongs to, by the month it starts in
+HALF_YEARS = {"gu": (3, 4, 5, 6, 7, 8), "deyr": (9, 10, 11, 12, 1, 2)}
+
+
 def rp_interp(rp2: float, rp5: float, target: float) -> float:
     """Notebook 02's interpolation between published RP2 and RP5 on the Gumbel reduced variate."""
     yT = lambda T: -np.log(-np.log(1 - 1 / T))
     return rp2 + (rp5 - rp2) * (yT(target) - yT(2)) / (yT(5) - yT(2))
 
 
+SPOKE_TABLES = "ds-aa-som-floods/processed/workflow"  # the spoke's own; it may rewrite them
+TABLES = ("som_ms_pair_metrics", "som_model_gauge_scores")
+# this project's copy of those two tables, named for the day the spoke last wrote them
+PUBLISHED_COPY = f"{PROJECT_PREFIX}/raw/som_spoke_tables/2026-08-27"
+
+
+def _spoke_dates() -> dict[str, str]:
+    cc = stratus.get_container_client("projects", STAGE)
+    return {
+        n: cc.get_blob_client(f"{SPOKE_TABLES}/{n}.parquet")
+        .get_blob_properties()
+        .last_modified.date()
+        .isoformat()
+        for n in TABLES
+    }
+
+
+def snapshot_published() -> int:
+    """Copy the spoke's two tables as they are today to a folder under this project's prefix
+    named for the later of their two write dates. An existing copy is never overwritten: the
+    same date with different bytes raises."""
+    cc = stratus.get_container_client("projects", STAGE)
+    folder = f"{PROJECT_PREFIX}/raw/som_spoke_tables/{max(_spoke_dates().values())}"
+    for n in TABLES:
+        raw = cc.get_blob_client(f"{SPOKE_TABLES}/{n}.parquet").download_blob().readall()
+        dest = cc.get_blob_client(f"{folder}/{n}.parquet")
+        if dest.exists():
+            if dest.download_blob().readall() != raw:
+                raise ValueError(
+                    f"{folder}/{n}.parquet exists and differs from the spoke's table of the same date"
+                )
+            print(f"already copied: {folder}/{n}.parquet")
+            continue
+        tmp = CACHE / "tmp" / f"{n}.parquet"
+        tmp.parent.mkdir(parents=True, exist_ok=True)
+        tmp.write_bytes(raw)
+        cache.blob_upload(tmp, f"{folder}/{n}.parquet")
+        tmp.unlink()
+        print(f"copied: {folder}/{n}.parquet")
+    if folder != PUBLISHED_COPY:
+        print(f"the spoke's tables are newer than PUBLISHED_COPY; to use them set it to {folder!r}")
+    return 0
+
+
+def published() -> int:
+    """The spoke's published numbers for the Google leg at the seven gauges, from this project's
+    dated copy of the spoke's two tables."""
+    try:
+        files = {n: cache.blob(f"{PUBLISHED_COPY}/{n}.parquet") for n in TABLES}
+    except FileNotFoundError as e:
+        raise FileNotFoundError(
+            f"{e}; take the copy with `rescore_som.py --snapshot-published`"
+        ) from e
+    pair, score = (pd.read_parquet(files[n]) for n in TABLES)
+    newer = {n: d for n, d in _spoke_dates().items() if d > PUBLISHED_COPY.rsplit("/", 1)[1]}
+    if newer:
+        print(
+            f"note: the spoke has rewritten {sorted(newer)} since this copy ({newer}); the "
+            "published values below are the copy's. `--snapshot-published` takes a new one.",
+            file=sys.stderr,
+        )
+    g = pair[pair.source.isin(["google_grrr", "google"]) & pair.station.isin(GAUGES)]
+    e = score[(score.source == "google") & score.station.isin(GAUGES) & (score.rp == "rp3")]
+    if g.groupby(["station", "season"]).ngroups != 2 * len(GAUGES) or len(g) != 2 * len(GAUGES):
+        raise ValueError(
+            f"som_ms_pair_metrics: expected one Google row per gauge and season, found {len(g)}"
+        )
+    if len(e) != len(GAUGES) or set(e.obs_threshold) != {"rp3_post2000"}:
+        raise ValueError(
+            f"som_model_gauge_scores: expected one Google RP3 row per gauge, found {len(e)}"
+        )
+    rows = [
+        {
+            "block": "correlation",
+            "station": r.station,
+            "season": r.season,
+            "daily_rho_ref": r.daily_rho,
+            "best_lag_ref": r.best_lag,
+            "peak_rho": r.peak_rho,
+        }
+        for r in g.itertuples()
+    ] + [
+        {
+            "block": "episodes",
+            "station": r.station,
+            "season": "annual",
+            "model_rp": 3,
+            "obs_episodes": r.obs_episodes,
+            "model_episodes": r.model_episodes,
+            "POD": r.POD,
+            "FAR": r.FAR,
+        }
+        for r in e.itertuples()
+    ]
+    provenance.write_table(
+        pd.DataFrame(rows),
+        "rescore/som_published.csv",
+        script=__file__,
+        inputs={
+            "spoke_tables": f"projects/{PUBLISHED_COPY}/ ({', '.join(TABLES)})",
+            "copied_from": f"projects/{SPOKE_TABLES}/",
+        },
+    )
+    return 0
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    p.add_argument("--release", choices=["2023", "2026", "glofas_v5"], required=True)
+    g = p.add_mutually_exclusive_group(required=True)
+    g.add_argument("--release", choices=["2023", "2026", "glofas_v5", "published"])
+    g.add_argument(
+        "--snapshot-published",
+        action="store_true",
+        help="copy the spoke's two published tables, as they are today, to a dated folder",
+    )
     a = p.parse_args(argv)
+    if a.snapshot_published:
+        return snapshot_published()
+    if a.release == "published":
+        return published()
 
     levels = {st: load_level(f) for st, (_, f, _) in GAUGES.items()}
     shipped = {}
@@ -197,8 +343,12 @@ def main(argv=None) -> int:
                     sp = shipped[st]
                     thr = sp[float(T)] if float(T) in sp else rp_interp(sp[2.0], sp[5.0], T)
                 mod_eps = episodes(jw["q"] >= thr)
-                pod = hits(obs_eps, mod_eps) / len(obs_eps) if obs_eps else float("nan")
-                far = 1 - hits(mod_eps, obs_eps) / len(mod_eps) if mod_eps else float("nan")
+                n_hit = hits(obs_eps, mod_eps)  # observed episodes a model episode overlaps
+                n_fa = len(mod_eps) - hits(
+                    mod_eps, obs_eps
+                )  # model episodes no observed one overlaps
+                pod = n_hit / len(obs_eps) if obs_eps else float("nan")
+                far = n_fa / len(mod_eps) if mod_eps else float("nan")
                 rows.append(
                     {
                         "release": a.release,
@@ -212,14 +362,51 @@ def main(argv=None) -> int:
                         "obs_rp3_level_m": rp3_obs,
                         "obs_episodes": len(obs_eps),
                         "model_episodes": len(mod_eps),
+                        "hits": n_hit,
+                        "false_alarms": n_fa,
                         "POD": pod,
                         "FAR": far,
                         "n_joint_days": len(jw),
                     }
                 )
+                for half, months in HALF_YEARS.items():
+                    obs_h = [e for e in obs_eps if e[0].month in months]
+                    mod_h = [e for e in mod_eps if e[0].month in months]
+                    rows.append(
+                        {
+                            "release": a.release,
+                            "river": river,
+                            "station": st,
+                            "season": half,
+                            "block": "episodes_by_season",
+                            "rp_convention": conv,
+                            "model_rp": T,
+                            "threshold_m3s": thr,
+                            "obs_rp3_level_m": rp3_obs,
+                            "obs_episodes": len(obs_h),
+                            "model_episodes": len(mod_h),
+                            # an observed episode is caught by a model episode of either half
+                            "hits": hits(obs_h, mod_eps),
+                            "false_alarms": len(mod_h) - hits(mod_h, obs_eps),
+                            "n_joint_days": len(jw),
+                        }
+                    )
     df = pd.DataFrame(rows)
-    Path("outputs").mkdir(exist_ok=True)
-    df.to_csv(f"outputs/rescore_som_{a.release}.csv", index=False)
+    provenance.write_table(
+        df,
+        f"rescore/som_{a.release}.csv",
+        script=__file__,
+        inputs={
+            "model": "projects/ds-aa-som-floods/processed/discharge_daily_glofas_v5.parquet plus the EWDS extension"
+            if a.release == "glofas_v5"
+            else BASES[a.release],
+            "stations": "results/stations/stations.csv",
+            "swalim": f"projects/{PREFIX}",
+            "years": f"{YEARS[0]}-{YEARS[1]}",
+            "episode_window": f"{WINDOW[0].date()} to {WINDOW[1].date()}",
+            "seasons": SEASONS,
+        },
+    )
     pd.set_option("display.width", 250)
     c = df[df.block == "correlation"]
     print(

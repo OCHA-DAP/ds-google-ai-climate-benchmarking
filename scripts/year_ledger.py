@@ -3,36 +3,46 @@
 The table the frameworks have used themselves (the Somalia deck's "activations, impact and
 response, year by year"), built for every framework with a Google-evaluable station:
 
-- framework_fired: the framework's own published backtest years (knowledge-base pages);
+- framework_fired: the framework's own published backtest years, and the years that backtest
+  covered, from reference/frameworks.toml (each with the passage it was read from). Blank
+  where a framework has published none.
 - incumbent / grrr_2023 / grrr_2026 / observed: one rule for all four. The incumbent is the
-  model the framework ran on (incumbents.py: GRRR 2023 for Nigeria, GloFAS for Somalia, Nepal,
-  Chad and Bangladesh, the gauge for Niger), scored by its own reanalysis. The threshold is the empirical
-  Weibull level at the framework's return period, fitted on seasonal maxima over the same
+  model the framework's design was scored on (incumbents.py): GRRR 2023 for Nigeria; GloFAS v4
+  for Nepal, Chad and Bangladesh; the gauge for Niger; and for Somalia the model of each
+  season's windows in the adopted design, Google (GRRR 2023) in Gu and GloFAS v5 in Deyr.
+  Each is scored by its own reanalysis. The threshold is the empirical Weibull level at the
+  framework's return period (RP_LEVEL below), fitted on seasonal maxima over the same
   BASELINE years (1998-2023, restricted to years the observed record covers), and a year is
   flagged when its seasonal maximum reaches it. Nigeria applies the endorsed rule on top
   (>= 6 of 10 gauges over their own level on the same day) and its observed record is GRDC
   discharge at Yidere Bode; Somalia uses the reference gauge of each river (Luuq, Belet Weyne)
   in either season; Chad the DRE level at N'Djamena; Nepal the DHM level at Chatara from the
-  drive's updated file (record to 2019; the spoke's book used the earlier file, to 2012); Niger has no model trigger, so its observed column is the published 604 cm years.
+  drive's updated file (record to 2019; the spoke's book used the earlier file, to 2012); Niger
+  has no model trigger, so its observed column is the published 604 cm years.
   Bangladesh's FFWC file holds only days above the danger level, so its observed column keeps
   the framework's own definition (danger level + 0.85 m for 3 days) and its model columns use
   the Weibull rule; the two are not on the same footing and the header says so.
   Each column header carries fires / baseline years, the empirical return period.
 - emdat_affected: EM-DAT total affected by floods in the country that year (team blob mirror;
-  check its vintage);
+  the snapshot's date is recorded in results/MANIFEST.json);
 - cerf_flood_usd: CERF rapid-response flood allocations for the country that year,
   cerf_aa_usd the anticipatory ones, cerf_total_usd the two combined (the figure shows the
-  total), from the team's OneGMS mirror (dev database, via the tunnel).
-- year_ledger_impact_corr.csv: per flag column, Spearman against EM-DAT affected and against
-  the CERF total, and phi against whether any CERF flood allocation was made (2006 on).
+  total), from the dated copy of the public OneGMS feed (`cerf.py`).
+- impact_corr.csv: per flag column, Spearman against EM-DAT affected and against CERF
+  rapid-response US$, and the hits, misses and false alarms against the impact years.
+- paired.csv: the 2x2 over framework-years, GRRR 2026 against the incumbent.
 
-Writes outputs/year_ledger.csv. Needs blob and AA_DATA_DIR access.
+Every basin comes from results/stations/stations.csv.
+
+Writes results/ledger/year_ledger.csv, rates.csv, impact_corr.csv and paired.csv. Needs blob
+and AA_DATA_DIR access.
 """
 
 from __future__ import annotations
 
 import os
 import sys
+import tomllib
 from pathlib import Path
 
 import numpy as np
@@ -41,76 +51,91 @@ from ocha_stratus import emdat
 from scipy import stats
 
 sys.path.insert(0, str(Path(__file__).parent))
-from grrr_releases import reanalysis, weibull_threshold
+import cerf
+import provenance
+import station_basins
+from grrr_releases import BASES, reanalysis, weibull_threshold
 from incumbents import (
     INCUMBENT,
-    TAINT,
-    TRIGGER_SOURCE,
     glofas_bgd_bahadurabad,
     glofas_npl,
     glofas_som,
     glofas_tcd_ndjamena,
 )
+from paths import REFERENCE
 from rescore_bgd import load_ffwc_bahadurabad, observed_events
 from rescore_som import GAUGES as SOM_GAUGES
 from rescore_som import load_level
 from rescore_tcd import load_dre_tp
 
+import cache
+
 YEARS = list(range(1998, 2026))
 BASELINE = (1998, 2023)
-FRAMEWORKS = {
-    # fired: the framework's published backtest years; window: the years that backtest covered
-    # (cells outside it are blank, not zero)
-    "Nigeria 2026": {
-        "iso3": "NGA",
-        "fired": [1998, 1999, 2012, 2018, 2019, 2022],
-        "window": (1998, 2023),
-        "season": [8, 9, 10, 11],
-    },
-    "Somalia": {
-        "iso3": "SOM",
-        "fired": [2006, 2010, 2014, 2016, 2018, 2019, 2020, 2023],
-        "window": (1999, 2023),
-        "season": None,
-    },
-    "Nepal 2025 (Chatara)": {"iso3": "NPL", "fired": [], "window": None, "season": [6, 7, 8, 9]},
-    "Chad 2025": {
-        "iso3": "TCD",
-        "fired": [2003, 2005, 2010, 2012, 2022],
-        "window": (2003, 2022),
-        "season": [8, 9, 10, 11],
-    },
-    "Bangladesh 2025 (Bahadurabad)": {
-        "iso3": "BGD",
-        "fired": [],
-        "window": None,
-        "season": [6, 7, 8, 9],
-    },
-    "Niger 2025": {
-        "iso3": "NER",
-        "fired": [1998, 1999, 2010, 2012, 2013, 2015, 2019, 2020, 2024],
-        "window": (1979, 2024),
-        "season": [8, 9],
-    },
+REF = tomllib.loads((REFERENCE / "frameworks.toml").read_text())
+REF_KEY = {  # ledger row -> its entry in reference/frameworks.toml
+    "Nigeria 2026": "nga-2026",
+    "Somalia": "som",
+    "Nepal 2025 (Chatara)": "npl-2025",
+    "Chad 2025": "tcd-2025",
+    "Bangladesh 2025 (Bahadurabad)": "bgd-2025",
+    "Niger 2025": "ner-2025",
 }
-NGA_GAUGES = [
-    "hybas_1120842990",
-    "hybas_1120843610",
-    "hybas_1120845060",
-    "hybas_1120849600",
-    "hybas_1120848550",
-    "hybas_1121970280",
-    "hybas_1120842550",
-    "hybas_1120840700",
-    "hybas_1120840560",
-    "hybas_1120840690",
-]
+SEASON = {  # months the seasonal maximum is taken over; Somalia's two seasons are scored apart
+    "Nigeria 2026": [8, 9, 10, 11],
+    "Somalia": None,
+    "Nepal 2025 (Chatara)": [6, 7, 8, 9],
+    "Chad 2025": [8, 9, 10, 11],
+    "Bangladesh 2025 (Bahadurabad)": [6, 7, 8, 9],
+    "Niger 2025": [8, 9],
+}
+SOM_SEASONS = {"gu": [3, 4, 5], "deyr": [10, 11, 12]}
+
+
+def _framework(fw: str) -> dict:
+    """What the reference file says about a framework's own backtest. `window` is None when
+    it has published no backtest years, which is not the same as a backtest that never fired:
+    the ledger leaves those cells blank."""
+    r = REF[REF_KEY[fw]]
+    has_years, has_window = "backtest_years" in r, "backtest_window" in r
+    if has_years != has_window:
+        raise ValueError(
+            f"reference/frameworks.toml [{REF_KEY[fw]}]: backtest_years and backtest_window "
+            "go together, one is missing"
+        )
+    return {
+        "iso3": r["iso3"],
+        "fired": [int(y) for y in r["backtest_years"]["value"]] if has_years else [],
+        "window": tuple(int(y) for y in r["backtest_window"]["value"]) if has_window else None,
+        "season": SEASON[fw],
+    }
+
+
+def _rp_level(fw: str) -> float:
+    """The return period every column of a framework is scored at: the framework's stated
+    level, to the nearest whole year (Niger states "about five (5.1)"). Somalia's adopted design
+    has a level per window, so it is scored at the level its own evaluation calls a severe
+    season."""
+    r = REF[REF_KEY[fw]]
+    key = "return_period_years" if "return_period_years" in r else "severe_return_period_years"
+    if key not in r:
+        raise KeyError(f"reference/frameworks.toml [{REF_KEY[fw]}] states no return period")
+    return float(round(r[key]["value"]))
+
+
+FRAMEWORKS = {fw: _framework(fw) for fw in REF_KEY}
+RP_LEVEL = {fw: _rp_level(fw) for fw in REF_KEY}
+# Somalia: the model each season's windows ran on when the design was calibrated
+SOM_SEASON_MODEL = {k: REF["som"][f"{k}_model"]["value"] for k in SOM_SEASONS}
+NGA_GAUGES = [station_basins.used(n) for n in station_basins.of_framework("Nigeria 2026 action")]
 STATION = {
-    "Nepal 2025 (Chatara)": "hybas_4120864110",
-    "Chad 2025": "hybas_1121923540",  # audited 17 Nov 2026: the Chari below the Logone confluence
-    "Bangladesh 2025 (Bahadurabad)": "hybas_4121501030",
-    "Niger 2025": "hybas_1120679000",
+    "Nepal 2025 (Chatara)": station_basins.used("Chatara (Koshi)"),
+    "Chad 2025": station_basins.used("N'Djamena (Chari)"),
+    "Bangladesh 2025 (Bahadurabad)": station_basins.used("Bahadurabad (Jamuna)"),
+    "Niger 2025": station_basins.used("Niamey (Niger)"),
 }
+GRDC_BLOB = "ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc"
+DHM_FILE = "private/exploration/npl/dhm/processed/water_level_processed_updated.csv"
 OBSERVED_LABEL = {  # the local gauge behind each observed column
     "Nigeria 2026": "GRDC Yidere Bode",
     "Somalia": "SWALIM gauges",
@@ -118,14 +143,6 @@ OBSERVED_LABEL = {  # the local gauge behind each observed column
     "Chad 2025": "DRE N'Djamena",
     "Bangladesh 2025 (Bahadurabad)": "FFWC Bahadurabad",
     "Niger 2025": "ABN Niamey",
-}
-RP_LEVEL = {
-    "Nigeria 2026": 4.0,
-    "Somalia": 5.0,
-    "Nepal 2025 (Chatara)": 5.0,
-    "Chad 2025": 4.0,
-    "Bangladesh 2025 (Bahadurabad)": 5.0,
-    "Niger 2025": 5.0,
 }
 
 
@@ -163,17 +180,17 @@ def model_flags(release: str, baselines: dict[str, tuple[int, int]]) -> dict[str
     b = baselines["Nigeria 2026"]
     over = {}
     for g in NGA_GAUGES:
-        _, thr, _ = weibull_flags(daily[g], [8, 9, 10, 11], 4.0, b)
+        _, thr, _ = weibull_flags(daily[g], SEASON["Nigeria 2026"], RP_LEVEL["Nigeria 2026"], b)
         over[g] = daily[g] >= thr
     cnt = pd.DataFrame(over).sum(axis=1)
-    cnt = cnt[cnt.index.month.isin([8, 9, 10, 11])]
+    cnt = cnt[cnt.index.month.isin(SEASON["Nigeria 2026"])]
     out["Nigeria 2026"] = {int(y) for y, v in cnt.groupby(cnt.index.year).max().items() if v >= 6}
-    # Somalia: reference gauges, either season, Weibull RP5 per season over the baseline
+    # Somalia: reference gauges, either season, the Weibull level per season over the baseline
     yrs = set()
     for st in ["luuq", "belet_weyne"]:
         q = reanalysis(release, SOM_GAUGES[st][2])
-        for months in ([3, 4, 5], [10, 11, 12]):
-            f, _, _ = weibull_flags(q, months, 5.0, baselines["Somalia"])
+        for months in SOM_SEASONS.values():
+            f, _, _ = weibull_flags(q, months, RP_LEVEL["Somalia"], baselines["Somalia"])
             yrs |= f
     out["Somalia"] = yrs
     for fw, hid in STATION.items():
@@ -197,9 +214,12 @@ def incumbent_flags(
     """Years flagged by the model each framework ran on, under the same Weibull rule.
 
     Nigeria 2026 ran on the GRRR 2023 bucket and Niger on the gauge alone, so those columns
-    repeat grrr_2023 and observed; the rest ran on GloFAS (see incumbents.py). Returns, per
-    framework, the flagged years, the baseline years the incumbent record covers, and the last
-    year it has data for (years after it are blank in the ledger, not zero).
+    repeat grrr_2023 and observed. Somalia's adopted design gives each season's windows one
+    model (reference/frameworks.toml: Google in Gu, GloFAS v5 in Deyr), so its incumbent is
+    GRRR 2023 on the Gu maxima and GloFAS v5 on the Deyr maxima, and it ends with the shorter
+    of the two records. The rest ran on GloFAS (see incumbents.py). Returns, per framework, the
+    flagged years, the baseline years the incumbent record covers, and the last year it has
+    data for (years after it are blank in the ledger, not zero).
     """
     out = {
         "Nigeria 2026": (
@@ -209,14 +229,27 @@ def incumbent_flags(
         )
     }
     out["Niger 2025"] = (obs["Niger 2025"], baselines["Niger 2025"], max(obs["Niger 2025"]))
-    yrs, cov = set(), None
+    yrs, covs, ends = set(), [], []
     for st in ["luuq", "belet_weyne"]:
-        q = glofas_som(st)
-        for months in ([3, 4, 5], [10, 11, 12]):
-            f, _, _ = weibull_flags(q, months, 5.0, baselines["Somalia"])
+        series = {
+            "google": lambda st=st: reanalysis("2023", SOM_GAUGES[st][2]),
+            "glofas_v5": lambda st=st: glofas_som(st),
+        }
+        for season, months in SOM_SEASONS.items():
+            model = SOM_SEASON_MODEL[season]
+            if model not in series:
+                raise ValueError(
+                    f"reference/frameworks.toml gives Somalia's {season} model as {model!r}; "
+                    f"this script knows {sorted(series)}"
+                )
+            q = series[model]()
+            f, _, _ = weibull_flags(q, months, RP_LEVEL["Somalia"], baselines["Somalia"])
             yrs |= f
-        cov = covered(q, [3, 4, 5], baselines["Somalia"])
-    out["Somalia"] = (yrs, cov, int(q.index.year.max()))
+            covs.append(covered(q, months, baselines["Somalia"]))
+            ends.append(int(seasonal_max(q, months).index.max()))
+    cov = (max(c[0] for c in covs), min(c[1] for c in covs))
+    last = min(ends)
+    out["Somalia"] = ({y for y in yrs if y <= last}, cov, last)
     series = {
         "Nepal 2025 (Chatara)": glofas_npl("Chatara"),
         "Chad 2025": glofas_tcd_ndjamena(),
@@ -233,26 +266,15 @@ def observed_series() -> dict[str, tuple[pd.Series, list[int] | None]]:
     """The observed record per framework as a daily series, with the season months to use."""
     out = {}
     out["Chad 2025"] = (load_dre_tp(), [8, 9, 10, 11])
-    import tempfile
-
-    import ocha_stratus as stratus
     import xarray as xr
 
-    cc = stratus.get_container_client("projects", stage="dev")
-    raw = cc.get_blob_client("ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc").download_blob().readall()
-    with tempfile.NamedTemporaryFile(suffix=".nc", delete=False) as tmp:
-        tmp.write(raw)
-    ds = xr.open_dataset(tmp.name)
+    ds = xr.open_dataset(cache.blob(GRDC_BLOB), engine="netcdf4")
     g = ds["runoff_mean"].sel(id=1834110).to_series()  # Yidere Bode
     g = g.where(g > -900).dropna()
     g.index = pd.to_datetime(g.index).normalize()
     out["Nigeria 2026"] = (g, [7, 8, 9, 10, 11])
     dhm = (
-        pd.read_csv(
-            Path(os.environ["AA_DATA_DIR"])
-            / "private/exploration/npl/dhm/processed/water_level_processed_updated.csv",
-            parse_dates=["date"],
-        )
+        pd.read_csv(Path(os.environ["AA_DATA_DIR"]) / DHM_FILE, parse_dates=["date"])
         .set_index("date")["Chatara"]
         .dropna()
     )
@@ -271,12 +293,12 @@ def observed_flags(baselines: dict[str, tuple[int, int]]) -> dict[str, set[int]]
     for fw, (s, months) in obs.items():
         out[fw], _, OBSERVED_YEARS[fw] = weibull_flags(s, months, RP_LEVEL[fw], baselines[fw])
         OBSERVED_END[fw] = int(s.index.year.max())
-    # Somalia: reference gauge levels, Weibull RP5 per season on the same baseline
+    # Somalia: reference gauge levels, the Weibull level per season on the same baseline
     yrs = set()
     for st in ["luuq", "belet_weyne"]:
         lv = load_level(SOM_GAUGES[st][1])
-        for months in ([3, 4, 5], [10, 11, 12]):
-            f, _, _ = weibull_flags(lv, months, 5.0, baselines["Somalia"])
+        for months in SOM_SEASONS.values():
+            f, _, _ = weibull_flags(lv, months, RP_LEVEL["Somalia"], baselines["Somalia"])
             yrs |= f
     out["Somalia"] = yrs
     OBSERVED_YEARS["Somalia"] = baselines["Somalia"][1] - baselines["Somalia"][0] + 1
@@ -298,7 +320,7 @@ def baselines_from_records() -> dict[str, tuple[int, int]]:
         yrs = [int(y) for y in pk.index if BASELINE[0] <= y <= BASELINE[1]]
         b[fw] = (min(yrs), max(yrs))
     lv = load_level(SOM_GAUGES["luuq"][1])
-    pk = seasonal_max(lv, [3, 4, 5])
+    pk = seasonal_max(lv, SOM_SEASONS["gu"])
     yrs = [int(y) for y in pk.index if BASELINE[0] <= y <= BASELINE[1]]
     b["Somalia"] = (min(yrs), max(yrs))
     b["Bangladesh 2025 (Bahadurabad)"] = BASELINE
@@ -397,27 +419,9 @@ def emdat_affected(iso3: str, basin_words: list[str] | None = None) -> dict[int,
 
 
 def cerf_flood(iso3: str) -> tuple[dict[int, float], dict[int, float]]:
-    """CERF flood allocations by year: (rapid response, anticipatory action).
-
-    From the team's OneGMS mirror `aa.cerf_allocation` in the dev database, read through the
-    Databricks SSH tunnel on 4 Nov 2026 into outputs/cerf_flood_allocations_dev.csv (window,
-    emergency type Flood, `aa_keyword` marks the anticipatory allocations). Re-read with:
-        DSCI_AZ_DB_DEV_HOST=127.0.0.1:15432 after `db-tunnel up` (internal KB, local-db-access).
-    """
-    f = Path("outputs/cerf_flood_allocations_dev.csv")
-    if not f.exists():
-        raise FileNotFoundError(
-            "outputs/cerf_flood_allocations_dev.csv missing: read aa.cerf_allocation through the tunnel first"
-        )
-    df = pd.read_csv(f)
-    sub = df[df.country_iso3 == iso3]
-    rr = (
-        sub[(sub.window_name == "Rapid Response") & (~sub.aa_keyword.astype(bool))]
-        .groupby("year")["usd"]
-        .sum()
-    )
-    aa = sub[sub.aa_keyword.astype(bool)].groupby("year")["usd"].sum()
-    return rr.astype(float).to_dict(), aa.astype(float).to_dict()
+    """CERF flood allocations by year: (rapid response, anticipatory action), from the dated
+    copy of the public OneGMS feed. The anticipatory flag is the team mirror's rule (`cerf.py`)."""
+    return cerf.flood_by_year(iso3)
 
 
 FLAG_COLS = ["framework_fired", "incumbent", "grrr_2026", "observed", "grrr_2023"]
@@ -619,17 +623,18 @@ def main() -> int:
         hdr.append(
             {
                 "framework": fw,
+                "ref_key": REF_KEY[fw],
                 "baseline_start": b[0],
                 "baseline_end": b[1],
                 "rp": RP_LEVEL[fw],
-                "fired_n": rate(set(cfg["fired"]), b)[0] if cfg["fired"] else np.nan,
+                "fired_n": rate(set(cfg["fired"]), b)[0] if cfg["window"] else np.nan,
+                "backtest_start": cfg["window"][0] if cfg["window"] else np.nan,
+                "backtest_end": cfg["window"][1] if cfg["window"] else np.nan,
                 "grrr_2023_n": rate(g23[fw], b23)[0],
                 "grrr_2023_years": b23[1] - b23[0] + 1,
                 "incumbent_label": INCUMBENT[fw],
                 "incumbent_n": rate(inc[fw][0], inc[fw][1])[0],
                 "incumbent_years": inc[fw][1][1] - inc[fw][1][0] + 1,
-                "trigger_source": TRIGGER_SOURCE[fw],
-                "taint": TAINT[fw],
                 "grrr_2026_n": rate(g26[fw], b)[0],
                 "observed_n": rate(obs[fw], b)[0],
                 "observed_years": OBSERVED_YEARS[fw],
@@ -660,12 +665,23 @@ def main() -> int:
                 }
             )
     df = pd.DataFrame(rows)
-    Path("outputs").mkdir(exist_ok=True)
-    df.to_csv("outputs/year_ledger.csv", index=False)
-    pd.DataFrame(hdr).to_csv("outputs/year_ledger_rates.csv", index=False)
+    inputs = {
+        "grrr_2023": BASES["2023"],
+        "grrr_2026": BASES["2026"],
+        "stations": "results/stations/stations.csv",
+        "framework_facts": "reference/frameworks.toml (backtest years and windows, return periods, Somalia's model per season)",
+        "incumbents": "spoke GloFAS copies plus the EWDS extension (incumbents.py)",
+        "observed": f"DRE (blob), GRDC Yidere Bode (projects/{GRDC_BLOB}), DHM ($AA_DATA_DIR/{DHM_FILE}), SWALIM (blob), FFWC ($AA_DATA_DIR)",
+        "emdat_snapshot": cache.emdat_vintage(),
+        "cerf_feed": cerf.FEED_DATE,
+        "baseline": f"{BASELINE[0]}-{BASELINE[1]}",
+        "bootstrap": f"{BOOT} resamples of years, seed 0",
+    }
+    provenance.write_table(df, "ledger/year_ledger.csv", script=__file__, inputs=inputs)
+    provenance.write_table(pd.DataFrame(hdr), "ledger/rates.csv", script=__file__, inputs=inputs)
     corr, paired = impact_stats(df, {h["framework"]: h for h in hdr})
-    corr.to_csv("outputs/year_ledger_impact_corr.csv", index=False)
-    paired.to_csv("outputs/year_ledger_paired.csv", index=False)
+    provenance.write_table(corr, "ledger/impact_corr.csv", script=__file__, inputs=inputs)
+    provenance.write_table(paired, "ledger/paired.csv", script=__file__, inputs=inputs)
     print(paired.to_string(index=False))
     print(corr.pivot_table(index=["framework", "impact"], columns="column", values="r").round(2))
     for h in hdr:

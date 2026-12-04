@@ -17,11 +17,16 @@ Return-period conventions, all reported:
 - GloFAS v4: the Copernicus dashboard values in the repo constants (8,113 / 10,306 at Chatara,
   5,664 / 6,797 at Chisapani).
 
+Basins come from results/stations/stations.csv. Chatara is scored on the basin its GloFAS
+cell falls in and, as a second labelled set of rows, on the basin the spoke repository records
+(one polygon upstream, without the Tamor), which is the one the published numbers were
+computed on.
+
 Needs AA_DATA_DIR (the shared data directory) for the DHM and GloFAS files.
 
 Usage:
     uv run scripts/rescore_npl.py --release 2026
-Writes outputs/rescore_npl_<release>.csv.
+Writes results/rescore/npl_<release>.csv.
 """
 
 from __future__ import annotations
@@ -35,20 +40,24 @@ import pandas as pd
 import xarray as xr
 
 sys.path.insert(0, str(Path(__file__).parent))
-from grrr_releases import empirical_quantile_threshold, reanalysis, shipped_return_periods
+import provenance
+import station_basins
+from grrr_releases import BASES, empirical_quantile_threshold, reanalysis, shipped_return_periods
 
-STATIONS = {
+STATIONS = {  # danger levels and Copernicus dashboard return levels: ds-aa-npl-flooding src/constants.py
     "Chatara": {
         "danger_level": 7.0,
         "glofas": {2: 8113.0, 5: 10306.0},
-        "hybas": "hybas_4120864110",
+        "table_name": "Chatara (Koshi)",
     },
     "Chisapani": {
         "danger_level": 10.5,
         "glofas": {2: 5664.0, 5: 6797.0},
-        "hybas": "hybas_4121455820",
+        "table_name": "Chisapani (Karnali)",
     },
 }
+DHM_FILE = "private/exploration/npl/dhm/processed/waterl_level_procssed.csv"
+GLOFAS_FILE = "public/processed/npl/glofas/npl_cems-glofas-historical_v4.nc"
 GAP_DAYS, WINDOW_DAYS = 7, 7
 
 
@@ -92,15 +101,10 @@ def main(argv=None) -> int:
     p.add_argument("--release", choices=["2023", "2026"], required=True)
     a = p.parse_args(argv)
     root = Path(os.environ["AA_DATA_DIR"])
-    dhm = pd.read_csv(root / "private/exploration/npl/dhm/processed/waterl_level_procssed.csv")
+    dhm = pd.read_csv(root / DHM_FILE)
     dhm["date"] = pd.to_datetime(dhm["date"])
     dhm = dhm.set_index("date")
-    glofas = (
-        xr.open_dataset(root / "public/processed/npl/glofas/npl_cems-glofas-historical_v4.nc")
-        .to_dataframe()
-        .reset_index()
-        .set_index("time")
-    )
+    glofas = xr.open_dataset(root / GLOFAS_FILE).to_dataframe().reset_index().set_index("time")
     glofas.index = pd.to_datetime(glofas.index).normalize()
 
     rows = []
@@ -113,30 +117,35 @@ def main(argv=None) -> int:
             f"{name}: DHM {lvl.index.min().date()} to {end.date()}, {len(refs)} crossings of {cfg['danger_level']} m"
         )
 
-        q = reanalysis(a.release, cfg["hybas"])
-        am_full = q.groupby(q.index.year).max()
-        qw = q[q.index <= end]
-        am_win = qw.groupby(qw.index.year).max()
-        shipped = shipped_return_periods(a.release, cfg["hybas"])
-        conventions = {
-            "quantile_full": {rp: empirical_quantile_threshold(am_full, rp) for rp in (2, 5)},
-            "quantile_window": {rp: empirical_quantile_threshold(am_win, rp) for rp in (2, 5)},
-            "shipped": {rp: shipped[float(rp)] for rp in (2, 5)},
-        }
-        for conv, thr in conventions.items():
-            for rp in (2, 5):
-                m = detect(q, thr[rp], refs, end)
-                rows.append(
-                    {
-                        "release": a.release,
-                        "station": name,
-                        "source": "GRRR",
-                        "rp_convention": conv,
-                        "rp": rp,
-                        "threshold_m3s": thr[rp],
-                        **m,
-                    }
-                )
+        for hybas, role, label in station_basins.listed(cfg["table_name"]):
+            q = reanalysis(a.release, hybas)
+            am_full = q.groupby(q.index.year).max()
+            qw = q[q.index <= end]
+            am_win = qw.groupby(qw.index.year).max()
+            shipped = shipped_return_periods(a.release, hybas)
+            conventions = {
+                "quantile_full": {rp: empirical_quantile_threshold(am_full, rp) for rp in (2, 5)},
+                "quantile_window": {rp: empirical_quantile_threshold(am_win, rp) for rp in (2, 5)},
+                "shipped": {rp: shipped[float(rp)] for rp in (2, 5)},
+            }
+            for conv, thr in conventions.items():
+                for rp in (2, 5):
+                    m = detect(q, thr[rp], refs, end)
+                    rows.append(
+                        {
+                            "release": a.release,
+                            "station": name,
+                            "source": "GRRR",
+                            "hybas": hybas,
+                            "basin_role": role,
+                            "basin_label": label,
+                            "rp_convention": conv,
+                            "rp": rp,
+                            "threshold_m3s": thr[rp],
+                            "record_end": end.date().isoformat(),
+                            **m,
+                        }
+                    )
         gl = glofas[name].dropna()
         for rp in (2, 5):
             m = detect(gl, cfg["glofas"][rp], refs, end)
@@ -145,15 +154,30 @@ def main(argv=None) -> int:
                     "release": "glofas_v4",
                     "station": name,
                     "source": "GloFAS v4",
+                    "hybas": "",
+                    "basin_role": "used",
+                    "basin_label": "the framework's GloFAS series",
                     "rp_convention": "dashboard",
                     "rp": rp,
                     "threshold_m3s": cfg["glofas"][rp],
+                    "record_end": end.date().isoformat(),
                     **m,
                 }
             )
     df = pd.DataFrame(rows)
-    Path("outputs").mkdir(exist_ok=True)
-    df.to_csv(f"outputs/rescore_npl_{a.release}.csv", index=False)
+    provenance.write_table(
+        df,
+        f"rescore/npl_{a.release}.csv",
+        script=__file__,
+        inputs={
+            "grrr": BASES[a.release],
+            "stations": "results/stations/stations.csv",
+            "dhm": f"$AA_DATA_DIR/{DHM_FILE}",
+            "glofas_v4": f"$AA_DATA_DIR/{GLOFAS_FILE}",
+            "match_window_days": WINDOW_DAYS,
+            "event_gap_days": GAP_DAYS,
+        },
+    )
     pd.set_option("display.width", 250)
     print(df.round(0).to_string(index=False))
     return 0

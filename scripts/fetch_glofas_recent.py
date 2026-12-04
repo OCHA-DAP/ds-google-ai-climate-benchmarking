@@ -9,6 +9,9 @@ spoke series:
 
     outputs/glofas_recent.parquet   columns: framework, station, version, date, q
 
+and copies it to the project blob (`incumbents.RECENT_BLOB`), which is where `incumbents.py`
+reads it from, so the hours of queueing are not held on one laptop.
+
 Cells are the ones the spokes use: Somali stations from `ds-aa-som-floods` constants (v5),
 Chatara from the Nepal spoke's GloFAS station list, N'Djamena from the Chad spoke constants,
 Bahadurabad from the Bangladesh spoke config (v4). Each request is a small box around the cell
@@ -258,7 +261,12 @@ def main(argv=None) -> int:
         old = old[old["_merge"] == "left_only"].drop(columns="_merge")
         new = pd.concat([old, new], ignore_index=True)
     new.sort_values(["framework", "station", "date"]).to_parquet(OUT, index=False)
-    print(f"wrote {OUT}: {len(new)} rows")
+    from incumbents import RECENT_BLOB
+
+    import cache
+
+    cache.blob_upload(OUT, RECENT_BLOB, overwrite=True)
+    print(f"wrote {OUT}: {len(new)} rows; copied to the blob as {RECENT_BLOB}")
     return 0
 
 

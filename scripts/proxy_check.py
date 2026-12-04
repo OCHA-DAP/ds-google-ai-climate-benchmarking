@@ -15,8 +15,12 @@ For each station and lead L in 1..10:
 - **ratio**: median reforecast / reanalysis on days where the reanalysis is above the
   release's own 2-yr level (the days a trigger cares about); NaN if no such day.
 
-Writes outputs/proxy_check.csv (one row per station and lead) and prints a summary at the
-leads 3, 5, 7 and 10.
+Stations and their basins come from results/stations/stations.csv (`map_stations.py`); the
+seasons from `stations.py`. The Nigerian GRDC stations are an observed record the benchmark
+added, not trigger stations, and are left out.
+
+Writes results/proxy/proxy_check.csv (one row per station, season and lead) and prints a
+summary at the leads 3, 5, 7 and 10.
 """
 
 from __future__ import annotations
@@ -29,14 +33,13 @@ import pandas as pd
 import xarray as xr
 
 sys.path.insert(0, str(Path(__file__).parent))
-from grrr_2026_11 import open_release
+import provenance
+from grrr_2026_11 import RELEASE, open_release
+from paths import RESULTS
+from stations import STATIONS
 
 LEADS = range(1, 11)
 SEASONS = range(2016, 2026)
-
-
-def season_months(code: str) -> list[int]:
-    return [int(c) if c.isdigit() else ord(c) - 55 for c in code]
 
 
 def spearman(a: np.ndarray, b: np.ndarray) -> float:
@@ -87,52 +90,63 @@ def check_station(
 
 
 def main() -> int:
-    st = pd.read_csv("outputs/stations_mapped.csv")
+    mapped = pd.read_csv(RESULTS / "stations" / "stations.csv")
+    mapped = mapped[mapped.role == "used"].set_index("station")
     reanalysis, reforecast, return_periods, _ = open_release()
     rng = np.random.default_rng(0)
     out = []
     cache: dict[str, tuple[xr.DataArray, xr.DataArray]] = {}  # one basin serves two seasons
-    for s in st.itertuples():
-        if s.subhybas not in cache:
-            ra = reanalysis.streamflow.sel(gauge_id=s.subhybas).compute()
-            rf = reforecast.streamflow.sel(gauge_id=s.subhybas).compute()
+    for st in STATIONS:
+        if st.framework == "Nigeria, benchmark gauge test":
+            continue
+        gid = mapped.loc[st.name, "subhybas"]
+        if gid not in cache:
+            ra = reanalysis.streamflow.sel(gauge_id=gid).compute()
+            rf = reforecast.streamflow.sel(gauge_id=gid).compute()
             if int(ra.isnull().sum()) or int(rf.isnull().sum()):
-                raise ValueError(f"{s.station}: NaN in the stores")
-            cache[s.subhybas] = (ra, rf)
-        ra, rf = cache[s.subhybas]
-        rp2 = float(return_periods.loc[s.subhybas, 2.0])
-        rows = check_station(ra, rf, rp2, season_months(str(s.season_months)), rng)
-        for r in rows:
-            r.update(
-                station=s.station,
-                framework=s.framework,
-                iso3=s.iso3,
-                subhybas=s.subhybas,
-                needs_check=s.needs_check,
+                raise ValueError(f"{st.name}: NaN in the stores")
+            cache[gid] = (ra, rf)
+        ra, rf = cache[gid]
+        rp2 = float(return_periods.loc[gid, 2.0])
+        for season, months in st.seasons.items():
+            rows = check_station(ra, rf, rp2, list(months), rng)
+            for r in rows:
+                r.update(
+                    station=st.name,
+                    season=season,
+                    framework=st.framework,
+                    iso3=st.iso3,
+                    subhybas=gid,
+                    months=",".join(str(m) for m in months),
+                )
+            out.extend(rows)
+            r7 = next(r for r in rows if r["lead"] == 7)
+            print(
+                f"{st.name:28s} {season:14s} lead 7: daily rho {r7['daily_rho']:.3f}  peak rho {r7['peak_rho']:.2f} [{r7['peak_rho_p05']:.2f}, {r7['peak_rho_p95']:.2f}]  ratio>RP2 {r7['ratio_above_rp2']:.2f} (n={r7['n_days_above_rp2']})",
+                flush=True,
             )
-        out.extend(rows)
-        r7 = next(r for r in rows if r["lead"] == 7)
-        print(
-            f"{s.station:28s} lead 7: daily rho {r7['daily_rho']:.3f}  peak rho {r7['peak_rho']:.2f} [{r7['peak_rho_p05']:.2f}, {r7['peak_rho_p95']:.2f}]  ratio>RP2 {r7['ratio_above_rp2']:.2f} (n={r7['n_days_above_rp2']})",
-            flush=True,
-        )
     df = pd.DataFrame(out)
-    df.to_csv("outputs/proxy_check.csv", index=False)
+    first = ["station", "season", "framework", "iso3", "subhybas", "months", "lead"]
+    df = df[first + [c for c in df.columns if c not in first]]
+    provenance.write_table(
+        df,
+        "proxy/proxy_check.csv",
+        script=__file__,
+        inputs={
+            "release": RELEASE,
+            "stations": "results/stations/stations.csv",
+            "issue_years": f"{SEASONS[0]}-{SEASONS[-1]}",
+            "bootstrap": "500 resamples of seasons, seed 0",
+        },
+    )
     pd.set_option("display.width", 250)
-    piv = (
-        df[df.lead.isin([1, 3, 5, 7, 10])]
-        .pivot(index="station", columns="lead", values="peak_rho")
-        .round(2)
-    )
-    print("\nseasonal-peak Spearman by lead:\n", piv.to_string())
-    piv = (
-        df[df.lead.isin([1, 3, 5, 7, 10])]
-        .pivot(index="station", columns="lead", values="ratio_above_rp2")
-        .round(2)
-    )
-    print(
-        "\nmedian reforecast/reanalysis on days above the 2-yr level, by lead:\n", piv.to_string()
-    )
+    df["key"] = df.station + df.season.map(lambda x: f" ({x})" if x else "")
+    for col, title in (
+        ("peak_rho", "seasonal-peak Spearman by lead"),
+        ("ratio_above_rp2", "median reforecast/reanalysis on days above the 2-yr level, by lead"),
+    ):
+        piv = df[df.lead.isin([1, 3, 5, 7, 10])].pivot(index="key", columns="lead", values=col)
+        print(f"\n{title}:\n", piv.round(2).to_string())
     return 0
 
 

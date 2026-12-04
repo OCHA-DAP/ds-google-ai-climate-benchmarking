@@ -10,7 +10,11 @@ from pathlib import Path
 import ocha_stratus as stratus
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # glofas_mirror for the stages that read the store
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[1])
+)  # scripts/: paths, provenance, glofas_mirror
+
+from paths import OUTPUTS
 
 # Parameters of the protocol (spec, "Points" and "Scoring"). Every one is a stated default.
 YEARS = (1981, 2024)  # both reanalyses cover these calendar years in full
@@ -20,14 +24,14 @@ RADIUS_KM = 10.0  # outlet to GloFAS cell search radius, as map_stations.py
 AREA_TOL = 2.0  # the two models' drainage areas must agree within this factor
 MIN_DAYS_PER_YEAR = 360  # a year with fewer valid days has no annual maximum
 
-OUT = Path("outputs/impact_eval")
+OUT = OUTPUTS / "impact_eval"
+RESULTS_DIR = "impact_eval"  # under results/: the summary tables the site reads
 
 # Blob layout follows the team convention {PROJECT_PREFIX}/{raw|processed}/{datasource}/{filename}
 # in the `projects` container (dev stage). Only what other projects can reuse goes to `global`
 # (the GloFAS mirror, the HydroBASINS table).
 PROJECT_PREFIX = "ds-google-ai-climate-benchmarking"
 BLOB_PREFIX = f"{PROJECT_PREFIX}/processed/impact_eval"
-RAW_CERF_FEED = f"{PROJECT_PREFIX}/raw/cerf/cerf_rr_flood_applications_2026-11-12.json"  # OneGMS All.json as fetched
 
 
 def blob_name(*parts: str) -> str:
@@ -45,11 +49,15 @@ def blob_exists(name: str, container: str = "projects") -> bool:
 def blob_write_parquet(df: pd.DataFrame, name: str, container: str = "projects") -> None:
     buf = io.BytesIO()
     df.to_parquet(buf, index=False)
-    _client(write=True, container=container).get_blob_client(name).upload_blob(buf.getvalue(), overwrite=True)
+    _client(write=True, container=container).get_blob_client(name).upload_blob(
+        buf.getvalue(), overwrite=True
+    )
 
 
 def blob_read_parquet(name: str, container: str = "projects") -> pd.DataFrame:
-    return pd.read_parquet(io.BytesIO(_client(container=container).get_blob_client(name).download_blob().readall()))
+    return pd.read_parquet(
+        io.BytesIO(_client(container=container).get_blob_client(name).download_blob().readall())
+    )
 
 
 def require(path: Path, hint: str) -> Path:
@@ -66,7 +74,9 @@ def env(name: str) -> str:
 
 
 def blob_write_csv(df: pd.DataFrame, name: str) -> None:
-    _client(write=True).get_blob_client(name).upload_blob(df.to_csv(index=False).encode(), overwrite=True)
+    _client(write=True).get_blob_client(name).upload_blob(
+        df.to_csv(index=False).encode(), overwrite=True
+    )
 
 
 def publish_table(df: pd.DataFrame, filename: str) -> None:

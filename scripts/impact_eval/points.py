@@ -34,14 +34,24 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import zarr
-
-from common import AREA_TOL, OUT, RADIUS_KM, UPAREA_MIN_KM2, blob_name, blob_write_parquet, publish_table, require
-from hydrobasins import BLOB as HYBAS_BLOB
-from common import blob_read_parquet
-import glofas_mirror as gm
+from common import (
+    AREA_TOL,
+    OUT,
+    RADIUS_KM,
+    RESULTS_DIR,
+    UPAREA_MIN_KM2,
+    blob_name,
+    blob_write_parquet,
+    publish_table,
+    require,
+)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from grrr_2026_11 import ANON, REANALYSIS  # noqa: E402
+import provenance
+from grrr_2026_11 import ANON, REANALYSIS
+from paths import OUTPUTS
+
+import cache
 
 RES = 0.05
 WIN = 3  # cells each way in row; 10 km is 1.8 cells of latitude, the window is cut by haversine
@@ -49,7 +59,10 @@ WIN = 3  # cells each way in row; 10 km is 1.8 cells of latitude, the window is 
 
 def haversine_km(lat1, lon1, lat2, lon2):
     lat1, lon1, lat2, lon2 = map(np.radians, (lat1, lon1, lat2, lon2))
-    a = np.sin((lat2 - lat1) / 2) ** 2 + np.cos(lat1) * np.cos(lat2) * np.sin((lon2 - lon1) / 2) ** 2
+    a = (
+        np.sin((lat2 - lat1) / 2) ** 2
+        + np.cos(lat1) * np.cos(lat2) * np.sin((lon2 - lon1) / 2) ** 2
+    )
     return 2 * 6371.0 * np.arcsin(np.sqrt(a))
 
 
@@ -61,7 +74,9 @@ def snap(outlets: pd.DataFrame, cells: pd.DataFrame, target_km2: np.ndarray) -> 
     r_chk = np.round((lat0 - cells.lat.values) / RES).astype(int)
     c_chk = np.round((cells.lon.values - lon0) / RES).astype(int)
     if not ((r_chk == cells.row.values).all() and (c_chk == cells.col.values).all()):
-        raise ValueError("cells.parquet rows/cols do not follow the 0.05 degree grid from the derived origin")
+        raise ValueError(
+            "cells.parquet rows/cols do not follow the 0.05 degree grid from the derived origin"
+        )
     ncol = int(cells.col.max()) + 1
     key = cells.row.values.astype(np.int64) * ncol + cells.col.values
     order = np.argsort(key)
@@ -99,11 +114,15 @@ def main() -> int:
     co = pd.read_csv(require(OUT / "countries.csv", "run countries.py first"))
     bc = pd.read_csv(
         require(
-            Path("outputs/distributed_model_2026_11_basins_by_country.csv"),
+            OUTPUTS / "distributed_model_2026_11_basins_by_country.csv",
             "run scripts/check_grrr_coverage.py first (it joins every outlet to a country)",
         )
     )
-    out = bc[bc.iso.isin(co.iso3) & bc.has_prediction].drop(columns=["has_prediction"]).reset_index(drop=True)
+    out = (
+        bc[bc.iso.isin(co.iso3) & bc.has_prediction]
+        .drop(columns=["has_prediction"])
+        .reset_index(drop=True)
+    )
     out = out.rename(columns={"iso": "iso3"})
     print(f"{len(out):,} outlets with predictions in {out.iso3.nunique()} of {len(co)} countries")
     missing = sorted(set(co.iso3) - set(out.iso3))
@@ -117,20 +136,26 @@ def main() -> int:
         raise KeyError("outlets not in the reanalysis store's gauge_id axis")
     out["gauge_idx"] = idx.loc[out.gauge_id].values
 
-    hy = blob_read_parquet(HYBAS_BLOB, container="global").set_index("HYBAS_ID")
+    hy = cache.hybas_attributes()
     hid = out.gauge_id.str.replace("subhybas_", "", regex=False).astype("int64")
     if not hid.isin(hy.index).all():
         n = (~hid.isin(hy.index)).sum()
-        raise KeyError(f"{n} outlets have no HydroBASINS level-12 row (regions missing from the attribute table?)")
+        raise KeyError(
+            f"{n} outlets have no HydroBASINS level-12 row (regions missing from the attribute table?)"
+        )
     out["uparea_hybas_km2"] = hy.UP_AREA.loc[hid].values
 
-    cells = gm.load_index()
+    cells = cache.cells_index()
     s = snap(out, cells, out.uparea_hybas_km2.values)
     out = pd.concat([out, s], axis=1)
     cell_rc = cells.set_index("cell")
     hit = out.cell >= 0
-    out["cell_lat"] = np.where(hit, cell_rc.lat.reindex(out.cell.where(hit, cells.cell.iloc[0])).values, np.nan)
-    out["cell_lon"] = np.where(hit, cell_rc.lon.reindex(out.cell.where(hit, cells.cell.iloc[0])).values, np.nan)
+    out["cell_lat"] = np.where(
+        hit, cell_rc.lat.reindex(out.cell.where(hit, cells.cell.iloc[0])).values, np.nan
+    )
+    out["cell_lon"] = np.where(
+        hit, cell_rc.lon.reindex(out.cell.where(hit, cells.cell.iloc[0])).values, np.nan
+    )
 
     ratio = out.uparea_glofas_km2 / out.uparea_hybas_km2
     out["area_ratio"] = ratio
@@ -156,14 +181,32 @@ def main() -> int:
 
     summ = (
         out.assign(status=out.drop_reason.fillna("kept"))
-        .pivot_table(index="iso3", columns="status", values="gauge_id", aggfunc="size", fill_value=0)
+        .pivot_table(
+            index="iso3", columns="status", values="gauge_id", aggfunc="size", fill_value=0
+        )
         .reset_index()
     )
     summ.insert(1, "outlets", out.groupby("iso3").size().reindex(summ.iso3).values)
+    summ.columns.name = None
     publish_table(summ, "points_summary.csv")
+    provenance.write_table(
+        summ,
+        f"{RESULTS_DIR}/points_summary.csv",
+        script=__file__,
+        inputs={
+            "release": "distributed_model_2026_11 (outlets joined to countries by check_grrr_coverage.py)",
+            "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+            "hydrobasins": "HydroBASINS v1c level 12 attributes",
+            "radius_km": RADIUS_KM,
+            "uparea_min_km2": UPAREA_MIN_KM2,
+            "area_tolerance_factor": AREA_TOL,
+        },
+    )
     tot = out.drop_reason.fillna("kept").value_counts()
     print(tot.to_string())
-    print(f"kept {out.keep.sum():,} of {len(out):,} outlets -> {OUT/'points.parquet'} and global/{blob_name('points.parquet')}")
+    print(
+        f"kept {out.keep.sum():,} of {len(out):,} outlets -> {OUT / 'points.parquet'} and global/{blob_name('points.parquet')}"
+    )
     return 0
 
 
