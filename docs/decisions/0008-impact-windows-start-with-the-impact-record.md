@@ -26,10 +26,10 @@ is checked against it on every run, and 1998 and 1999 are blank in the EM-DAT co
 are not scored. The rule is general: an impact window starts with the first year its source
 covers, as the CERF window already does (2006).
 
-The choice was made on what the two halves of the benchmark already did, before the effect of
-either option was measured: the country evaluation (`impact_eval/score.py`) has scored EM-DAT
-from 2000 since it was written, and the loader's default is the team's standing convention
-for this dataset.
+The choice rests on what the two halves of the benchmark already did, not on which option
+favours a model: the country evaluation (`impact_eval/score.py`) has scored EM-DAT from 2000
+since it was written, and the loader's default is the team's standing convention for this
+dataset.
 
 ### Consequences
 
@@ -55,7 +55,8 @@ for this dataset.
 - Good, because it keeps the 1998 Bangladesh flood, which GRRR 2026 flags and GloFAS v4 does
   not.
 - Bad, because the ledger would read a different EM-DAT record from the country evaluation.
-- Bad, because it would have been chosen after seeing that it favours one model.
+- Bad, because its effect is known: it moves the pooled comparison towards GRRR 2026, so
+  choosing it now would not be a neutral choice.
 - Measured once on 4 December 2026 and not regenerated: 17 against 18 of 29 impact
   years, 13 false alarms against 16, a critical success index of 0.41 against 0.40, interval
   of the difference [-0.12, +0.14]; Bangladesh 3 against 3 of 5.
