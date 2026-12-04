@@ -1,5 +1,7 @@
 # Station audit: is each gauge compared on the same reach in both models?
 
+> **Snapshot of 17 November 2026, superseded.** This note describes the first matching rule (decision 0004) and the script `audit_stations.py`, both replaced. The rule in force is decision 0006; the current audit, with a map per station, is the site's `/stations/` page, built from `results/stations/`.
+
 17 November 2026. Script: `scripts/audit_stations.py`; outputs `outputs/audit/stations_audit.csv`
 and one map per station in `outputs/audit/stations/`. Decision: `docs/decisions/0004`.
 

@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: superseded by [0006](0006-station-basin-rule.md)
 date: 2026-11-17
 ---
 
