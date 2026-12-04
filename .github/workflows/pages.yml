@@ -1,7 +1,9 @@
 name: Pages site
 
 # Builds the site from results/ and reference/ on every pull request, and deploys it from main
-# once the repository variable PAGES_ENABLED is set to "true".
+# once the repository variable PAGES_ENABLED is set to "true". Until the branch
+# `reproducible-site` is merged it deploys from that branch too (the default branch is still
+# empty): remove that branch from `push.branches` and from the two `if:` lines once it is on main.
 #
 # The build needs no credentials: it reads only what is committed. It fails when
 #   - a results table does not match results/MANIFEST.json, or was written from a tree with
@@ -18,13 +20,13 @@ name: Pages site
 # world-readable (ds-knowledge-base/methods/static-data-apps.md, "GitHub Pages gotchas"):
 #   gh api -X POST repos/OCHA-DAP/ds-google-ai-climate-benchmarking/pages -f build_type=workflow
 #   gh variable set PAGES_ENABLED --body true -R OCHA-DAP/ds-google-ai-climate-benchmarking
-# and allow `main` in the github-pages environment's branch policy. Until then the deploy job
-# is skipped, not failed.
+# and allow the deploying branches in the github-pages environment's branch policy. Until then
+# the deploy job is skipped, not failed.
 
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, reproducible-site]
   workflow_dispatch:
 
 permissions:
@@ -32,7 +34,7 @@ permissions:
 
 concurrency:
   group: pages-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -63,12 +65,12 @@ jobs:
           done
 
       - uses: actions/upload-pages-artifact@v3
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.PAGES_ENABLED == 'true'
+        if: github.event_name != 'pull_request' && vars.PAGES_ENABLED == 'true' && contains(fromJSON('["refs/heads/main", "refs/heads/reproducible-site"]'), github.ref)
         with:
           path: _site
 
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.PAGES_ENABLED == 'true'
+    if: github.event_name != 'pull_request' && vars.PAGES_ENABLED == 'true' && contains(fromJSON('["refs/heads/main", "refs/heads/reproducible-site"]'), github.ref)
     needs: build
     runs-on: ubuntu-latest
     permissions:
