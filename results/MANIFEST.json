@@ -1,0 +1,2186 @@
+{
+ "files": {
+  "coverage/countries.csv": {
+   "sha256": "ff611748148009d0cb7c1c502e84217fd9615b684818b933c06f3a355d834df7",
+   "bytes": 882,
+   "script": "scripts/check_grrr_coverage.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11",
+    "countries": "Natural Earth 50m admin-0",
+    "portfolio": "reference/portfolio.toml"
+   },
+   "rows": 28
+  },
+  "coverage/missing_by_country.csv": {
+   "sha256": "a900599ddc48db0bd1415ca91ea323a8a971607e7a460e408e8c875bb2d52457",
+   "bytes": 143,
+   "script": "scripts/check_grrr_coverage.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11",
+    "countries": "Natural Earth 50m admin-0",
+    "portfolio": "reference/portfolio.toml"
+   },
+   "rows": 6
+  },
+  "coverage/nan_sample.csv": {
+   "sha256": "2265772b87f305eeca4e83791dc0f5833f6013a2a6fbfa55950714d2c6926aa9",
+   "bytes": 6279,
+   "script": "scripts/check_grrr_coverage.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11",
+    "countries": "Natural Earth 50m admin-0",
+    "portfolio": "reference/portfolio.toml",
+    "sample": 3,
+    "seed": 0
+   },
+   "rows": 84
+  },
+  "coverage/releases.json": {
+   "sha256": "b529ea3226e7327936a94f8e1b0a85631151d7e34ea5aaa4d7b308d7d1a7949c",
+   "bytes": 988,
+   "script": "scripts/check_grrr_coverage.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "releases": {
+     "2023": "gs://flood-forecasting/hydrologic_predictions/model_id_8583a5c2_v0/",
+     "2026": "gs://flood-forecasting/hydrologic_predictions/distributed_model_2026_11/"
+    }
+   }
+  },
+  "coverage/totals.json": {
+   "sha256": "21788174b3b6a047aeeea7cf5453224059ad90f7ed648cfa6e736050cd11996d",
+   "bytes": 258,
+   "script": "scripts/check_grrr_coverage.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11",
+    "countries": "Natural Earth 50m admin-0",
+    "portfolio": "reference/portfolio.toml"
+   }
+  },
+  "impact_eval/agreement_hist.csv": {
+   "sha256": "fad73a42c47343fcae3eb6874e240c07b09594256ec647d6c14089a57a6e2fd7",
+   "bytes": 13511,
+   "script": "scripts/impact_eval/agreement.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "agreement": "projects/ds-google-ai-climate-benchmarking/processed/impact_eval/agreement/ (pull.py)",
+    "countries": 59,
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ],
+    "bins": 48
+   },
+   "rows": 288
+  },
+  "impact_eval/agreement_summary.csv": {
+   "sha256": "e58c27ea3d56772644245a068e35132043cfe55e5a0e25c612508542bbfb38c8",
+   "bytes": 38928,
+   "script": "scripts/impact_eval/agreement.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "agreement": "projects/ds-google-ai-climate-benchmarking/processed/impact_eval/agreement/ (pull.py)",
+    "countries": 59,
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 225
+  },
+  "impact_eval/cerf_country_year.csv": {
+   "sha256": "9f59722b88fd2605dcb32cc13c32504b717024db888172c494482c6340524119",
+   "bytes": 5247,
+   "script": "scripts/impact_eval/countries.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "cerf_feed": "2026-11-12",
+    "feed_blob": "projects/ds-google-ai-climate-benchmarking/raw/cerf/cerf_rr_flood_applications_2026-11-12.json"
+   },
+   "rows": 158
+  },
+  "impact_eval/countries.csv": {
+   "sha256": "363eebe856430d76dcc86fb942fb845a85e3576f988451c31e74ae83589519ca",
+   "bytes": 2465,
+   "script": "scripts/impact_eval/countries.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "cerf_feed": "2026-11-12",
+    "feed_blob": "projects/ds-google-ai-climate-benchmarking/raw/cerf/cerf_rr_flood_applications_2026-11-12.json"
+   },
+   "rows": 61
+  },
+  "impact_eval/emdat_subtypes_by_period.csv": {
+   "sha256": "9255cbb0b81f603bcbca7975314e9990215d3bafcfb42d04daa5053dc0b5a5a2",
+   "bytes": 731,
+   "script": "scripts/impact_eval/score.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "emdat_snapshot": "2025-09-16",
+    "countries_scored": 59,
+    "years": "2000-2024"
+   },
+   "rows": 18
+  },
+  "impact_eval/impact_stats.csv": {
+   "sha256": "28dd92cec238520bb7c334aa56ad6605a0515f8fc71ca9db5d67ad47385e3f87",
+   "bytes": 59473,
+   "script": "scripts/impact_eval/score.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "point_year": "projects/ds-google-ai-climate-benchmarking/processed/impact_eval/point_year/ (pull.py)",
+    "emdat_snapshot": "2025-09-16",
+    "cerf_feed": "2026-11-12",
+    "years": "1981-2024",
+    "emdat_from": 2000,
+    "cerf_from": 2006,
+    "return_periods": [
+     2,
+     5,
+     10
+    ],
+    "bootstrap": "1000 resamples of years, seed 0 (variants: seeds 1 to 2)",
+    "countries_scored": 59
+   },
+   "rows": 366
+  },
+  "impact_eval/low_agreement.csv": {
+   "sha256": "79d73ecbab52636b84e1eb1f1211ee6e794db142627dfa07823f9cb6dcd3d5a5",
+   "bytes": 1740,
+   "script": "scripts/impact_eval/agreement.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "agreement": "projects/ds-google-ai-climate-benchmarking/processed/impact_eval/agreement/ (pull.py)",
+    "countries": 59,
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ],
+    "low_rho": 0.3,
+    "dry_m3s": 0.1
+   },
+   "rows": 63
+  },
+  "impact_eval/points/AGO.csv": {
+   "sha256": "1bfb0adabdf8057ec1e53d5804da1992677c8817f27d39b951d01cb328d3603d",
+   "bytes": 43407,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 2895
+  },
+  "impact_eval/points/BDI.csv": {
+   "sha256": "1b137c1af55247f16ef5a0e25deb1c2dd61f75bc9792d249e230692435bd66c6",
+   "bytes": 602,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 39
+  },
+  "impact_eval/points/BEN.csv": {
+   "sha256": "b8f34def851ae25e0862d81db61b6fe8fd2e770c39f4adbf31922e809a76361f",
+   "bytes": 3707,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 246
+  },
+  "impact_eval/points/BFA.csv": {
+   "sha256": "28965b7a8c5e0d97764dedcf42e2a1b8c1769fcb22946ea7177ef1e5e5ff1525",
+   "bytes": 8416,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 560
+  },
+  "impact_eval/points/BGD.csv": {
+   "sha256": "c1bd39972638b5d853cc9b4dc3a2404c8b374a7b15c5eb1c5fb1d8a680746b67",
+   "bytes": 4232,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 281
+  },
+  "impact_eval/points/BIH.csv": {
+   "sha256": "90518db18ec22c4e6f7b7d410a18b9ae0657dfcaf64d05549513be394cb3817a",
+   "bytes": 1683,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 119
+  },
+  "impact_eval/points/BOL.csv": {
+   "sha256": "a3258286fc89e96004d22fb63efc2fe815995513530a77fd0354c03babe62df9",
+   "bytes": 33989,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 2265
+  },
+  "impact_eval/points/CHL.csv": {
+   "sha256": "d17802aade38930261ba6b599c39f8692520e75f2d30030592281014ffefd03d",
+   "bytes": 14183,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 951
+  },
+  "impact_eval/points/CMR.csv": {
+   "sha256": "e0fdcb4a08bda76963b3ebf34bb7b70037ada5ea702f281d4a41f9374f1c3db4",
+   "bytes": 14896,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 992
+  },
+  "impact_eval/points/COD.csv": {
+   "sha256": "9e678b49a6ccc6060ce8c327883ff2770d1d392925c0ffbc92eed5058f012234",
+   "bytes": 82505,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 5500
+  },
+  "impact_eval/points/COG.csv": {
+   "sha256": "558659d1da6e2a439559b45499ee2378d45123af6a8224f5908d315ce7eb6864",
+   "bytes": 11474,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 764
+  },
+  "impact_eval/points/COL.csv": {
+   "sha256": "d5714a05151b0fd9a481068a8e3ad66f96de4d3b87f82c36c139ea296b150c81",
+   "bytes": 36779,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 2451
+  },
+  "impact_eval/points/CUB.csv": {
+   "sha256": "b7ff678bd4e5d09a251e8c31c12d57cda87b3f9d17fae9a270e55b6769da8976",
+   "bytes": 737,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 48
+  },
+  "impact_eval/points/DJI.csv": {
+   "sha256": "24902165e7bab66bf276431cd3ca46f5a02669237c0a2b9f672c676cefffa8ff",
+   "bytes": 301,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 19
+  },
+  "impact_eval/points/DZA.csv": {
+   "sha256": "3cb67a11d4a8ff918643303640022b21529753d1f43e0108f2898ebb616d92d0",
+   "bytes": 54468,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 3742
+  },
+  "impact_eval/points/ETH.csv": {
+   "sha256": "6b81c2ce5b8fc361c743f8aa520da80b79912b1fb4578a1d8937190ce88d66f0",
+   "bytes": 34068,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 2277
+  },
+  "impact_eval/points/GIN.csv": {
+   "sha256": "9a60b9a6f0b415e93013a454279ac5648d3be249eb11f073d16a98bfcc17fb77",
+   "bytes": 7052,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 469
+  },
+  "impact_eval/points/GMB.csv": {
+   "sha256": "63eece58d54d6b7bd91ee94e281a81eaa2f81418f158e7dcd899bfb424bd5e90",
+   "bytes": 587,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 38
+  },
+  "impact_eval/points/GTM.csv": {
+   "sha256": "dac04cb71d7d34009dbf88a5ab848d0518ce22f645ef06a38b7a2fbf1e9ddb43",
+   "bytes": 2522,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 167
+  },
+  "impact_eval/points/HND.csv": {
+   "sha256": "e0b2f1e5eec1fe9f085ce6c8bc395fe46753c26f286ce8d866ac0e95bd136211",
+   "bytes": 3677,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 244
+  },
+  "impact_eval/points/HTI.csv": {
+   "sha256": "de1e03675638b8ac433bbe8212fd35808eceb4956ba1ee6777dda8faa5ac6266",
+   "bytes": 317,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 20
+  },
+  "impact_eval/points/IDN.csv": {
+   "sha256": "14591aaa67da20d1bcb1f856b0727429a52038bbc753247e541fa3499b5eb074",
+   "bytes": 40459,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 2696
+  },
+  "impact_eval/points/IND.csv": {
+   "sha256": "76249551b700cc3522b838a6ccd3034374512842b8d1b51dff7fc65e4076546d",
+   "bytes": 97680,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 6512
+  },
+  "impact_eval/points/IRN.csv": {
+   "sha256": "3039c7e6106b3e5886b30ee3caea048e7d243ffbdd5813bdf764c7b86903899b",
+   "bytes": 44832,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 2996
+  },
+  "impact_eval/points/KEN.csv": {
+   "sha256": "2fa2c7054cc1d173f9f246f58dc7c6095e3d3fff547a68e459471504d55e2e6c",
+   "bytes": 17533,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 1171
+  },
+  "impact_eval/points/KHM.csv": {
+   "sha256": "15d5f7a938138c3e89a7b64bc58f4f6505bf5b7fae468d8e09cbe6eeb68149c4",
+   "bytes": 5177,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 344
+  },
+  "impact_eval/points/LAO.csv": {
+   "sha256": "1cc60d5d0184ff886e23ce61585250dcff0c91936eaacb090ae0158977afbf3a",
+   "bytes": 7802,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 519
+  },
+  "impact_eval/points/LBY.csv": {
+   "sha256": "19e799538664edda3a5f764f9162e5a62fc7701b4b54bd86ff3d9f4912566381",
+   "bytes": 33210,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 2293
+  },
+  "impact_eval/points/LKA.csv": {
+   "sha256": "1c438c4b96986d574e066c7adb7166911a0e485a89f387a6e47bf8cbfade0600",
+   "bytes": 1157,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 76
+  },
+  "impact_eval/points/LSO.csv": {
+   "sha256": "ae766bc9efc13b2a28b55747e9da279e7525d9771efbaaf55437be763fdb733a",
+   "bytes": 917,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 60
+  },
+  "impact_eval/points/MDG.csv": {
+   "sha256": "e87f743543b49f289cb450746bd69ea28d5df4665c49e566699d4bb83a936bb1",
+   "bytes": 15812,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 1053
+  },
+  "impact_eval/points/MEX.csv": {
+   "sha256": "976154bca65c887ae4edae6736fb519ca47b8fdb09d0885f7f777d183ab708a4",
+   "bytes": 52068,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 3470
+  },
+  "impact_eval/points/MMR.csv": {
+   "sha256": "43986f76d60b9d3df3762ba788ae03707a843288dc752cb024c8614c742c5dbb",
+   "bytes": 21422,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 1427
+  },
+  "impact_eval/points/MOZ.csv": {
+   "sha256": "73d67a24a230d556e4ab7340388bbc135ebab49eaa19b6aeb1fbe5e67a28f385",
+   "bytes": 24469,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 1630
+  },
+  "impact_eval/points/MWI.csv": {
+   "sha256": "5e0c555bf1ce36f2e1e64ddda66e53953fa62c15c5e799bcb41a72e4948caa9d",
+   "bytes": 3306,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 219
+  },
+  "impact_eval/points/NAM.csv": {
+   "sha256": "46240ec06525174def741794c86e5c4705ed6af07a0a858313e2fc533a04a3fd",
+   "bytes": 23614,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 1577
+  },
+  "impact_eval/points/NER.csv": {
+   "sha256": "dc67de555871fd3fbf43743a2acd1ca74aed46a2640ec4b428e1a516fb9e98c3",
+   "bytes": 30396,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 2088
+  },
+  "impact_eval/points/NGA.csv": {
+   "sha256": "15a7c71f1ed11835f030c411bccc09bf1703bcc0fb3e393f98449f311ad804ff",
+   "bytes": 30558,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 2036
+  },
+  "impact_eval/points/NIC.csv": {
+   "sha256": "575f2ef1f321368dca4872749c2769415900f7c301ba7b9e641fbaafc998cdd6",
+   "bytes": 3798,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 252
+  },
+  "impact_eval/points/NPL.csv": {
+   "sha256": "47590ec1e05a0e02b115eb3931347105c6bb1ca5909b0ee1e6146f0d69067110",
+   "bytes": 4922,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 327
+  },
+  "impact_eval/points/PAK.csv": {
+   "sha256": "5b4191cef628e2cf94977c156b4dc92085fc5de8f699234d22d9197d6d0ee8e4",
+   "bytes": 26087,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 1739
+  },
+  "impact_eval/points/PER.csv": {
+   "sha256": "c5b9df89c12e60736542dc6bc4f1d5cc5f0601b72f27422c5b49b4dabf8cf0db",
+   "bytes": 41267,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 2750
+  },
+  "impact_eval/points/PHL.csv": {
+   "sha256": "7d378838547636a5a0e7c13b62574c4a7313860f81fb042cf5f37d475aca189d",
+   "bytes": 3092,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 205
+  },
+  "impact_eval/points/PRK.csv": {
+   "sha256": "12fad53b4045bba107ac76d8e8b94c481cf226c66e3f781c8f74fde6fa3db1ab",
+   "bytes": 3175,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 219
+  },
+  "impact_eval/points/PRY.csv": {
+   "sha256": "295f4135c74765db23556960c222a3f04f5320a344991831b651194b04b23884",
+   "bytes": 11688,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 778
+  },
+  "impact_eval/points/RWA.csv": {
+   "sha256": "84b5812cf4cf00357b8c90002148dd55157b3e7cd391f0b180ceccc6a8450e5b",
+   "bytes": 797,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 52
+  },
+  "impact_eval/points/SDN.csv": {
+   "sha256": "0853a42c1d26c901295720f925659cc2c1255d1e7e36286d4218f4b8abe33624",
+   "bytes": 51344,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 3504
+  },
+  "impact_eval/points/SLV.csv": {
+   "sha256": "63420b1869ef24e2c0af19904d0def73f83bf67290facd586891e95fdf7889b4",
+   "bytes": 617,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 40
+  },
+  "impact_eval/points/SOM.csv": {
+   "sha256": "a19d5b2eb0c90ac7f909276335ef93cf2b36212130905a9d43f4d3f2dc72019f",
+   "bytes": 13271,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 886
+  },
+  "impact_eval/points/SRB.csv": {
+   "sha256": "1bea8e5ad1ac78766f3377e3d82c10483fb287766dbc7824de090253bceabdbf",
+   "bytes": 3013,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 214
+  },
+  "impact_eval/points/SSD.csv": {
+   "sha256": "69dd5a69d811a7a12ece702bd043784613c304afc0904d162afdf14919cfc080",
+   "bytes": 18788,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 1252
+  },
+  "impact_eval/points/TCD.csv": {
+   "sha256": "9bc4ce5dcfe2036e0598fde2f5d9d7cef326e2e073c463e93e2b2e4fdf605498",
+   "bytes": 34122,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 2311
+  },
+  "impact_eval/points/TGO.csv": {
+   "sha256": "4f8f8bc57dc89706b0b2f4c39942118420ea2726faefd2529e34c996d791980f",
+   "bytes": 1817,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 120
+  },
+  "impact_eval/points/TZA.csv": {
+   "sha256": "454ad382f684868d9a66837acfb86cf960285fe8e5b2f98c4bc39792a84ec1c7",
+   "bytes": 26757,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 1782
+  },
+  "impact_eval/points/UGA.csv": {
+   "sha256": "7ebd443f930c918f3f1f9d469271e161df25149be223b1c79f7a84b67d29473d",
+   "bytes": 6755,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 450
+  },
+  "impact_eval/points/VEN.csv": {
+   "sha256": "7fa3d8bedce86b1c2bac5c9e7801d09773a1d0bbb0b9059076e45b50094e05a3",
+   "bytes": 27707,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 1846
+  },
+  "impact_eval/points/VNM.csv": {
+   "sha256": "bc425b78dcc89966181e9e5eb7a734d0aae03ff1156e3f6afd7914bdc91f56cc",
+   "bytes": 9542,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 635
+  },
+  "impact_eval/points/YEM.csv": {
+   "sha256": "e2076f5c6b497a3c6f519c73fb90e40ebae08d1c8bccf1d0eec6d9f4b0226972",
+   "bytes": 10297,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 693
+  },
+  "impact_eval/points/ZWE.csv": {
+   "sha256": "cb9f9f289cd2888bc2a38f1a1721740dcc3a733c4de65e89517b3e8defba88e2",
+   "bytes": 13246,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   },
+   "rows": 882
+  },
+  "impact_eval/points/grid.json": {
+   "sha256": "5f106c3ca6e26bee67980da5c5c6b23714ff42e0939e2c4afd72ac6c14f6322e",
+   "bytes": 53,
+   "script": "scripts/impact_eval/point_maps.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py)",
+    "size_classes_km2": [
+     1000,
+     5000,
+     50000
+    ]
+   }
+  },
+  "impact_eval/points_summary.csv": {
+   "sha256": "7c6dece0149f0cb30f63f554c7999d3d6540d88f2f1d1b8d82a210248c5164dc",
+   "bytes": 1502,
+   "script": "scripts/impact_eval/points.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets joined to countries by check_grrr_coverage.py)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "hydrobasins": "HydroBASINS v1c level 12 attributes",
+    "radius_km": 10.0,
+    "uparea_min_km2": 1000.0,
+    "area_tolerance_factor": 2.0
+   },
+   "rows": 61
+  },
+  "impact_eval/top_emdat_years.csv": {
+   "sha256": "a0bbce0d6fc9681e576cc9c384a7a3dde4f87f69e9b7e5cefcdc5e1632303a7a",
+   "bytes": 16869,
+   "script": "scripts/impact_eval/score.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "point_year": "projects/ds-google-ai-climate-benchmarking/processed/impact_eval/point_year/ (pull.py)",
+    "emdat_snapshot": "2025-09-16",
+    "cerf_feed": "2026-11-12",
+    "years": "1981-2024",
+    "emdat_from": 2000,
+    "cerf_from": 2006,
+    "return_periods": [
+     2,
+     5,
+     10
+    ],
+    "bootstrap": "1000 resamples of years, seed 0 (variants: seeds 1 to 2)",
+    "countries_scored": 59
+   },
+   "rows": 295
+  },
+  "ledger/impact_corr.csv": {
+   "sha256": "6158f23f8eb3310e49ef494699acd1558644e023149cd902d45338e396764cab",
+   "bytes": 7379,
+   "script": "scripts/year_ledger.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "grrr_2023": "gs://flood-forecasting/hydrologic_predictions/model_id_8583a5c2_v0/",
+    "grrr_2026": "gs://flood-forecasting/hydrologic_predictions/distributed_model_2026_11/",
+    "stations": "results/stations/stations.csv",
+    "framework_facts": "reference/frameworks.toml (backtest years and windows, return periods, Somalia's model per season)",
+    "incumbents": "spoke GloFAS copies plus the EWDS extension (incumbents.py)",
+    "observed": "DRE (blob), GRDC Yidere Bode (projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc), DHM ($AA_DATA_DIR/private/exploration/npl/dhm/processed/water_level_processed_updated.csv), SWALIM (blob), FFWC ($AA_DATA_DIR)",
+    "emdat_snapshot": "2025-09-16",
+    "cerf_feed": "2026-11-12",
+    "baseline": "1998-2023",
+    "bootstrap": "1000 resamples of years, seed 0"
+   },
+   "rows": 60
+  },
+  "ledger/paired.csv": {
+   "sha256": "b02763ef131f15e968ed841332fde1f5bd07ee35c76078dfa58eb5541bcb9741",
+   "bytes": 1638,
+   "script": "scripts/year_ledger.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "grrr_2023": "gs://flood-forecasting/hydrologic_predictions/model_id_8583a5c2_v0/",
+    "grrr_2026": "gs://flood-forecasting/hydrologic_predictions/distributed_model_2026_11/",
+    "stations": "results/stations/stations.csv",
+    "framework_facts": "reference/frameworks.toml (backtest years and windows, return periods, Somalia's model per season)",
+    "incumbents": "spoke GloFAS copies plus the EWDS extension (incumbents.py)",
+    "observed": "DRE (blob), GRDC Yidere Bode (projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc), DHM ($AA_DATA_DIR/private/exploration/npl/dhm/processed/water_level_processed_updated.csv), SWALIM (blob), FFWC ($AA_DATA_DIR)",
+    "emdat_snapshot": "2025-09-16",
+    "cerf_feed": "2026-11-12",
+    "baseline": "1998-2023",
+    "bootstrap": "1000 resamples of years, seed 0"
+   },
+   "rows": 14
+  },
+  "ledger/rates.csv": {
+   "sha256": "02f0b55d3713b8fa6719b3dd4c247bd1123b436faa4574eb01903e3b59eb296d",
+   "bytes": 822,
+   "script": "scripts/year_ledger.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "grrr_2023": "gs://flood-forecasting/hydrologic_predictions/model_id_8583a5c2_v0/",
+    "grrr_2026": "gs://flood-forecasting/hydrologic_predictions/distributed_model_2026_11/",
+    "stations": "results/stations/stations.csv",
+    "framework_facts": "reference/frameworks.toml (backtest years and windows, return periods, Somalia's model per season)",
+    "incumbents": "spoke GloFAS copies plus the EWDS extension (incumbents.py)",
+    "observed": "DRE (blob), GRDC Yidere Bode (projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc), DHM ($AA_DATA_DIR/private/exploration/npl/dhm/processed/water_level_processed_updated.csv), SWALIM (blob), FFWC ($AA_DATA_DIR)",
+    "emdat_snapshot": "2025-09-16",
+    "cerf_feed": "2026-11-12",
+    "baseline": "1998-2023",
+    "bootstrap": "1000 resamples of years, seed 0"
+   },
+   "rows": 6
+  },
+  "ledger/year_ledger.csv": {
+   "sha256": "1acd576f53d585157b90eeceddeb271f8288654b4e8b2ae8587d4af4dc75ba9f",
+   "bytes": 10129,
+   "script": "scripts/year_ledger.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "grrr_2023": "gs://flood-forecasting/hydrologic_predictions/model_id_8583a5c2_v0/",
+    "grrr_2026": "gs://flood-forecasting/hydrologic_predictions/distributed_model_2026_11/",
+    "stations": "results/stations/stations.csv",
+    "framework_facts": "reference/frameworks.toml (backtest years and windows, return periods, Somalia's model per season)",
+    "incumbents": "spoke GloFAS copies plus the EWDS extension (incumbents.py)",
+    "observed": "DRE (blob), GRDC Yidere Bode (projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc), DHM ($AA_DATA_DIR/private/exploration/npl/dhm/processed/water_level_processed_updated.csv), SWALIM (blob), FFWC ($AA_DATA_DIR)",
+    "emdat_snapshot": "2025-09-16",
+    "cerf_feed": "2026-11-12",
+    "baseline": "1998-2023",
+    "bootstrap": "1000 resamples of years, seed 0"
+   },
+   "rows": 168
+  },
+  "proxy/proxy_check.csv": {
+   "sha256": "d38d1b69ff698c16e18bed3bc3c7e3816128a1cfdfbaf8d35f00bb5a26fee1a5",
+   "bytes": 39448,
+   "script": "scripts/proxy_check.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11",
+    "stations": "results/stations/stations.csv",
+    "issue_years": "2016-2025",
+    "bootstrap": "500 resamples of seasons, seed 0"
+   },
+   "rows": 320
+  },
+  "rescore/bgd_2023.csv": {
+   "sha256": "eaef98c1b5f02b3ad07c8cfa91ecdb3bada32cf91173729d8d0a4dc15b21a27e",
+   "bytes": 601,
+   "script": "scripts/rescore_bgd.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "grrr": "gs://flood-forecasting/hydrologic_predictions/model_id_8583a5c2_v0/",
+    "stations": "results/stations/stations.csv",
+    "ffwc": "$AA_DATA_DIR/private/exploration/bgd/ffwc",
+    "glofas_v4": "$AA_DATA_DIR/public/processed/bgd/glofas plus the EWDS extension on the blob",
+    "severe_level_m": 20.35,
+    "run_days": 3,
+    "match_window_days": 7,
+    "event_gap_days": 7
+   },
+   "rows": 3
+  },
+  "rescore/bgd_2026.csv": {
+   "sha256": "5464d83b20d2dec791743992cf3530170c924404389f2b17c63bb48fbbc24818",
+   "bytes": 602,
+   "script": "scripts/rescore_bgd.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "grrr": "gs://flood-forecasting/hydrologic_predictions/distributed_model_2026_11/",
+    "stations": "results/stations/stations.csv",
+    "ffwc": "$AA_DATA_DIR/private/exploration/bgd/ffwc",
+    "glofas_v4": "$AA_DATA_DIR/public/processed/bgd/glofas plus the EWDS extension on the blob",
+    "severe_level_m": 20.35,
+    "run_days": 3,
+    "match_window_days": 7,
+    "event_gap_days": 7
+   },
+   "rows": 3
+  },
+  "rescore/gauge_tests.csv": {
+   "sha256": "4eabbf152d6c0e5782e975f20f7e44c2b2979c5eb07a37dbcb92f91c69650310",
+   "bytes": 3709,
+   "script": "scripts/gauge_tests.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "rescore_tables": "results/rescore/{som,nga,npl,tcd,bgd}_*.csv"
+   },
+   "rows": 19
+  },
+  "rescore/nga_2023.csv": {
+   "sha256": "5f0891183cad96c408d8fdf0bbeff71d9e012c57ce4d8abb3e5ccf3a855762de",
+   "bytes": 3864,
+   "script": "scripts/rescore_nga.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "grrr": "gs://flood-forecasting/hydrologic_predictions/model_id_8583a5c2_v0/",
+    "stations": "results/stations/stations.csv",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "years": "1981-2023",
+    "wet_months": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ],
+    "min_valid_years": 15
+   },
+   "rows": 18
+  },
+  "rescore/nga_2026.csv": {
+   "sha256": "cc89a3b5d9b7df08e94aa606b2b8154c3ea93e426122887a55d724506471049a",
+   "bytes": 3853,
+   "script": "scripts/rescore_nga.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "grrr": "gs://flood-forecasting/hydrologic_predictions/distributed_model_2026_11/",
+    "stations": "results/stations/stations.csv",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "years": "1981-2023",
+    "wet_months": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ],
+    "min_valid_years": 15
+   },
+   "rows": 18
+  },
+  "rescore/npl_2023.csv": {
+   "sha256": "a2042b1c7aed7e57e47fe374f8c9e5e6963d6f80e578d5e47846096820223367",
+   "bytes": 2432,
+   "script": "scripts/rescore_npl.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "grrr": "gs://flood-forecasting/hydrologic_predictions/model_id_8583a5c2_v0/",
+    "stations": "results/stations/stations.csv",
+    "dhm": "$AA_DATA_DIR/private/exploration/npl/dhm/processed/waterl_level_procssed.csv",
+    "glofas_v4": "$AA_DATA_DIR/public/processed/npl/glofas/npl_cems-glofas-historical_v4.nc",
+    "match_window_days": 7,
+    "event_gap_days": 7
+   },
+   "rows": 22
+  },
+  "rescore/npl_2026.csv": {
+   "sha256": "c53b808c00d851d2722926e0a0aba0a10b145ee3ab53114b559081edf1d292fc",
+   "bytes": 2431,
+   "script": "scripts/rescore_npl.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "grrr": "gs://flood-forecasting/hydrologic_predictions/distributed_model_2026_11/",
+    "stations": "results/stations/stations.csv",
+    "dhm": "$AA_DATA_DIR/private/exploration/npl/dhm/processed/waterl_level_procssed.csv",
+    "glofas_v4": "$AA_DATA_DIR/public/processed/npl/glofas/npl_cems-glofas-historical_v4.nc",
+    "match_window_days": 7,
+    "event_gap_days": 7
+   },
+   "rows": 22
+  },
+  "rescore/som_2023.csv": {
+   "sha256": "3b7358a256a3795bbb5b1bb92e556158a1bb48c6bf555729f2f3e706c4b2798a",
+   "bytes": 15026,
+   "script": "scripts/rescore_som.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "model": "gs://flood-forecasting/hydrologic_predictions/model_id_8583a5c2_v0/",
+    "stations": "results/stations/stations.csv",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim",
+    "years": "1998-2023",
+    "episode_window": "2002-01-01 to 2023-12-23",
+    "seasons": {
+     "gu": [
+      3,
+      4,
+      5
+     ],
+     "deyr": [
+      10,
+      11,
+      12
+     ]
+    }
+   },
+   "rows": 140
+  },
+  "rescore/som_2026.csv": {
+   "sha256": "0fd838aba2eedddfca15904af4adbd3a86af645007012aa575da1f7723f2c30d",
+   "bytes": 15155,
+   "script": "scripts/rescore_som.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "model": "gs://flood-forecasting/hydrologic_predictions/distributed_model_2026_11/",
+    "stations": "results/stations/stations.csv",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim",
+    "years": "1998-2023",
+    "episode_window": "2002-01-01 to 2023-12-23",
+    "seasons": {
+     "gu": [
+      3,
+      4,
+      5
+     ],
+     "deyr": [
+      10,
+      11,
+      12
+     ]
+    }
+   },
+   "rows": 140
+  },
+  "rescore/som_glofas_v5.csv": {
+   "sha256": "6265bc4829947e4de2439698884be65646c9963217920bb5a091c74d0fd775b2",
+   "bytes": 8797,
+   "script": "scripts/rescore_som.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "model": "projects/ds-aa-som-floods/processed/discharge_daily_glofas_v5.parquet plus the EWDS extension",
+    "stations": "results/stations/stations.csv",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim",
+    "years": "1998-2023",
+    "episode_window": "2002-01-01 to 2023-12-23",
+    "seasons": {
+     "gu": [
+      3,
+      4,
+      5
+     ],
+     "deyr": [
+      10,
+      11,
+      12
+     ]
+    }
+   },
+   "rows": 77
+  },
+  "rescore/som_published.csv": {
+   "sha256": "80794db7afec91bd5c0bbe8a0073a0ee51d34850bcd0c975dd723035ce1b7a1c",
+   "bytes": 1100,
+   "script": "scripts/rescore_som.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "spoke_tables": "projects/ds-google-ai-climate-benchmarking/raw/som_spoke_tables/2026-08-27/ (som_ms_pair_metrics, som_model_gauge_scores)",
+    "copied_from": "projects/ds-aa-som-floods/processed/workflow/"
+   },
+   "rows": 21
+  },
+  "rescore/tcd_2023.csv": {
+   "sha256": "3bd3f0aaa8e4da4c096ca864bac882400989a8008b327e1874bf00df1056ecc3",
+   "bytes": 658,
+   "script": "scripts/rescore_tcd.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "grrr": "gs://flood-forecasting/hydrologic_predictions/model_id_8583a5c2_v0/",
+    "stations": "results/stations/stations.csv",
+    "dre": "projects/pa-aa-tcd-flooding/raw/dre/tp.xls",
+    "glofas_v4": "projects/pa-aa-tcd-flooding/processed/glofas/glofas_reanalysis_ndjamena.parquet plus the EWDS extension",
+    "rp": 4,
+    "first_year": 2003,
+    "years_dropped": [
+     2006,
+     2008,
+     2023,
+     2024
+    ]
+   },
+   "rows": 2
+  },
+  "rescore/tcd_2026.csv": {
+   "sha256": "9c37104b07869add21107d450a4a71849f1b77e49876d41a08eb02bfbc674cc8",
+   "bytes": 658,
+   "script": "scripts/rescore_tcd.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "grrr": "gs://flood-forecasting/hydrologic_predictions/distributed_model_2026_11/",
+    "stations": "results/stations/stations.csv",
+    "dre": "projects/pa-aa-tcd-flooding/raw/dre/tp.xls",
+    "glofas_v4": "projects/pa-aa-tcd-flooding/processed/glofas/glofas_reanalysis_ndjamena.parquet plus the EWDS extension",
+    "rp": 4,
+    "first_year": 2003,
+    "years_dropped": [
+     2006,
+     2008,
+     2023,
+     2024
+    ]
+   },
+   "rows": 2
+  },
+  "stations/grdc_flows.csv": {
+   "sha256": "615c0446658cdf10eeb6e197a04660582b9019bba5f7cfbcd350ab15289a3c0c",
+   "bytes": 1455,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc"
+   },
+   "rows": 17
+  },
+  "stations/maps/akokoro_g5196_teso.json": {
+   "sha256": "f851fabcb92cc6ad8bbe5c2aa43730db80125fa658b5c72b5606f74c78391144",
+   "bytes": 10166,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/bahadurabad_jamuna.json": {
+   "sha256": "2812ead7b9518d1be517a77f63bf2a9306a98ab1e6b542e7159bae2c8f44b7df",
+   "bytes": 11498,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/bardheere.json": {
+   "sha256": "815190daa2ea4482cea18ea020db0946b823b8ac98c11509e2e9fba3646269e2",
+   "bytes": 8717,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/baro_grdc_1834015.json": {
+   "sha256": "34400480e142cc5e7390c940ea96bfd1d2c6fbf4a0c246f9691cce4aed6c3090",
+   "bytes": 11877,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/belet_weyne.json": {
+   "sha256": "f4b03bd8b14523add06e76f4a81fb62b41f3365461cd8d04409d7403282bf884",
+   "bytes": 10688,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/bualle.json": {
+   "sha256": "f4bdc445c29905a736aad4bf476dd40712238a1ab4d0120849d30a2bc2fbe941",
+   "bytes": 9423,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/bulo_burti.json": {
+   "sha256": "c7bc0b2e499dda4375ad2f2e38092290ad9d79d62023ab2545a1fd6eafe77f19",
+   "bytes": 9456,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/chatara_koshi.json": {
+   "sha256": "e2c34f903e6e151444374a4186056686350420f2574f12420ad4b4438ba47046",
+   "bytes": 11116,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/chisapani_karnali.json": {
+   "sha256": "519a3456e92de701bff5b10ae2def20a8ba8b54dce8be2d69675c20ac1959c1c",
+   "bytes": 10028,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/dollow.json": {
+   "sha256": "b5f3067d387d7ffff56d9ed907d4f6407b3496c15ef8a36e0bbd6810144ffe21",
+   "bytes": 11814,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/ibi_grdc_1835900.json": {
+   "sha256": "8ad900fc17350fd258f463a6136115806a8f59ebb7a5edb4aa50f8561d2f2b3a",
+   "bytes": 10937,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/jowhar.json": {
+   "sha256": "1a78764348c70f4965f14025585e7ba2293402b42782b6922a900edf254decac",
+   "bytes": 9972,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/kende_grdc_1834010.json": {
+   "sha256": "af4ede216289aa9ad3be159ac8002419f39843acb7b3439389fdaba74bea3836",
+   "bytes": 10756,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/lokoja_grdc_1834101.json": {
+   "sha256": "5316196178d967db01aea47ff48dfae6671a317851c587092ed729d47e96a019",
+   "bytes": 11442,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/luuq.json": {
+   "sha256": "51e47704a28de843b2e9b2855f8e92de0f63e3877636f7089a8e499e976b0cb7",
+   "bytes": 12860,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/makurdi_grdc_1835020.json": {
+   "sha256": "564677db979009a1ca7ace139bce6918be3a47b31e410cf365506a9d27286f39",
+   "bytes": 10049,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/mawa_padma.json": {
+   "sha256": "68a2a2a7fc5ec9f21b555ee2b7fd9595be61fa05734ea112f91ac832342e6f8e",
+   "bytes": 11201,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/n_djamena_chari.json": {
+   "sha256": "db10dbb9b06a8ddf9f0dc371da5ed896a66fae5e34e661f3dd0c247f95482d3e",
+   "bytes": 14175,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/nga_1120840560.json": {
+   "sha256": "919b19526782ca43ef9f21243d86dfd54b876286dd11dbbd81d02686ec887bf0",
+   "bytes": 8172,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/nga_1120840690_tributary_outlier.json": {
+   "sha256": "1ed5aeaf401c7afd6b99801d72edce957022b2b777002df711441e48a6f5fb9a",
+   "bytes": 9513,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/nga_1120840700.json": {
+   "sha256": "0e454d17373b42b2a1e56753f9524954b8b5252bb976b2f43782fa537ea3be6c",
+   "bytes": 8708,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/nga_1120842550_wuroboki.json": {
+   "sha256": "7231f9d37fa0b0d2fe8b10b21ab8bc40ef0ea0af504a12e049dbc16a2c0c1919",
+   "bytes": 9934,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/nga_1120842990.json": {
+   "sha256": "7a3f47baa8bf600b0f2e3d45793a694e43af2633661a221f5d23207bab7e732a",
+   "bytes": 8872,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/nga_1120843610.json": {
+   "sha256": "041c7b32b7564835b9f86bef446e899114000b2aade8b02bc7df90721ec373d9",
+   "bytes": 9914,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/nga_1120845060.json": {
+   "sha256": "3909ae432fb7cc3ab545e79392d326fca5105089a84c8fca9a5081953f22a52c",
+   "bytes": 9348,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/nga_1120848550.json": {
+   "sha256": "74c18df0cd008d545d0f6c4608be402603b410b91ab4f3f9a4baffb057f4f328",
+   "bytes": 9555,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/nga_1120849600.json": {
+   "sha256": "18b47641f1c95e36ad83320c01d32f0e3849ed1b72a67c0d92b8259f6acc5b15",
+   "bytes": 9651,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/nga_1121970280.json": {
+   "sha256": "21d69335c8eff61a802ad1e454747c7249c05c89a0c482d12d42dfa06ecedfbf",
+   "bytes": 10661,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/niamey_niger.json": {
+   "sha256": "e45a29bb499408c8e894721cb01ce337ed20a18588e3918ed91c5df95e21d384",
+   "bytes": 9762,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/onitsha_grdc_1834020.json": {
+   "sha256": "c947b2fcd1c65f7adf97d0126f07656308d034f48e71613d4160683933fef1bf",
+   "bytes": 9224,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/umaisha_grdc_1835025.json": {
+   "sha256": "82e5d94c66a0c2dd78ee94b61e2235501312ce5a853c6c02355020d4e9f90553",
+   "bytes": 10357,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/wuroboki_grdc_1835010.json": {
+   "sha256": "77a91fd48c4d045289e8a855581e8df5f771bf8236fa0fc65e037638d91233b7",
+   "bytes": 14779,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/maps/yidere_bode_grdc_1834110.json": {
+   "sha256": "61470ba981ad13f9c6038530a1519a710d0a5821ca7e7412e7965c8d204aed04",
+   "bytes": 10580,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   }
+  },
+  "stations/stations.csv": {
+   "sha256": "85126763e97af7c2321250828ffe3acde767d7cbd06c9dccc3418b1f651cf1d9",
+   "bytes": 22339,
+   "script": "scripts/map_stations.py",
+   "commit": "4f96872",
+   "written": "2026-12-03",
+   "inputs": {
+    "release": "distributed_model_2026_11 (outlets, return periods)",
+    "hydrobasins": "HydroBASINS v1c level 12 (attributes on the blob, polygons from HydroSHEDS)",
+    "glofas_cells": "global/glofas/v4/reanalysis/cells.parquet",
+    "grdc": "projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc",
+    "swalim": "projects/ds-aa-som-floods/raw/swalim/Search Data  SNRFA.csv",
+    "tolerance": 0.1,
+    "radius_km": 25.0,
+    "gauge_box_deg": 0.1
+   },
+   "rows": 43
+  }
+ }
+}
