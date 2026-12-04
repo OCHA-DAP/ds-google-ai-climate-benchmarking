@@ -28,7 +28,7 @@ queue are recorded in jobs.json and named when the run stops; a rerun submits th
 --years leaves out a year the store does not serve. Any other error (the key, the network, the
 store itself) raises where it happens, and a rerun resumes. The new rows are merged into the
 copy on the blob, not into a local file that may hold less, and the merged table must hold one
-value a day at every station, apart from the days the store itself lacks
+value a day at every station, apart from the days the store did not serve
 (`incumbents.STORE_GAPS`).
 
 Usage:

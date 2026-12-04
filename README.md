@@ -114,6 +114,7 @@ tables). Each stores its result under this project's prefix on the team blob
 | `reference/` | `frameworks.toml` (what each trigger reads, backtest years, return periods, leads, published numbers, what is live), `review.toml` (the framework review), `portfolio.toml`, `sources.toml` (the commits they were read at) |
 | `pages/` | the landing page and its assets |
 | `docs/decisions/` | architecture decision records (MADR) |
+| `tests/` | `fetch_glofas_recent_fakes.py`: what the GloFAS fetch does when a request fails, with the store and the blob replaced by stand-ins (`uv run tests/fetch_glofas_recent_fakes.py`) |
 | `docs/superpowers/specs/` | design specs |
 | `docs/grrr-2026-11.md` | Google's November 2026 release: contents, dates, questions for Google |
 | `docs/*-2026-11*.md` | dated notes from November 2026. Snapshots: their numbers were typed from that month's runs and are not regenerated. The site is current. |
