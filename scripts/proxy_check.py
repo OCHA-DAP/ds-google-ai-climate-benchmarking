@@ -25,6 +25,7 @@ summary at the leads 3, 5, 7 and 10.
 
 from __future__ import annotations
 
+import itertools
 import sys
 from pathlib import Path
 
@@ -48,6 +49,15 @@ def spearman(a: np.ndarray, b: np.ndarray) -> float:
     return float(pd.Series(a).corr(pd.Series(b), method="spearman"))
 
 
+def season_start_year(day: pd.Series, months: list[int]) -> pd.Series:
+    """The year a season starts in. A season that runs past December, such as (12, 1, 2), is
+    one flood: its January and February belong with the December before them, not with the
+    December of their own calendar year."""
+    if not any(b < a for a, b in itertools.pairwise(months)):
+        return day.dt.year
+    return day.dt.year - (day.dt.month < months[0]).astype(int)
+
+
 def check_station(
     ra: xr.DataArray, rf: xr.DataArray, rp2: float, months: list[int], rng
 ) -> list[dict]:
@@ -61,10 +71,13 @@ def check_station(
         df["ra"] = ra_s.reindex(df.day).values
         df = df.dropna()
         df = df[df.day.dt.month.isin(months)]
-        df["season"] = df.day.dt.year
+        df["season"] = season_start_year(df.day, months)
         d = df[df.season.isin(SEASONS)]
+        # a season missing one of its months, at either end of the record, is part of a flood
+        whole = d.groupby("season").day.agg(lambda x: x.dt.month.nunique()) == len(set(months))
+        d = d[d.season.isin(whole[whole].index)]
         if d.empty:
-            raise ValueError(f"no paired days at lead {lead}")
+            raise ValueError(f"no paired days in a whole season at lead {lead}")
         peaks = d.groupby("season").agg(ra=("ra", "max"), rf=("rf", "max"))
         boot = []
         for _ in range(500):
