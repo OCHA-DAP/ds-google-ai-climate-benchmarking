@@ -12,6 +12,8 @@ showed, or one thing the fix must leave alone:
 - the same for single-precision values, which is what the country pull compares;
 - between two tied values the level is that value, and both tied years reach it;
 - off a plotting position, with no ties, the level is the plain interpolation, unchanged;
+- asked for the level as written, it is the plain interpolation everywhere: that is what the
+  Somalia repository computes, and it is kept for reproducing that repository's numbers;
 - a level that falls among zeros is the floor of 0.001, and a zero year does not reach it;
 - a return period longer than the record gives no level.
 
@@ -115,6 +117,16 @@ def t_off_a_plotting_position_the_level_is_the_plain_interpolation():
         for _ in range(400):
             am = sample(n)
             assert W(am, rp) == plain(am, rp), f"n={n} rp={rp}: the level moved"
+
+
+def t_as_written_is_the_plain_interpolation_everywhere():
+    # the level as the Somalia repository computes it, kept for reproducing its numbers
+    for n, rp, _ in ON_RANK:
+        for _ in range(100):
+            am = sample(n)
+            assert W(am, rp, as_written=True) == plain(am, rp), (
+                f"n={n} rp={rp}: not the plain level"
+            )
 
 
 def t_a_level_among_zeros_is_the_floor_and_a_zero_year_does_not_reach_it():

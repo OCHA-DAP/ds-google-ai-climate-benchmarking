@@ -81,7 +81,7 @@ def shipped_return_periods(release: str, hybas_id: str) -> dict[float, float]:
 SAME_VALUE = 1e-12
 
 
-def weibull_threshold(annual_max: np.ndarray, target_rp: float) -> float:
+def weibull_threshold(annual_max: np.ndarray, target_rp: float, as_written: bool = False) -> float:
     """Discharge at `target_rp` by Weibull plotting position, log-log interpolation.
 
     Same estimator as ds-aa-som-floods `src/utils.weibull_threshold`. NaN when the target
@@ -92,6 +92,10 @@ def weibull_threshold(annual_max: np.ndarray, target_rp: float) -> float:
     two tied values. The interpolation goes through a logarithm and back, which does not
     return a number exactly, so without this the year that defines the level reached it or
     missed it by rounding, and with it every tied year.
+
+    `as_written=True` gives the interpolated level with no such correction, which is what
+    ds-aa-som-floods computes. It is for reproducing that repository's published numbers and
+    nothing else (decision 0009).
     """
     am = np.sort(np.asarray(annual_max, dtype=float))[::-1]
     n = len(am)
@@ -100,6 +104,8 @@ def weibull_threshold(annual_max: np.ndarray, target_rp: float) -> float:
         return float("nan")
     vals = np.maximum(am[::-1], 1e-3)
     thr = float(np.exp(np.interp(np.log(target_rp), np.log(rps[::-1]), np.log(vals))))
+    if as_written:
+        return thr
     near = vals[np.isclose(vals, thr, rtol=SAME_VALUE, atol=0.0)]
     return float(near[np.argmin(np.abs(near - thr))]) if near.size else thr
 

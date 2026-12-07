@@ -307,6 +307,12 @@ def main(argv=None) -> int:
             .dropna()
         )
         rp3_obs = weibull_threshold(am_obs.values, 3) if len(am_obs) >= 8 else float("nan")
+        # the same level as the Somalia repository computes it, for reproducing its table only
+        rp3_obs_spoke = (
+            weibull_threshold(am_obs.values, 3, as_written=True)
+            if len(am_obs) >= 8
+            else float("nan")
+        )
         for season, months in SEASONS.items():
             r_ref, lag_ref, n_ref = best_lag_corr(q, ref, months)
             r_own, lag_own, n_own = best_lag_corr(q, own, months)
@@ -354,6 +360,7 @@ def main(argv=None) -> int:
             )
             continue
         obs_eps = episodes(jw["level"] >= rp3_obs)
+        obs_eps_spoke = episodes(jw["level"] >= rp3_obs_spoke)
         am_q = jw["q"].groupby(jw.index.year).max()
         for conv in ["derived", "shipped"]:
             if conv == "shipped" and st not in shipped:
@@ -361,10 +368,17 @@ def main(argv=None) -> int:
             for T in [3, 4, 5]:
                 if conv == "derived":
                     thr = weibull_threshold(am_q.values, T)
+                    thr_spoke = weibull_threshold(am_q.values, T, as_written=True)
                 else:
                     sp = shipped[st]
                     thr = sp[float(T)] if float(T) in sp else rp_interp(sp[2.0], sp[5.0], T)
+                    thr_spoke = thr
                 mod_eps = episodes(jw["q"] >= thr)
+                # the same counts on the repository's levels (decision 0009): a day exactly on a
+                # level reaches it or not by rounding there
+                mod_eps_spoke = episodes(jw["q"] >= thr_spoke)
+                hit_spoke = hits(obs_eps_spoke, mod_eps_spoke)
+                fa_spoke = len(mod_eps_spoke) - hits(mod_eps_spoke, obs_eps_spoke)
                 n_hit = hits(obs_eps, mod_eps)  # observed episodes a model episode overlaps
                 n_fa = len(mod_eps) - hits(
                     mod_eps, obs_eps
@@ -389,6 +403,14 @@ def main(argv=None) -> int:
                         "POD": pod,
                         "FAR": far,
                         "n_joint_days": len(jw),
+                        "obs_episodes_spoke": len(obs_eps_spoke),
+                        "model_episodes_spoke": len(mod_eps_spoke),
+                        "POD_spoke": hit_spoke / len(obs_eps_spoke)
+                        if obs_eps_spoke
+                        else float("nan"),
+                        "FAR_spoke": fa_spoke / len(mod_eps_spoke)
+                        if mod_eps_spoke
+                        else float("nan"),
                     }
                 )
                 for half, months in HALF_YEARS.items():
