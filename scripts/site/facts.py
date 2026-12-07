@@ -1320,7 +1320,15 @@ def impact(C: Checks) -> dict:
         o.update(
             {
                 k: integer(r[k])
-                for k in ("n_impact_years", "hits_google", "hits_glofas", "fa_google", "fa_glofas")
+                for k in (
+                    "n_impact_years",
+                    "hits_google",
+                    "hits_glofas",
+                    "fa_google",
+                    "fa_glofas",
+                    "n_years_emdat",
+                    "n_emdat_years_nonzero",
+                )
             }
         )
         o["excludes_zero"] = o["csi_diff_lo"] is not None and not (
@@ -1627,6 +1635,200 @@ def live(C: Checks) -> dict:
     return out
 
 
+# ------------------------------------------------------------------------------------ the two questions
+def _verdict(g: int, gl: int, fa_g: int, fa_gl: int) -> str:
+    """Google's model against GloFAS on one gauge test, in a word, from the observed events
+    each catches and the false alarms each raises. Nothing else enters it."""
+    if g == gl and fa_g == fa_gl:
+        return "level"
+    if g >= gl and fa_g <= fa_gl:
+        return "better"
+    if g < gl and fa_g >= fa_gl:
+        return "worse"
+    if g == gl:
+        return "no better"  # as many caught, more false alarms
+    return "mixed"  # more caught with more false alarms, or fewer with fewer
+
+
+def questions(F: dict, C: Checks) -> dict:
+    """The two questions the results page opens on, from facts already built.
+
+    Question 1: each mechanism that runs on GloFAS, at its own gauge test, with Google's 2026
+    model in GloFAS's place. Question 2: the two models in every country CERF has funded a
+    flood response in. The mechanisms already on Google, and the frameworks with no model to
+    swap, are listed apart and counted in neither answer. Every tally that used to pool
+    comparisons against different kinds of comparator is split here by comparator."""
+    G, S, L, I = F["gauge"], F["som"], F["ledger"], F["impact"]
+    ref = load.ref("frameworks")
+
+    def station(fw: str) -> dict:
+        rs = [r for r in G["used"] if r["framework"] == fw]
+        if len(rs) != 1:
+            raise ValueError(f"{fw}: expected one gauge-test station, found {len(rs)}")
+        if not rs[0]["incumbent"].startswith("GloFAS"):
+            raise ValueError(f"{fw}: its gauge test is against {rs[0]['incumbent']}, not GloFAS")
+        return rs[0]
+
+    deyr = S["by_season"]["Deyr"]
+    if not deyr["model"].startswith("GloFAS"):
+        raise ValueError(f"Somalia's Deyr windows are scored against {deyr['model']}, not GloFAS")
+    tcd, npl, bgd = (station(k) for k in ("Chad 2025", "Nepal 2025", "Bangladesh 2025"))
+    som = {
+        "incumbent": deyr["model"],
+        "n": deyr["obs"],
+        "h26": deyr["h26"],
+        "h_inc": deyr["h_inc"],
+        "fa26": deyr["fa26"],
+        "fa_inc": deyr["fa_inc"],
+    }
+    # name, reference key, where, what counts as an observed event, the gauge-test row
+    spec = [
+        ("Chad", "tcd-2025", "N'Djamena", "flood years", tcd),
+        ("Somalia, Deyr season", "som", f"{S['n_gauges']} gauges", "flood episodes", som),
+        ("Nepal", "npl-2025", "Chatara", "danger-level crossings", npl),
+        ("Bangladesh", "bgd-2025", "Bahadurabad", "severe floods", bgd),
+    ]
+    rows_ = [
+        {
+            "name": name,
+            "where": where,
+            "event": event,
+            "glofas": r["incumbent"],
+            "runs_on": ref[key]["runs_on"]["value"],
+            "n": r["n"],
+            "g": r["h26"],
+            "gl": r["h_inc"],
+            "fa_g": r["fa26"],
+            "fa_gl": r["fa_inc"],
+            "word": _verdict(r["h26"], r["h_inc"], r["fa26"], r["fa_inc"]),
+        }
+        for name, key, where, event, r in spec
+    ]
+    by_word = {
+        w: [r["name"] for r in rows_ if r["word"] == w]
+        for w in ("better", "worse", "no better", "level", "mixed")
+    }
+
+    # the year ledger and the gauge tally, by what GRRR 2026 is compared with
+    def pool(fws: list[dict], rec: str) -> dict:
+        return {
+            "n": sum(r[rec]["n_impact_years"] for r in fws),
+            "g": sum(r[rec]["hits_grrr_2026"] for r in fws),
+            "inc": sum(r[rec]["hits_incumbent"] for r in fws),
+            "fa_g": sum(r[rec]["fa_grrr_2026"] for r in fws),
+            "fa_inc": sum(r[rec]["fa_incumbent"] for r in fws),
+        }
+
+    kinds = {
+        "glofas": [r for r in L["table"] if r["incumbent"] == "GloFAS v4"],
+        "google": [r for r in L["table"] if "GRRR" in r["incumbent"]],
+        "gauge": [r for r in L["table"] if not r["model_trigger"]],
+    }
+    if sorted(r["framework"] for v in kinds.values() for r in v) != sorted(
+        r["framework"] for r in L["table"]
+    ):
+        raise ValueError("the year ledger's frameworks do not each fall in one comparator group")
+    ledger_split = {
+        k: {
+            "frameworks": [r["framework"].replace(" 2025", "").replace(" 2026", "") for r in v],
+            "cerf": pool(v, "cerf"),
+            "emdat": pool(v, "emdat"),
+        }
+        for k, v in kinds.items()
+    }
+
+    def tally(rs: list[dict]) -> dict:
+        return {
+            "n": len(rs),
+            "up": sum(r["dir"] == "higher" for r in rs),
+            "down": sum(r["dir"] == "lower" for r in rs),
+            "same": sum(r["dir"] == "same" for r in rs),
+        }
+
+    gauge_split = {
+        "glofas": tally([r for r in G["used"] if r["incumbent"] == "GloFAS v4"]),
+        "google": tally([r for r in G["used"] if r["incumbent"] == "GRRR 2023"]),
+        "somalia": tally([r for r in G["used"] if r["framework"] == "Somalia"]),
+    }
+    if sum(v["n"] for v in gauge_split.values()) != G["n_stations"]:
+        raise ValueError("the gauge-test stations do not each fall in one comparator group")
+
+    # country by country: which model sits closer to each record
+    rho = [
+        (v["rho_emdat_google"], v["rho_emdat_glofas"])
+        for v in I["per_e5"].values()
+        if v["rho_emdat_google"] is not None and v["rho_emdat_glofas"] is not None
+    ]
+    rho_for, rho_against = sum(a > b for a, b in rho), sum(a < b for a, b in rho)
+    if len(rho) != I["rho_n"] or rho_for != I["rho_wins"]:
+        raise ValueError("the per-country correlations do not give the counts the page reports")
+    countries = {
+        "cerf": {
+            "for": I["csi_wins"],
+            "neither": I["csi_ties"],
+            "against": I["csi_losses"],
+            "n": I["csi_n"],
+        },
+        "emdat": {
+            "for": rho_for,
+            "neither": len(rho) - rho_for - rho_against,
+            "against": rho_against,
+            "n": len(rho),
+        },
+    }
+
+    nga = next(r for r in L["table"] if r["framework"].startswith("Nigeria"))
+    c5 = I["c5"]
+    out = {
+        "rows": rows_,
+        "by_word": by_word,
+        "ledger": ledger_split,
+        "gauge": gauge_split,
+        "countries": countries,
+    }
+    C.add(
+        "q1_better_in_chad_and_somalia_deyr",
+        by_word["better"] == ["Chad", "Somalia, Deyr season"],
+        "at their own gauge tests Google's model catches at least as many observed floods as GloFAS with no more false alarms in Chad and in Somalia's Deyr season, and in no other mechanism",
+    )
+    C.add(
+        "q1_worse_in_bangladesh",
+        by_word["worse"] == ["Bangladesh"],
+        "Bangladesh is the one mechanism where Google's model catches fewer observed floods than GloFAS with no fewer false alarms",
+    )
+    C.add(
+        "q1_no_better_in_nepal",
+        by_word["no better"] == ["Nepal"] and not by_word["level"] and not by_word["mixed"],
+        "Nepal is the one mechanism where Google's model catches as many observed floods as GloFAS with more false alarms, and no mechanism is level or mixed",
+    )
+    C.add(
+        "q1_ledger_glofas_cerf_fewer",
+        ledger_split["glofas"]["cerf"]["g"] < ledger_split["glofas"]["cerf"]["inc"],
+        "at the thresholds of the frameworks that run on GloFAS v4, Google's model flags fewer of the CERF flood-response years than GloFAS",
+    )
+    C.add(
+        "q1_ledger_glofas_emdat_not_more",
+        ledger_split["glofas"]["emdat"]["g"] <= ledger_split["glofas"]["emdat"]["inc"],
+        "at the thresholds of the frameworks that run on GloFAS v4, Google's model flags no more of the EM-DAT impact years than GloFAS",
+    )
+    C.add(
+        "q1_nigeria_and_somalia_gu_already_on_google",
+        nga["incumbent"] == "GRRR 2023" and S["by_season"]["Gu"]["model"] == "GRRR 2023",
+        "Nigeria's action trigger and Somalia's Gu windows were designed on Google's earlier model, so there is no GloFAS to swap out",
+    )
+    C.add(
+        "q2_cerf_more_caught_fewer_false_alarms",
+        c5["hits_google"] > c5["hits_glofas"] and c5["fa_google"] < c5["fa_glofas"],
+        "pooled over the countries at the 5-year level, Google's model flags more CERF allocation years than GloFAS v4 and raises fewer false alarms",
+    )
+    C.add(
+        "q2_countries_edge_is_thin",
+        I["csi_wins"] > I["csi_losses"] and I["csi_ties"] >= I["csi_wins"],
+        "country by country on CERF years, Google's model is closer in more countries than GloFAS v4 is, and the countries with no difference are at least as many",
+    )
+    return out
+
+
 # ------------------------------------------------------------------------------------ one row per framework
 def by_framework(F: dict) -> list[dict]:
     """The summary table: each framework's gauge test beside its country's row of the wider
@@ -1696,4 +1898,5 @@ def build() -> tuple[dict, Checks]:
         "agree": agreement(C),
     }
     F["by_framework"] = by_framework(F)
+    F["q"] = questions(F, C)
     return F, C

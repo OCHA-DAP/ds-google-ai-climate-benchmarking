@@ -28,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import charts
 import charts2
+import charts3
 import facts
 import load
 import maps
@@ -187,7 +188,62 @@ def figures(F: dict) -> dict:
         return charts.hist(series, title, sub, edges, ticks, xlabel, log=log)
 
     y0, y1 = I["years"]
+    Q, c5, e5 = F["q"], I["c5"], I["e5"]
+    q1_rows = [
+        {**r, "sub": f"{r['event']} at {r['where']}", "gl_name": r["glofas"]} for r in Q["rows"]
+    ]
+    q2_rows = [
+        {
+            "name": "Years CERF funded a flood response",
+            "sub": f"rapid-response allocations, {I['first_year']} to {y1}",
+            "n": c5["n_impact_years"],
+            "g": c5["hits_google"],
+            "gl": c5["hits_glofas"],
+            "fa_g": c5["fa_google"],
+            "fa_gl": c5["fa_glofas"],
+        },
+        {
+            "name": "EM-DAT's worst flood years",
+            "sub": f"by people affected, 2000 to {y1}",
+            "n": e5["n_impact_years"],
+            "g": e5["hits_google"],
+            "gl": e5["hits_glofas"],
+            "fa_g": e5["fa_google"],
+            "fa_gl": e5["fa_glofas"],
+        },
+    ]
     return {
+        "q1": charts3.caught(
+            "Observed floods caught at each framework's gauge, by Google's 2026 model and by GloFAS",
+            (
+                "Each framework's own gauge test, run on each model's simulation of past years.",
+                "A false alarm is a flood in the model that the gauge record does not show.",
+            ),
+            q1_rows,
+            "observed floods caught",
+            ("Google 2026", "GloFAS"),
+        ),
+        "q2_pooled": charts3.caught(
+            f"Flood years in the humanitarian record flagged by each model, {I['n_scored']} countries pooled",
+            (
+                "A model flags a year when the share of a country's rivers in flood reaches its 5-year level.",
+                "A false alarm is a flagged year the record does not hold.",
+            ),
+            q2_rows,
+            "years of the record flagged",
+            ("Google 2026", "GloFAS v4"),
+        ),
+        "q2_countries": charts3.split(
+            f"Country by country: which model sits closer to the record, {I['n_scored']} countries",
+            (
+                "CERF years by the critical success index at the 5-year level, EM-DAT by rank correlation with people affected.",
+            ),
+            [
+                {"label": "CERF flood-response years", **Q["countries"]["cerf"]},
+                {"label": "EM-DAT people affected", **Q["countries"]["emdat"]},
+            ],
+            ("Google's model closer", "no difference", "GloFAS v4 closer"),
+        ),
         "proxy_summary": charts.proxy_summary(F["proxy"]),
         "proxy_heatmap": charts.proxy_heatmap(F["proxy"]),
         "som_corr": charts.som_corr(F["som"]),
@@ -205,7 +261,7 @@ def figures(F: dict) -> dict:
             "rho_emdat_google",
             "rho_emdat_glofas",
             "Rank correlation of the country score with EM-DAT people affected, 2000 to 2024, 5-year level",
-            "One row per country, GloFAS v4 to Google 2026; the number is Google's.",
+            "Within each country: its years ranked by the share of river points in flood, against the same years ranked by people affected.",
             -0.6,
             1.0,
             (-0.5, -0.25, 0, 0.25, 0.5, 0.75, 1.0),
@@ -216,7 +272,7 @@ def figures(F: dict) -> dict:
             "csi_google",
             "csi_glofas",
             "Critical success index against CERF rapid-response flood years, 2006 to 2024, 5-year level",
-            "Hits over hits plus misses plus false alarms; countries with no allocation year in the window have no index.",
+            "Within each country: allocation years caught over those caught, missed and falsely flagged. No index where there is no allocation year.",
             0.0,
             1.0,
             (0, 0.25, 0.5, 0.75, 1.0),
