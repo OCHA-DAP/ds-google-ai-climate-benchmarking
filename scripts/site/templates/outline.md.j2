@@ -15,7 +15,7 @@ An evaluation of Google's GRR 2026 release for use in OCHA/CERF flood anticipato
 
 **Draft of the three lines, from the current results.**
 
-1. {{ holds("gauge_tracks_closer_in_somalia_and_chad") }}{{ holds("impact_rho_google_higher") }}{{ holds("impact_cerf_csi_google_higher_excludes_zero") }}*Where it differs.* At the frameworks' gauges GRR 2026 follows the observed river more closely than the incumbent at every gauge in Somalia and in Chad, {{ G.rho_all_up_n|word }} stations in all, and at {{ G.rho_by["Nigeria"].up|word }} of {{ G.rho_by["Nigeria"].n|word }} in Nigeria. Across the {{ I.n_scored }} countries CERF has funded a flood response in, its history sits slightly closer to the humanitarian record: correlation with EM-DAT people affected {{ I.e5.rho_emdat_google|dec }} against {{ I.e5.rho_emdat_glofas|dec }}, and a critical success index on CERF allocation years of {{ I.c5.csi_google|dec }} against {{ I.c5.csi_glofas|dec }} (difference {{ I.c5.csi_diff|signed }}, 90% interval {{ iv(I.c5.csi_diff_lo, I.c5.csi_diff_hi) }}).
+1. {{ holds("gauge_tracks_closer_in_somalia_and_chad") }}{{ holds("impact_rho_google_higher") }}{{ holds("impact_cerf_csi_google_higher_excludes_zero") }}*Where it differs.* At the frameworks' gauges GRR 2026 has a higher rank correlation with the observed river than the incumbent at every gauge in Somalia and in Chad, {{ G.rho_all_up_n|word }} stations in all, and at {{ G.rho_by["Nigeria"].up|word }} of {{ G.rho_by["Nigeria"].n|word }} in Nigeria. Across the {{ I.n_scored }} countries CERF has funded a flood response in, its yearly flood record matches the humanitarian record slightly better than GloFAS v4's: a rank correlation with EM-DAT people affected, by country and year, of {{ I.e5.rho_emdat_google|dec }} against {{ I.e5.rho_emdat_glofas|dec }}, and a critical success index on CERF allocation years of {{ I.c5.csi_google|dec }} against {{ I.c5.csi_glofas|dec }} (difference {{ I.c5.csi_diff|signed }}, 90% interval {{ iv(I.c5.csi_diff_lo, I.c5.csi_diff_hi) }}).
 2. {{ holds("gauge_not_consistently_better") }}{{ holds("ledger_2026_never_catches_more") }}*Where it does not.* It does not catch more floods. Counting events caught against false alarms it is ahead of the incumbent at {{ G.n_up }} of {{ G.n_stations }} gauge stations and behind at {{ G.n_down }}. At the frameworks' own thresholds it catches {{ L.pe.hits_grrr_2026 }} of {{ L.pe.n_impact_years }} EM-DAT impact years against the incumbents' {{ L.pe.hits_incumbent }} and {{ L.pc.hits_grrr_2026 }} of {{ L.pc.n_impact_years }} CERF years against {{ L.pc.hits_incumbent }}, and in no framework more.
 3. {{ holds("proxy_nepal_usable_to_2") }}*What we cannot yet say.* Anything about forecasts. Every result is a reanalysis scored after the fact. Google's own reforecast ranks floods as its reanalysis does to a week ahead at {{ P.n_hold7 }} of {{ P.n }} station-seasons, and not in Nepal beyond lead {{ P.chatara.lead_ok }}. No GloFAS reforecast is held, so the two cannot be compared at lead time.
 
@@ -68,8 +68,8 @@ An evaluation of Google's GRR 2026 release for use in OCHA/CERF flood anticipato
 
 ## 5. Evaluation 2: relevance to the humanitarian record
 
-- All {{ I.n_countries }} countries CERF has funded a flood rapid response in: do the years each model flags line up with EM-DAT affected and with CERF allocation years? Key figure: per-country comparison and the pooled table at the 5-year level.
-- {{ holds("impact_emdat_csi_edge_at_the_limit") }}{{ holds("impact_cerf_edge_not_at_10") }}Read with section 3's caveat: a small edge for GRR 2026, in sample, on evidence that shows relevance rather than skill. The edge is in the correlation with EM-DAT and in CERF years at the 5-year level; on EM-DAT's worst years the interval of the difference starts at zero, and on CERF years at the 10-year level the difference is within noise.
+- All {{ I.n_countries }} countries CERF has funded a flood rapid response in: do the years each model flags line up with EM-DAT people affected and with CERF allocation years? Everything is counted by country and calendar year: a model's number for a country-year is the share of the country's river points whose highest flow that year reached the point's own level. Key figure: per-country comparison and the pooled table at the 5-year level.
+- {{ holds("impact_emdat_csi_edge_at_the_limit") }}{{ holds("impact_cerf_edge_not_at_10") }}Read with section 3's caveat: a small edge for GRR 2026, in sample, on evidence that shows relevance rather than skill. GRR 2026 has the higher rank correlation with EM-DAT people affected, and on CERF years at the 5-year level it flags {{ I.c5.hits_google }} of {{ I.c5.n_impact_years }} against {{ I.c5.hits_glofas }}. Two differences are not established. On EM-DAT's highest years for people affected, {{ I.e5.n_impact_years }} of {{ I.e5.n_years_emdat|n }} country-years, it flags {{ I.e5.hits_google }} against {{ I.e5.hits_glofas }} and the 90% interval of the CSI difference reaches down to zero. On CERF years at the 10-year level the interval includes zero.
 
 **Figure 4, two panels.** Per country at the 5-year level, GloFAS v4 to GRR 2026.
 {{ figure("country_rho", "Figure 4a. Rank correlation of the country score with EM-DAT people affected, 2000 to 2024.") }}
@@ -77,13 +77,13 @@ An evaluation of Google's GRR 2026 release for use in OCHA/CERF flood anticipato
 
 **Pooled table, {{ I.n_scored }} countries.** ({{ I.no_points|andlist }} have no river of 1,000 km² and are not scored.)
 
-| Level | EM-DAT correlation, GRR 2026 | GloFAS v4 | EM-DAT worst years, CSI 2026 v GloFAS | CERF years, CSI 2026 v GloFAS | CERF difference, 90% interval |
+| Level | EM-DAT correlation, GRR 2026 | GloFAS v4 | EM-DAT's highest years for people affected, CSI 2026 v GloFAS | CERF years, CSI 2026 v GloFAS | CERF difference, 90% interval |
 |---|---|---|---|---|---|
 {% for (rp, e), (_, c) in zip(I.rows_e, I.rows_c) %}
 | {{ rp }}-year | {{ e.rho_emdat_google|dec }} [{{ e.rho_emdat_google_lo|dec }}, {{ e.rho_emdat_google_hi|dec }}] | {{ e.rho_emdat_glofas|dec }} [{{ e.rho_emdat_glofas_lo|dec }}, {{ e.rho_emdat_glofas_hi|dec }}] | {{ e.csi_google|dec }} v {{ e.csi_glofas|dec }} | {{ c.csi_google|dec }} v {{ c.csi_glofas|dec }} | {{ c.csi_diff|signed }} {{ iv(c.csi_diff_lo, c.csi_diff_hi) }} |
 {% endfor %}
 
-{{ holds("impact_riverine_filter_keeps_direction") }}{{ holds("impact_cerf_edge_survives_without_anticipatory") }}Two checks on the impact record, new since the first draft. Without the floods EM-DAT types as flash, coastal or glacial-lake: correlation {{ I.river_e5.rho_emdat_google|dec }} against {{ I.river_e5.rho_emdat_glofas|dec }} at the 5-year level, CSI difference within noise. Without the {{ I.applications_aa }} anticipatory CERF applications, which were released on a forecast: CSI {{ I.noaa_c5.csi_google|dec }} against {{ I.noaa_c5.csi_glofas|dec }}, difference {{ I.noaa_c5.csi_diff|signed }} {{ iv(I.noaa_c5.csi_diff_lo, I.noaa_c5.csi_diff_hi) }}.
+{{ holds("impact_riverine_filter_keeps_direction") }}{{ holds("impact_cerf_edge_survives_without_anticipatory") }}Two checks on the impact record, new since the first draft. Without the floods EM-DAT types as flash, coastal or glacial-lake: correlation {{ I.river_e5.rho_emdat_google|dec }} against {{ I.river_e5.rho_emdat_glofas|dec }} at the 5-year level, and the 90% interval of the CSI difference includes zero. Without the {{ I.applications_aa }} anticipatory CERF applications, which were released on a forecast: CSI {{ I.noaa_c5.csi_google|dec }} against {{ I.noaa_c5.csi_glofas|dec }}, difference {{ I.noaa_c5.csi_diff|signed }} {{ iv(I.noaa_c5.csi_diff_lo, I.noaa_c5.csi_diff_hi) }}.
 
 *Figure status: panels and the pooled table generated. Open: whether to show 2-, 5- and 10-year levels or the 5-year only.*
 
@@ -120,12 +120,12 @@ An evaluation of Google's GRR 2026 release for use in OCHA/CERF flood anticipato
 
 ### Annex A figures
 
-Reanalysis as a stand-in for the reforecast: seasonal-peak rank correlation of the GRR 2026 reforecast against its reanalysis by station and lead, and the summary against each framework's lead time. Supports the scope line in section 3. On the results page, [section 4]({{ root }}benchmark/#proxy).
+Reanalysis as a stand-in for the reforecast: seasonal-peak rank correlation of the GRR 2026 reforecast against its reanalysis by station and lead, and the summary against each framework's lead time. Supports the scope line in section 3. On the results page, [Appendix E]({{ root }}benchmark/#proxy).
 {{ figure("proxy_summary", "Annex A. Leads where the reanalysis stands in for the reforecast, against each framework's lead time.") }}
 
 ### Annex C figures
 
-The gauge tests behind Figure 2, one per country, on the results page, [section 5]({{ root }}benchmark/#gauges): Somalia (daily correlation, episodes caught, false-alarm ratio), Nepal, Nigeria (annual-peak correlation and CSI, on the basin used and on the notebook's), Chad, Bangladesh.
+The gauge tests behind Figure 2, one per country, on the results page, [Appendix A]({{ root }}benchmark/#gauges): Somalia (daily correlation, episodes caught, false-alarm ratio), Nepal, Nigeria (annual-peak correlation and CSI, on the basin used and on the notebook's), Chad, Bangladesh.
 
 ### Annex D figures
 
@@ -134,7 +134,7 @@ How far apart the two models' 5-year levels are, by river size (companion to Fig
 
 Station audit: a map per station on the [station audit page]({{ root }}stations/). Point audit: the matched points of every country on the [point audit page]({{ root }}points/).
 
-The six-framework year ledger from the earlier framing: GRR 2026 against the incumbent on each framework's own comparison window, and the year-by-year panel, on the results page, [annex]({{ root }}benchmark/#ledger). These use the framework-years convention, not the {{ I.n_countries }}-country scoring, so they do not map one to one onto Figure 4; keep as annex or drop.
+The six-framework year ledger from the earlier framing: GRR 2026 against the incumbent on each framework's own comparison window, and the year-by-year panel, on the results page, [Appendix B]({{ root }}benchmark/#ledger). These use the framework-years convention, not the {{ I.n_countries }}-country scoring, so they do not map one to one onto Figure 4; keep as annex or drop.
 
 ### Annex E
 
