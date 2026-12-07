@@ -1456,10 +1456,10 @@
    "rows": 22
   },
   "rescore/som_2023.csv": {
-   "sha256": "9c4b99d4d6c7d6e6b7cd5420aa08ce80b4f51f8e9da464c48eefc5f71eef02d7",
-   "bytes": 15936,
+   "sha256": "3cf475165239ce535f06e3f039f5abe0fed2fed36de7cc22ec90c31eebe8269c",
+   "bytes": 17223,
    "script": "scripts/rescore_som.py",
-   "commit": "d5d6a36",
+   "commit": "ced4dff",
    "written": "2026-12-07",
    "inputs": {
     "model": "gs://flood-forecasting/hydrologic_predictions/model_id_8583a5c2_v0/",
@@ -1483,10 +1483,10 @@
    "rows": 140
   },
   "rescore/som_2026.csv": {
-   "sha256": "6dc718294c75c4adc3ed1e5bcc86bbf62859f01b36adf7f8a0fa7631ac7cbc42",
-   "bytes": 15574,
+   "sha256": "94b85d9078b0e3e587fad532536b09c2391dd81bc7948a422a4cb22bdf1c81f7",
+   "bytes": 16928,
    "script": "scripts/rescore_som.py",
-   "commit": "d5d6a36",
+   "commit": "ced4dff",
    "written": "2026-12-07",
    "inputs": {
     "model": "gs://flood-forecasting/hydrologic_predictions/distributed_model_2026_11/",
@@ -1510,10 +1510,10 @@
    "rows": 140
   },
   "rescore/som_glofas_v5.csv": {
-   "sha256": "e4eaaacf291a63cd4de89945bcd2c5992cdde85dc5e219e5ee456e0a1d478d7a",
-   "bytes": 9081,
+   "sha256": "3a4544128a3ad298f8c82c888a2bddb90fc2fa343db39abc05b87e9d5484074c",
+   "bytes": 9804,
    "script": "scripts/rescore_som.py",
-   "commit": "d5d6a36",
+   "commit": "ced4dff",
    "written": "2026-12-07",
    "inputs": {
     "model": "projects/ds-aa-som-floods/processed/discharge_daily_glofas_v5.parquet plus the EWDS extension",
