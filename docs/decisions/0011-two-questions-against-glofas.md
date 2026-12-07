@@ -52,9 +52,9 @@ comparators the page says so and gives the split.
   three figures.
 - Good: the page answers the grant's question, where an AI model adds value against what the
   frameworks use, and not a question about Google's releases.
-- Bad: the first answer rests on four mechanisms with 5, 30, 9 and 6 observed events. The
+- Bad: the first answer rests on four mechanisms with 5, 34, 9 and 6 observed events. The
   earlier headline looked larger because it pooled.
-- Bad: the year-ledger counts for the three GloFAS v4 frameworks (2 against 4 of 7 CERF
+- Bad: the year-ledger counts for the three GloFAS v4 frameworks (3 against 4 of 8 CERF
   years) carry no interval. The bootstrap in `year_ledger.py` is run for each framework and
   for all six, not for this subset.
 - Bad: the word for a mechanism is a convention. On the critical success index, which the

@@ -18,7 +18,8 @@ already run on Google's model, whose live service moved to GRRR 2026 on 30 Novem
 what that update changed for them is an appendix of the results. A code review on 3 December found ten problems in the
 analysis code; all were fixed and the tables rerun on 4 December, and pull request 4 lists
 what moved. The project lead began reviewing on 4 December and set the two-question framing
-on 7 December. The analysis itself has not been reviewed by a person yet, and the
+on 7 December. Their questions that day turned up an eleventh problem, a rounding fault in how
+borderline flood years were counted; it was fixed and the tables rerun the same day. The analysis itself has not been reviewed by a person yet, and the
 per-framework verdicts in the paper outline are still open.
 
 ## How a number gets onto the site
@@ -127,7 +128,7 @@ tables). Each stores its result under this project's prefix on the team blob
 | `reference/` | `frameworks.toml` (what each trigger reads, backtest years, return periods, leads, published numbers, what is live), `review.toml` (the framework review), `portfolio.toml`, `sources.toml` (the commits they were read at) |
 | `pages/` | the landing page and its assets |
 | `docs/decisions/` | architecture decision records (MADR) |
-| `tests/` | `fetch_glofas_recent_fakes.py`: what the GloFAS fetch does when a request fails, with the store and the blob replaced by stand-ins (`uv run tests/fetch_glofas_recent_fakes.py`) |
+| `tests/` | `fetch_glofas_recent_fakes.py`: what the GloFAS fetch does when a request fails, with the store and the blob replaced by stand-ins (`uv run tests/fetch_glofas_recent_fakes.py`). `weibull_threshold_ranks.py`: a flood level that is one of the record's own values is that value, so the year holding it reaches it (`uv run tests/weibull_threshold_ranks.py`) |
 | `docs/superpowers/specs/` | design specs |
 | `docs/grrr-2026-11.md` | Google's November 2026 release: contents, dates, questions for Google |
 | `docs/*-2026-11*.md` | dated notes from November 2026. Snapshots: their numbers were typed from that month's runs and are not regenerated. The site is current. |

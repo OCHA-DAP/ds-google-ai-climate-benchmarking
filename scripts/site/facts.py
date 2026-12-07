@@ -542,6 +542,11 @@ def somalia(C: Checks) -> dict:
             for t, conv in ((s23, "shipped"), (s26, "shipped"), (s26, "derived"))
         )
         p = one(pub, "Somalia published episodes", block="episodes", station=st)
+        spoke = lambda r: {
+            "n": integer(r["model_episodes_spoke"]),
+            "pod": opt(r["POD_spoke"]),
+            "far": opt(r["FAR_spoke"]),
+        }
         ep = lambda r: {
             "n": integer(r["model_episodes"]),
             "hits": integer(r["hits"]),
@@ -554,6 +559,8 @@ def somalia(C: Checks) -> dict:
             {
                 "station": title(st),
                 "obs": integer(b_d["obs_episodes"]),
+                "obs_spoke": integer(a_s["obs_episodes_spoke"]),
+                "g23_spoke": spoke(a_s),
                 "pub": {
                     "n": integer(p["model_episodes"]),
                     "pod": num(p["POD"]),
@@ -591,12 +598,16 @@ def somalia(C: Checks) -> dict:
         "not_repro": sorted({r["station"] for r in not_repro}),
         "max_repro_gap": max(abs(r["pub"] - r["g23_rows"]) for r in corr),
         "max_day_gap": max(abs(r["g23"] - r["g23_rows"]) for r in corr),
+        # on the repository's own levels, the convention that produced its table (decision 0009)
         "eps_repro": sum(
-            e["pub"]["n"] == e["g23"]["n"]
-            and abs(e["pub"]["pod"] - e["g23"]["pod"]) < 0.005
-            and abs(e["pub"]["far"] - e["g23"]["far"]) < 0.005
+            e["pub"]["n"] == e["g23_spoke"]["n"]
+            and e["g23_spoke"]["pod"] is not None
+            and e["g23_spoke"]["far"] is not None
+            and abs(e["pub"]["pod"] - e["g23_spoke"]["pod"]) < 0.005
+            and abs(e["pub"]["far"] - e["g23_spoke"]["far"]) < 0.005
             for e in eps
         ),
+        "spoke_counts_differ": [e for e in eps if e["obs_spoke"] != e["obs"]],
         # GRRR 2026 against GloFAS v5, both at their own quantile
         "more_caught": names([e for e in eps if e["g26d"]["hits"] > e["v5"]["hits"]]),
         "same_caught": names([e for e in eps if e["g26d"]["hits"] == e["v5"]["hits"]]),
@@ -724,6 +735,12 @@ def somalia(C: Checks) -> dict:
         "som_published_reproduced",
         out["eps_repro"] == len(eps) and out["not_repro"] == ["Dollow"],
         "the 2023 bucket through this code gives the published episode scores at every gauge and, with the lag counted in rows of the gauge record as the spoke counts it, the published daily correlation within 0.005 everywhere but Dollow",
+    )
+    C.add(
+        "som_spoke_counts_differ_only_at_bardheere",
+        [e["station"] for e in out["spoke_counts_differ"]] == ["Bardheere"]
+        and all(e["obs_spoke"] < e["obs"] for e in out["spoke_counts_differ"]),
+        "the Somalia repository's levels give a different count of gauge episodes at Bardheere only, and a lower one",
     )
     C.add(
         "som_lag_in_days_moves_little",
@@ -1265,14 +1282,9 @@ def ledger(C: Checks) -> dict:
         "pooled over the six frameworks, the difference in critical success index on EM-DAT has an interval that includes zero",
     )
     C.add(
-        "ledger_pooled_cerf_fewer_caught",
-        pc["diff"] < 0 and pc["diff_hi"] < 0,
-        "pooled over the six frameworks, GRRR 2026 catches fewer CERF years than the incumbents, with an interval that excludes zero",
-    )
-    C.add(
-        "ledger_pooled_cerf_csi_interval_ends_near_zero",
-        pc["csi_diff"] < 0 and -0.02 < pc["csi_diff_hi"] < 0.02,
-        "pooled, the critical success index on the CERF record is lower for GRRR 2026 and the upper end of the interval is within 0.02 of zero",
+        "ledger_pooled_cerf_within_noise",
+        pc["diff"] < 0 and pc["diff_lo"] <= 0 <= pc["diff_hi"] and not pc["excludes_zero"],
+        "pooled over the six frameworks, GRRR 2026 catches fewer CERF impact years than the incumbents, and the intervals of that difference and of the difference in critical success index both include zero",
     )
     led = rows("ledger/year_ledger.csv")
     som_years = lambda col: sorted(
@@ -1285,10 +1297,18 @@ def ledger(C: Checks) -> dict:
         "for Somalia the incumbent column, scored by the ledger's one rule, flags the same years as the mechanism's own backtest",
     )
     C.add(
-        "ledger_no_framework_higher",
-        not out["higher"],
-        "in no framework is GRRR 2026's critical success index higher on both records",
+        "ledger_higher_only_in_nepal_on_false_alarms",
+        out["higher"] == ["Nepal 2025"]
+        and all(
+            r["cerf"]["hits_grrr_2026"] == r["cerf"]["hits_incumbent"]
+            and r["cerf"]["fa_grrr_2026"] < r["cerf"]["fa_incumbent"]
+            and abs(r["emdat"]["csi_diff"]) < 1e-9
+            for r in table
+            if r["framework"] == "Nepal 2025"
+        ),
+        "Nepal is the one framework where GRRR 2026's critical success index is higher on a record and lower on neither: on the CERF record, where both catch as many impact years and it raises fewer false alarms",
     )
+    out["nepal"] = next(r for r in table if r["framework"] == "Nepal 2025")
     return out
 
 
@@ -1437,9 +1457,9 @@ def impact(C: Checks) -> dict:
         "against CERF allocation years at the 5-year level Google's critical success index is higher, with an interval that excludes zero",
     )
     C.add(
-        "impact_emdat_csi_within_noise",
-        not e["excludes_zero"],
-        "against EM-DAT's worst years at the 5-year level the difference in critical success index has an interval that includes zero",
+        "impact_emdat_csi_edge_at_the_limit",
+        e["csi_diff"] > 0 and abs(e["csi_diff_lo"]) < 0.005,
+        "against EM-DAT's worst years at the 5-year level Google's critical success index is the higher, and the interval of the difference starts within 0.005 of zero",
     )
     C.add(
         "impact_cerf_edge_not_at_10",
@@ -1808,6 +1828,38 @@ def questions(F: dict, C: Checks) -> dict:
         },
     }
 
+    # the years behind the humanitarian test of question 1, framework by framework
+    led, corr = rows("ledger/year_ledger.csv"), rows("ledger/impact_corr.csv")
+
+    def flagged(key: str, col: str, among: list[int]) -> list[int]:
+        on = {integer(r["year"]) for r in led if r["framework"] == key and opt(r[col]) == 1}
+        return [y for y in among if y in on]
+
+    cerf_years = []
+    for r in kinds["glofas"]:
+        c = one(
+            corr, "impact years", framework=r["key"], column="grrr_2026", impact="cerf_flood_usd"
+        )
+        ys = [integer(y) for y in c["impact_years"].split(",") if y]
+        row = {
+            "name": r["framework"].replace(" 2025", ""),
+            "window": (c["window_start"][:4], c["window_end"][:4]),
+            "years": ys,
+            "g": flagged(r["key"], "grrr_2026", ys),
+            "gl": flagged(r["key"], "incumbent", ys),
+            "fa_g": r["cerf"]["fa_grrr_2026"],
+            "fa_gl": r["cerf"]["fa_incumbent"],
+        }
+        if (len(ys), len(row["g"]), len(row["gl"])) != (
+            r["cerf"]["n_impact_years"],
+            r["cerf"]["hits_grrr_2026"],
+            r["cerf"]["hits_incumbent"],
+        ):
+            raise ValueError(
+                f"{r['key']}: the years listed do not give the counts of the paired table"
+            )
+        cerf_years.append(row)
+
     nga = next(r for r in L["table"] if r["framework"].startswith("Nigeria"))
     tcd_l = next(r for r in L["table"] if r["framework"].startswith("Chad"))
     c5 = I["c5"]
@@ -1818,6 +1870,7 @@ def questions(F: dict, C: Checks) -> dict:
         "gauge": gauge_split,
         "countries": countries,
         "chad_ledger": {"cerf": pool([tcd_l], "cerf"), "emdat": pool([tcd_l], "emdat")},
+        "cerf_years": cerf_years,
     }
     C.add(
         "q1_chad_gain_is_at_the_gauge_only",

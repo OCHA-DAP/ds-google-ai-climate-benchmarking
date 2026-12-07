@@ -18,7 +18,17 @@ intend:
 - Somalia's best-lag correlation shifts the gauge record by rows after its missing days are
   dropped, so across a gap a lag of three is not three days.
 
-Both are needed to reproduce the frameworks' published numbers. Neither should decide which
+A third came to light on 7 December 2026, when the project lead asked which years a count
+covered:
+
+- Somalia's flood level is interpolated through a logarithm and back, which does not return
+  a number exactly. Where the level is one of the record's own values, the days and years on
+  that value reach it or miss it by rounding. At Bardheere the gauge reads exactly its 3-year
+  level on many days, and the repository's level comes out a rounding above it, so its
+  published table counts 4 gauge episodes where there are 12. The benchmark used the same
+  function for every Weibull level it fits.
+
+All three are needed to reproduce the frameworks' published numbers. None should decide which
 model looks better.
 
 ## Considered options
@@ -38,6 +48,10 @@ corrected one and is used for one thing, checking the published numbers:
   exceedance.
 - Somalia: `daily_rho_ref_rowshift` in `results/rescore/som_2023.csv`. The reported
   correlations shift the gauge by calendar days.
+- Somalia's levels: `obs_episodes_spoke`, `model_episodes_spoke`, `POD_spoke` and `FAR_spoke`
+  in `results/rescore/som_*.csv`, on the level as the repository computes it
+  (`weibull_threshold(as_written=True)`). Everywhere else a level that is one of the
+  record's values is that value, so the day or year holding it reaches it.
 - Bangladesh has no published number, so it carries the corrected rule alone. Its observed
   floods are merged the same way: two runs seven days or fewer apart are one flood.
 
