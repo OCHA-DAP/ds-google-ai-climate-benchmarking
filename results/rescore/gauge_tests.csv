@@ -1,6 +1,6 @@
 framework,station,basin_role,basin_label,hybas,incumbent,test,n_obs,hits_incumbent,fa_incumbent,hits_grrr_2026,fa_grrr_2026,rho_incumbent,rho_grrr_2026,csi_incumbent,csi_grrr_2026,csi_direction
-Nigeria,Makurdi,used,containing,hybas_1120911010,GRRR 2023,"3-yr peak years at each GRDC station (the benchmark's test, not the framework's)",6,4,2,3,2,0.435294,0.394118,0.5,0.375,lower
-Nigeria,Makurdi,recorded,Nigeria spoke notebook 08,hybas_1120911340,GRRR 2023,"3-yr peak years at each GRDC station (the benchmark's test, not the framework's)",6,4,2,3,2,0.426471,0.338235,0.5,0.375,lower
+Nigeria,Makurdi,used,containing,hybas_1120911010,GRRR 2023,"3-yr peak years at each GRDC station (the benchmark's test, not the framework's)",6,4,2,3,3,0.435294,0.394118,0.5,0.333333,lower
+Nigeria,Makurdi,recorded,Nigeria spoke notebook 08,hybas_1120911340,GRRR 2023,"3-yr peak years at each GRDC station (the benchmark's test, not the framework's)",6,4,2,3,3,0.426471,0.338235,0.5,0.333333,lower
 Nigeria,Lokoja,used,"adjacent, by area",hybas_1121997920,GRRR 2023,"3-yr peak years at each GRDC station (the benchmark's test, not the framework's)",14,10,3,10,3,0.61502,0.759884,0.588235,0.588235,same
 Nigeria,Lokoja,recorded,Nigeria spoke notebook 08,hybas_1120908000,GRRR 2023,"3-yr peak years at each GRDC station (the benchmark's test, not the framework's)",14,8,5,10,3,0.601624,0.771501,0.421053,0.588235,higher
 Nigeria,Kende,used,containing,hybas_1120755270,GRRR 2023,"3-yr peak years at each GRDC station (the benchmark's test, not the framework's)",6,5,1,4,2,0.580012,0.522379,0.714286,0.5,lower

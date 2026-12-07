@@ -1369,10 +1369,10 @@
    "rows": 3
   },
   "rescore/gauge_tests.csv": {
-   "sha256": "63e2a06acdc3742d573fe95b10096b220b34b6d20e288392494a9eda5ae25726",
-   "bytes": 3699,
+   "sha256": "69cff0560623a0f36913065d90281d324e2eb41f1b12e4f43e038b249c541864",
+   "bytes": 3705,
    "script": "scripts/gauge_tests.py",
-   "commit": "d5d6a36",
+   "commit": "b71be43",
    "written": "2026-12-07",
    "inputs": {
     "rescore_tables": "results/rescore/{som,nga,npl,tcd,bgd}_*.csv"
@@ -1402,11 +1402,11 @@
    "rows": 18
   },
   "rescore/nga_2026.csv": {
-   "sha256": "cc89a3b5d9b7df08e94aa606b2b8154c3ea93e426122887a55d724506471049a",
+   "sha256": "b2d82467e2478c3f8b719256b5e8bfdf8722be659cc13f0ef18fa488a236edb6",
    "bytes": 3853,
    "script": "scripts/rescore_nga.py",
-   "commit": "4f96872",
-   "written": "2026-12-03",
+   "commit": "b71be43",
+   "written": "2026-12-07",
    "inputs": {
     "grrr": "gs://flood-forecasting/hydrologic_predictions/distributed_model_2026_11/",
     "stations": "results/stations/stations.csv",
