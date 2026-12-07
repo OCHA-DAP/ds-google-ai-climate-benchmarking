@@ -81,6 +81,18 @@ def shipped_return_periods(release: str, hybas_id: str) -> dict[float, float]:
 SAME_VALUE = 1e-12
 
 
+def at_value(level: float, values) -> float:
+    """`level`, or the one of `values` it equals to within rounding.
+
+    A level found by interpolating between the values of a record comes out a rounding above
+    or below a value it falls on, so the day or year holding that value reached the level or
+    missed it by accident. Taken as the value itself, it reaches it. Used by both estimators
+    here, the Weibull plotting position and the empirical quantile."""
+    v = np.asarray(values, dtype=float)
+    near = v[np.isclose(v, level, rtol=SAME_VALUE, atol=0.0)]
+    return float(near[np.argmin(np.abs(near - level))]) if near.size else float(level)
+
+
 def weibull_threshold(annual_max: np.ndarray, target_rp: float, as_written: bool = False) -> float:
     """Discharge at `target_rp` by Weibull plotting position, log-log interpolation.
 
@@ -106,10 +118,10 @@ def weibull_threshold(annual_max: np.ndarray, target_rp: float, as_written: bool
     thr = float(np.exp(np.interp(np.log(target_rp), np.log(rps[::-1]), np.log(vals))))
     if as_written:
         return thr
-    near = vals[np.isclose(vals, thr, rtol=SAME_VALUE, atol=0.0)]
-    return float(near[np.argmin(np.abs(near - thr))]) if near.size else thr
+    return at_value(thr, vals)
 
 
 def empirical_quantile_threshold(annual_max: pd.Series, rp: float) -> float:
-    """ds-aa-npl-flooding notebook 02.0 convention: quantile 1 - 1/rp of the annual maxima."""
-    return float(annual_max.quantile(1 - 1 / rp))
+    """ds-aa-npl-flooding notebook 02.0 convention: quantile 1 - 1/rp of the annual maxima.
+    Where that is one of the maxima it is returned as that value (`at_value`)."""
+    return at_value(float(annual_max.quantile(1 - 1 / rp)), annual_max.dropna().values)

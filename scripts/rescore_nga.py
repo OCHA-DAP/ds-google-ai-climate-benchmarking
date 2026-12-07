@@ -37,7 +37,7 @@ from scipy import stats
 sys.path.insert(0, str(Path(__file__).parent))
 import provenance
 import station_basins
-from grrr_releases import BASES, reanalysis
+from grrr_releases import BASES, empirical_quantile_threshold, reanalysis
 from stations import STATIONS
 
 import cache
@@ -143,7 +143,8 @@ def main(argv=None) -> int:
         row["n_valid_years"] = len(years)
         row["peak_rho"] = float(stats.spearmanr(ann.obs_max, ann.q_max)[0])
         for rp in RPS:
-            to, tq = ann.obs_max.quantile(1 - 1 / rp), ann.q_max.quantile(1 - 1 / rp)
+            to = empirical_quantile_threshold(ann.obs_max, rp)
+            tq = empirical_quantile_threshold(ann.q_max, rp)
             oe, qe = ann.obs_max >= to, ann.q_max >= tq
             tp, fp, fn = int((oe & qe).sum()), int((~oe & qe).sum()), int((oe & ~qe).sum())
             row[f"obs_years_{rp}yr"] = ",".join(str(y) for y in ann.index[oe])

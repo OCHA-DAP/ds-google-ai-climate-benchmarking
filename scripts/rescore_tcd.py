@@ -38,7 +38,7 @@ from scipy import stats
 sys.path.insert(0, str(Path(__file__).parent))
 import provenance
 import station_basins
-from grrr_releases import BASES, reanalysis
+from grrr_releases import BASES, empirical_quantile_threshold, reanalysis
 from incumbents import glofas_tcd_ndjamena as load_glofas_ndjamena
 
 DRE_BLOB = "pa-aa-tcd-flooding/raw/dre/tp.xls"
@@ -68,7 +68,8 @@ def score(obs: pd.Series, model: pd.Series, label: str) -> dict:
     po = o.groupby(o.index.year).agg(["max", "idxmax"])
     pm = m.groupby(m.index.year).agg(["max", "idxmax"])
     j = po.join(pm, lsuffix="_obs", rsuffix="_mod").dropna()
-    to, tm = j["max_obs"].quantile(1 - 1 / RP), j["max_mod"].quantile(1 - 1 / RP)
+    to = empirical_quantile_threshold(j["max_obs"], RP)
+    tm = empirical_quantile_threshold(j["max_mod"], RP)
     oe, me = j["max_obs"] >= to, j["max_mod"] >= tm
     days_early = j["idxmax_obs"].dt.dayofyear - j["idxmax_mod"].dt.dayofyear
     return {

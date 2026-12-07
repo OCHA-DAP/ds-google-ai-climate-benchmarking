@@ -1,4 +1,5 @@
-"""Checks of grrr_releases.weibull_threshold where the level is one of the values themselves.
+"""Checks of the two level estimators in grrr_releases where the level is one of the values
+themselves: weibull_threshold and empirical_quantile_threshold.
 
 A year is flagged when its value reaches the level. Where the level is a value of the record,
 the year that holds that value must reach it, and so must every year tied with it. The
@@ -14,6 +15,9 @@ showed, or one thing the fix must leave alone:
 - off a plotting position, with no ties, the level is the plain interpolation, unchanged;
 - asked for the level as written, it is the plain interpolation everywhere: that is what the
   Somalia repository computes, and it is kept for reproducing that repository's numbers;
+- the empirical quantile has the same fault and the same cure: where 1 - 1/rp falls on a
+  value of the record, as the 3-year level of a 16-year record does, the level is that value.
+  This was one GRDC station in Nigeria, for one model and not the other;
 - a level that falls among zeros is the floor of 0.001, and a zero year does not reach it;
 - a return period longer than the record gives no level.
 
@@ -27,6 +31,7 @@ import traceback
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
 SRC = (
     Path(sys.argv[1])
@@ -127,6 +132,16 @@ def t_as_written_is_the_plain_interpolation_everywhere():
             assert W(am, rp, as_written=True) == plain(am, rp), (
                 f"n={n} rp={rp}: not the plain level"
             )
+
+
+def t_a_quantile_level_on_a_value_is_that_value():
+    # (years, return period, years that reach the level): (n - 1) * (1 - 1 / rp) is whole
+    for n, rp, k in [(16, 3, 6), (16, 5, 4), (37, 3, 13), (36, 5, 8), (21, 5, 5), (17, 4, 5)]:
+        for _ in range(400):
+            am = pd.Series(sample(n).astype(np.float32))
+            thr = G.empirical_quantile_threshold(am, rp)
+            reached = int((am.astype(float) >= thr).sum())
+            assert reached == k, f"n={n} rp={rp}: {reached} years reach the level, not {k}"
 
 
 def t_a_level_among_zeros_is_the_floor_and_a_zero_year_does_not_reach_it():
