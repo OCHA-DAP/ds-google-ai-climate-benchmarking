@@ -39,7 +39,9 @@ not what the comparisons are against.
 - Bad: the Somalia incumbent has no record after 2023, because the earlier Google model's
   reanalysis ends there.
 - Bad: "incumbent" no longer means "what would be replaced" for the two mechanisms already
-  on the new model. The site says so at the top.
+  on the new model. The site said so at the top until 7 December 2026. Since
+  [decision 0011](0011-two-questions-against-glofas.md) those two mechanisms are in an
+  appendix of their own and enter neither headline answer.
 - The numbers moved when this was applied: on the gauge table GRRR 2026 has the higher
   critical success index at 5 of 14 stations, lower at 6 and equal at 3 (it was 4, 8 and 2).
 

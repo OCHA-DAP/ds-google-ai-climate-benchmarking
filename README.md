@@ -6,17 +6,20 @@ independent evidence base on where AI climate models add value for anticipatory 
 across the CERF portfolio, due 30 June 2027. Floods first; cyclones when Google's cyclone
 data arrives.
 
-**Status (4 Dec 2026).** The flood benchmark of Google's November 2026 release (GRRR 2026)
+**Status (7 Dec 2026).** The flood benchmark of Google's November 2026 release (GRRR 2026)
 is run and written up as a site that is built from this repository: the results, a station
 audit, a point audit, the paper outline, and every table with its provenance. The site is
-live at <https://ocha-dap.github.io/ds-google-ai-climate-benchmarking/>. The results in two lines:
-GRRR 2026 follows the gauges more closely than the models the frameworks were designed on,
-and it does not catch more of the floods that mattered. Google's live service has run GRRR
-2026 since 30 November 2026, so for the two mechanisms that read Google the practical
-question is now what changes with it. A code review on 3 December found ten problems in the
+live at <https://ocha-dap.github.io/ds-google-ai-climate-benchmarking/>. The results answer two
+questions. Would a framework that runs on GloFAS do better on Google's model? No overall
+gain: better in Chad and in Somalia's Deyr season, worse in Bangladesh, no better in Nepal.
+Across every country CERF has funded a flood response in, which model is closer to what
+happened? Google's, by a small margin. Nigeria's action trigger and Somalia's Gu windows
+already run on Google's model, whose live service moved to GRRR 2026 on 30 November 2026;
+what that update changed for them is an appendix of the results. A code review on 3 December found ten problems in the
 analysis code; all were fixed and the tables rerun on 4 December, and pull request 4 lists
-what moved. No person has reviewed the analysis or its framing yet, and the per-framework
-verdicts in the paper outline are still open.
+what moved. The project lead began reviewing on 4 December and set the two-question framing
+on 7 December. The analysis itself has not been reviewed by a person yet, and the
+per-framework verdicts in the paper outline are still open.
 
 ## How a number gets onto the site
 
@@ -53,7 +56,9 @@ compared on), [0007](docs/decisions/0007-incumbent-is-the-design-model.md) (what
 [0009](docs/decisions/0009-reproduce-with-the-frameworks-rule-score-with-the-corrected-one.md)
 (a framework's own rule is kept for reproducing its numbers, a corrected one is scored),
 [0010](docs/decisions/0010-outlets-without-a-country-code.md) (which country an outlet in a
-territory without a country code is counted with).
+territory without a country code is counted with),
+[0011](docs/decisions/0011-two-questions-against-glofas.md) (the results answer two
+questions against GloFAS, and Google's own update is an appendix).
 
 ## The site
 
