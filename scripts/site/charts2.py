@@ -250,7 +250,7 @@ def ledger() -> str:
         cc = corr.get((fw, "grrr_2026", "cerf_flood_usd")) or {}
         aa = (ce.get("aa_years_excluded") or "").replace(",", ", ") or "none"
         out.append(
-            f"<text x='{px}' y='{fy}' fill='{QUIET}' font-size='8.5'>Impact years at Weibull RP{float(rt['rp']):g} on the baseline: EM-DAT basin {(ce.get('impact_years') or 'none').replace(',', ', ')}; CERF rapid response {(cc.get('impact_years') or 'none').replace(',', ', ')}.</text>"
+            f"<text x='{px}' y='{fy}' fill='{QUIET}' font-size='8.5'>Impact years on the baseline: EM-DAT basin at Weibull RP{float(rt['rp']):g}, {(ce.get('impact_years') or 'none').replace(',', ', ')}; every CERF rapid-response year, {(cc.get('impact_years') or 'none').replace(',', ', ')}.</text>"
         )
         out.append(
             f"<text x='{px}' y='{fy + 12}' fill='{QUIET}' font-size='8.5'>Anticipatory years out of every statistic: {esc(aa)}. ± is half the bootstrap 90% interval; columns closer than that are not distinguishable.</text>"

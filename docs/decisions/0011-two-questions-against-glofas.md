@@ -55,7 +55,7 @@ comparators the page says so and gives the split.
 - Bad: the first answer rests on four mechanisms with 5, 34, 9 and 6 observed events. The
   earlier headline looked larger because it pooled.
 - Bad: the year-ledger counts for the three GloFAS v4 frameworks (3 against 4 of 8 CERF
-  years) carry no interval. The bootstrap in `year_ledger.py` is run for each framework and
+  years; 3 against 5 of 10 since decision 0012) carry no interval. The bootstrap in `year_ledger.py` is run for each framework and
   for all six, not for this subset.
 - Bad: the word for a mechanism is a convention. On the critical success index, which the
   appendix reports, Nepal is "lower" where the first screen says "no better": both models

@@ -59,7 +59,9 @@ compared on), [0007](docs/decisions/0007-incumbent-is-the-design-model.md) (what
 [0010](docs/decisions/0010-outlets-without-a-country-code.md) (which country an outlet in a
 territory without a country code is counted with),
 [0011](docs/decisions/0011-two-questions-against-glofas.md) (the results answer two
-questions against GloFAS, and Google's own update is an appendix).
+questions against GloFAS, and Google's own update is an appendix),
+[0012](docs/decisions/0012-every-cerf-allocation-year-counts-in-the-framework-test.md) (every
+CERF flood allocation year counts in the framework test).
 
 ## The site
 

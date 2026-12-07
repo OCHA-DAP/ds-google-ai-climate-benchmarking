@@ -1282,9 +1282,9 @@ def ledger(C: Checks) -> dict:
         "pooled over the six frameworks, the difference in critical success index on EM-DAT has an interval that includes zero",
     )
     C.add(
-        "ledger_pooled_cerf_within_noise",
-        pc["diff"] < 0 and pc["diff_lo"] <= 0 <= pc["diff_hi"] and not pc["excludes_zero"],
-        "pooled over the six frameworks, GRRR 2026 catches fewer CERF impact years than the incumbents, and the intervals of that difference and of the difference in critical success index both include zero",
+        "ledger_pooled_cerf_fewer_excludes_zero",
+        pc["diff"] < 0 and pc["diff_hi"] < 0 and pc["csi_diff_hi"] < 0,
+        "pooled over the six frameworks, GRRR 2026 catches fewer CERF allocation years than the incumbents, and the intervals of that difference and of the difference in critical success index both exclude zero",
     )
     led = rows("ledger/year_ledger.csv")
     som_years = lambda col: sorted(
@@ -1843,23 +1843,7 @@ def questions(F: dict, C: Checks) -> dict:
             corr, "impact years", framework=r["key"], column="grrr_2026", impact="cerf_flood_usd"
         )
         ys = [integer(y) for y in c["impact_years"].split(",") if y]
-        aa_out = {integer(float(y)) for y in c["aa_years_excluded"].split(",") if y}
-        w0, w1 = integer(c["window_start"][:4]), integer(c["window_end"][:4])
-        # every year of the window with a rapid-response flood allocation, and its US$
-        alloc = {
-            integer(x["year"]): num(x["cerf_flood_usd"])
-            for x in led
-            if x["framework"] == r["key"]
-            and w0 <= integer(x["year"]) <= w1
-            and integer(x["year"]) not in aa_out
-            and opt(x["cerf_flood_usd"])
-        }
-        if not set(ys) <= set(alloc):
-            raise ValueError(f"{r['key']}: a counted CERF year has no allocation in the ledger")
         row = {
-            "left_out": [(y, alloc[y]) for y in sorted(set(alloc) - set(ys))],
-            "level_usd": num(c["impact_threshold"]),
-            "rp": integer(float(one(rows("ledger/rates.csv"), "rate", framework=r["key"])["rp"])),
             "name": r["framework"].replace(" 2025", ""),
             "window": (c["window_start"][:4], c["window_end"][:4]),
             "aa_out": [y for y in c["aa_years_excluded"].split(",") if y],
@@ -1937,11 +1921,6 @@ def questions(F: dict, C: Checks) -> dict:
         "q2_cerf_more_caught_fewer_false_alarms",
         c5["hits_google"] > c5["hits_glofas"] and c5["fa_google"] < c5["fa_glofas"],
         "pooled over the countries at the 5-year level, Google's model flags more CERF allocation years than GloFAS v4 and raises fewer false alarms",
-    )
-    C.add(
-        "q1_cerf_rule_leaves_out_only_bangladesh_years",
-        [c["name"] for c in cerf_years if c["left_out"]] == ["Bangladesh"],
-        "of the three GloFAS v4 frameworks, the allocation-size rule leaves out CERF allocation years only in Bangladesh",
     )
     C.add(
         "q2_no_country_ties_on_rho",
