@@ -55,7 +55,7 @@ An evaluation of Google's GRR 2026 release for use in OCHA/CERF flood anticipato
 {{ figure("gauge", "Figure 2. Gauge tests, GRR 2026 against the incumbent, per station.") }}
 {{ holds("gauge_no_framework_higher_everywhere_but_chad") }}The 2026 model's CSI is higher at {{ G.n_up }} of {{ G.n_stations }} stations, lower at {{ G.n_down }} and equal at {{ G.n_same }}: higher in Chad, lower in {{ G.lower_fw|reject("equalto", "Nigeria")|map("replace", " 2025", "")|list|andlist }}, mixed in Somalia, and in Nigeria lower at {{ G.by["Nigeria"].down|word }} stations and equal at {{ G.by["Nigeria"].same|word }}.
 
-**Figure 3.** Daily agreement between GRR 2026 and GloFAS v4 at {{ A.all.n|n }} matched points, by river size.
+**Figure 3.** Daily agreement between GRR 2026 and GloFAS v4 at {{ A.all.n|n }} matched river points, by river size. The points are every river draining at least 1,000 km² in the {{ I.n_scored }} countries with a CERF rapid-response flood allocation since {{ I.first_year }}. They are not global and are not the places allocations went to.
 {{ figure("agree_rho", "Figure 3. Daily rank correlation between the two reanalyses at each matched point, by river size.") }}
 {{ holds("agree_rises_with_river_size") }}{{ holds("agree_low_pairs_mostly_dry_channels") }}Median daily correlation {{ A.small.rho_daily|dec }} on rivers under 5,000 km², {{ A.big.rho_daily|dec }} over 50,000 km². The spike near zero is {{ A.low.n_low|n }} points, {{ A.low.dry_share|pct }} of them channels that are dry in at least one model.
 

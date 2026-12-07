@@ -1348,6 +1348,7 @@ def impact(C: Checks) -> dict:
                     "fa_glofas",
                     "n_years_emdat",
                     "n_emdat_years_nonzero",
+                    "n_years_cerf",
                 )
             }
         )
@@ -1426,6 +1427,7 @@ def impact(C: Checks) -> dict:
         "variants_c": [(rp, pooled[("cerf_no_anticipatory", K, rp)]) for rp in (2, 5, 10)],
         "rho_wins": sum(e5[u]["rho_emdat_google"] > e5[u]["rho_emdat_glofas"] for u in both_rho),
         "rho_n": len(both_rho),
+        "rho_losses": sum(e5[u]["rho_emdat_google"] < e5[u]["rho_emdat_glofas"] for u in both_rho),
         "csi_wins": sum(c5[u]["csi_google"] > c5[u]["csi_glofas"] for u in cerf_ok),
         "csi_losses": sum(c5[u]["csi_google"] < c5[u]["csi_glofas"] for u in cerf_ok),
         "csi_n": len(cerf_ok),
@@ -1841,7 +1843,23 @@ def questions(F: dict, C: Checks) -> dict:
             corr, "impact years", framework=r["key"], column="grrr_2026", impact="cerf_flood_usd"
         )
         ys = [integer(y) for y in c["impact_years"].split(",") if y]
+        aa_out = {integer(float(y)) for y in c["aa_years_excluded"].split(",") if y}
+        w0, w1 = integer(c["window_start"][:4]), integer(c["window_end"][:4])
+        # every year of the window with a rapid-response flood allocation, and its US$
+        alloc = {
+            integer(x["year"]): num(x["cerf_flood_usd"])
+            for x in led
+            if x["framework"] == r["key"]
+            and w0 <= integer(x["year"]) <= w1
+            and integer(x["year"]) not in aa_out
+            and opt(x["cerf_flood_usd"])
+        }
+        if not set(ys) <= set(alloc):
+            raise ValueError(f"{r['key']}: a counted CERF year has no allocation in the ledger")
         row = {
+            "left_out": [(y, alloc[y]) for y in sorted(set(alloc) - set(ys))],
+            "level_usd": num(c["impact_threshold"]),
+            "rp": integer(float(one(rows("ledger/rates.csv"), "rate", framework=r["key"])["rp"])),
             "name": r["framework"].replace(" 2025", ""),
             "window": (c["window_start"][:4], c["window_end"][:4]),
             "aa_out": [y for y in c["aa_years_excluded"].split(",") if y],
@@ -1919,6 +1937,16 @@ def questions(F: dict, C: Checks) -> dict:
         "q2_cerf_more_caught_fewer_false_alarms",
         c5["hits_google"] > c5["hits_glofas"] and c5["fa_google"] < c5["fa_glofas"],
         "pooled over the countries at the 5-year level, Google's model flags more CERF allocation years than GloFAS v4 and raises fewer false alarms",
+    )
+    C.add(
+        "q1_cerf_rule_leaves_out_only_bangladesh_years",
+        [c["name"] for c in cerf_years if c["left_out"]] == ["Bangladesh"],
+        "of the three GloFAS v4 frameworks, the allocation-size rule leaves out CERF allocation years only in Bangladesh",
+    )
+    C.add(
+        "q2_no_country_ties_on_rho",
+        I["rho_wins"] + I["rho_losses"] == I["rho_n"] == I["n_scored"],
+        "every scored country has a rank correlation for both models, and none is tied",
     )
     C.add(
         "q2_countries_edge_is_thin",

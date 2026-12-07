@@ -201,8 +201,8 @@ def figures(F: dict) -> dict:
             "fa_gl": c5["fa_glofas"],
         },
         {
-            "name": "EM-DAT's worst flood years",
-            "sub": f"Each country's worst years for people affected by floods on EM-DAT's record, 2000 to {y1}",
+            "name": "EM-DAT's highest years for people affected",
+            "sub": f"The years with the most people affected by floods in each country, about 6 of its 25, 2000 to {y1}",
             "n": e5["n_impact_years"],
             "g": e5["hits_google"],
             "gl": e5["hits_glofas"],
@@ -225,15 +225,15 @@ def figures(F: dict) -> dict:
         "q2_pooled": charts3.caught(
             f"Flood years in the humanitarian record flagged by each model, {I['n_scored']} countries pooled",
             (
-                "A model flags a year when the share of a country's rivers in flood reaches its 5-year level.",
-                "A false alarm is a flagged year the record does not hold.",
+                "One count per country and calendar year. A model flags a year when the share of the country's river",
+                "points in flood is among its highest, about 5 of its 25 years. A false alarm is a flagged year the record does not hold.",
             ),
             q2_rows,
             "years of the record flagged",
             ("Google 2026", "GloFAS v4"),
         ),
         "q2_countries": charts3.split(
-            f"Country by country: which model sits closer to the record, {I['n_scored']} countries",
+            f"Number of countries where each model scores higher, of {I['n_scored']}",
             (
                 "CERF years by the critical success index at the 5-year level, EM-DAT by rank correlation with people affected.",
             ),
@@ -241,7 +241,7 @@ def figures(F: dict) -> dict:
                 {"label": "CERF flood-response years", **Q["countries"]["cerf"]},
                 {"label": "EM-DAT people affected", **Q["countries"]["emdat"]},
             ],
-            ("Google's model closer", "no difference", "GloFAS v4 closer"),
+            ("Google's model higher", "equal", "GloFAS v4 higher"),
         ),
         "proxy_summary": charts.proxy_summary(F["proxy"]),
         "proxy_heatmap": charts.proxy_heatmap(F["proxy"]),
@@ -279,7 +279,7 @@ def figures(F: dict) -> dict:
         "agree_rho": hist(
             "rho_daily",
             "How closely Google's model and GloFAS v4 move together from day to day, by river size",
-            f"A histogram of the matched river points, one line per size of river. Rank correlation of the two daily series, {y0} to {y1}.",
+            f"Every matched river point in the {I['n_scored']} countries with a CERF flood allocation, one line per size of river. Rank correlation of the two daily series, {y0} to {y1}.",
             (0, 0.25, 0.5, 0.75, 1.0),
             "daily Spearman correlation",
             False,
