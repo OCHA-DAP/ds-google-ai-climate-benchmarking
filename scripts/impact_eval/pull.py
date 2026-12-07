@@ -51,6 +51,7 @@ from common import (
     blob_write_parquet,
     env,
     require,
+    sync_from_blob,
 )
 import glofas_mirror as gm
 
@@ -110,6 +111,31 @@ def levels(am: np.ndarray) -> np.ndarray:
         if len(v) >= MIN_YEARS:
             out[i] = [weibull_threshold(v, rp) for rp in RPS]
     return out
+
+
+def from_annual_maxima(am_g: np.ndarray, am_f: np.ndarray) -> tuple[dict, dict, np.ndarray]:
+    """Everything that follows from the annual maxima alone: the flag columns per point-year,
+    the level, ratio and agreement columns per point, and whether the point is complete.
+    `process` uses it on a fresh read; `reflag` on the annual maxima a pull stored."""
+    lv_g, lv_f = levels(am_g), levels(am_f)
+
+    def flags(am, lv):
+        both = np.isfinite(am)[:, :, None] & np.isfinite(lv)[:, None, :]
+        return np.where(both, (am[:, :, None] >= lv[:, None, :]).astype(float), np.nan)
+
+    fl_g, fl_f = flags(am_g, lv_g), flags(am_f, lv_f)
+    py_cols, ag_cols = {}, {}
+    for k, rp in enumerate(RPS):
+        py_cols[f"flag_google_rp{rp}"] = fl_g[:, :, k].ravel()
+        py_cols[f"flag_glofas_rp{rp}"] = fl_f[:, :, k].ravel()
+        ag_cols[f"level_google_rp{rp}"] = lv_g[:, k]
+        ag_cols[f"level_glofas_rp{rp}"] = lv_f[:, k]
+        with np.errstate(invalid="ignore", divide="ignore"):
+            ag_cols[f"ratio_rp{rp}"] = lv_g[:, k] / lv_f[:, k]
+        for name, v in kappa_counts(fl_g[:, :, k], fl_f[:, :, k]).items():
+            ag_cols[f"{name}_rp{rp}"] = v
+    complete = np.isfinite(lv_g).all(axis=1) & np.isfinite(lv_f).all(axis=1)
+    return py_cols, ag_cols, complete
 
 
 def row_spearman(a: np.ndarray, b: np.ndarray) -> np.ndarray:
@@ -183,10 +209,7 @@ def process(iso3: str, pts: pd.DataFrame, g_arr, f_arr, gsl, fsl, years, batch: 
             raise ValueError(f"{iso3}: NaN on GloFAS land cells {sub.cell.values[bad][:5]} outside the known gap")
         am_g, cnt_g = annual_max(g, years)
         am_f, cnt_f = annual_max(f, years)
-        lv_g, lv_f = levels(am_g), levels(am_f)
-        fl_g = np.where(np.isfinite(am_g)[:, :, None] & np.isfinite(lv_g)[:, None, :], (am_g[:, :, None] >= lv_g[:, None, :]).astype(float), np.nan)
-        fl_f = np.where(np.isfinite(am_f)[:, :, None] & np.isfinite(lv_f)[:, None, :], (am_f[:, :, None] >= lv_f[:, None, :]).astype(float), np.nan)
-        complete = np.isfinite(lv_g).all(axis=1) & np.isfinite(lv_f).all(axis=1)
+        py_cols, ag_cols, complete = from_annual_maxima(am_g, am_f)
 
         n, ny = len(sub), len(yrs)
         py = pd.DataFrame(
@@ -200,9 +223,8 @@ def process(iso3: str, pts: pd.DataFrame, g_arr, f_arr, gsl, fsl, years, batch: 
                 "valid_days_glofas": cnt_f.ravel(),
             }
         )
-        for k, rp in enumerate(RPS):
-            py[f"flag_google_rp{rp}"] = fl_g[:, :, k].ravel()
-            py[f"flag_glofas_rp{rp}"] = fl_f[:, :, k].ravel()
+        for c, v in py_cols.items():
+            py[c] = v
         py_rows.append(py)
 
         ag = pd.DataFrame(
@@ -223,22 +245,60 @@ def process(iso3: str, pts: pd.DataFrame, g_arr, f_arr, gsl, fsl, years, batch: 
                 "mean_glofas": np.nanmean(f, axis=1),
             }
         )
-        for k, rp in enumerate(RPS):
-            kc = kappa_counts(fl_g[:, :, k], fl_f[:, :, k])
-            ag[f"level_google_rp{rp}"] = lv_g[:, k]
-            ag[f"level_glofas_rp{rp}"] = lv_f[:, k]
-            with np.errstate(invalid="ignore", divide="ignore"):
-                ag[f"ratio_rp{rp}"] = lv_g[:, k] / lv_f[:, k]
-            for name, v in kc.items():
-                ag[f"{name}_rp{rp}"] = v
+        for c, v in ag_cols.items():
+            ag[c] = v
         ag_rows.append(ag)
         print(f"  {iso3}: {min(b0 + batch, len(pts)):,}/{len(pts):,} points, {time.time() - t0:.0f}s", flush=True)
     return pd.concat(py_rows, ignore_index=True), pd.concat(ag_rows, ignore_index=True)
 
 
+def reflag(iso3: str) -> tuple[pd.DataFrame, pd.DataFrame, int]:
+    """A country's two files with every column that follows from the annual maxima rebuilt
+    from the annual maxima the files hold. Nothing is read from the two stores, so the columns
+    that come from the daily series are kept as they are. For a change to the level estimator
+    or the flag rule: about a minute a country where a pull is about ninety for all of them.
+
+    Returns the two tables and the number of point-year flags the rebuild changed."""
+    py = pd.read_parquet(require(OUT / "point_year" / f"{iso3}.parquet", "pull the country first"))
+    ag = pd.read_parquet(require(OUT / "agreement" / f"{iso3}.parquet", "pull the country first"))
+    yrs = np.arange(YEARS[0], YEARS[1] + 1)
+    n, ny = len(ag), len(yrs)
+    ids = py.gauge_id.to_numpy(dtype=object)
+    if (
+        len(py) != n * ny
+        or not (ids.reshape(n, ny) == ag.gauge_id.to_numpy(dtype=object)[:, None]).all()
+        or not (py.year.to_numpy().reshape(n, ny) == yrs).all()
+    ):
+        raise ValueError(f"{iso3}: point_year is not the point-by-year table of its agreement file")
+    am_g = py.amax_google.to_numpy().reshape(n, ny)
+    am_f = py.amax_glofas.to_numpy().reshape(n, ny)
+    if am_g.dtype != np.float32 or am_f.dtype != np.float32:
+        raise ValueError(f"{iso3}: stored annual maxima are {am_g.dtype}, a pull computes on float32")
+    py_cols, ag_cols, complete = from_annual_maxima(am_g, am_f)
+    changed = 0
+    for c, v in py_cols.items():
+        old = py[c].values
+        if not (np.isnan(old) == np.isnan(v)).all():
+            raise ValueError(f"{iso3}: {c} would gain or lose a missing value")
+        changed += int((np.nan_to_num(old) != np.nan_to_num(v)).sum())
+        py[c] = v
+    for c, v in ag_cols.items():
+        if c not in ag.columns:
+            raise ValueError(f"{iso3}: the agreement file has no column {c}")
+        ag[c] = v
+    if not (ag["complete"].values == complete).all():
+        raise ValueError(f"{iso3}: a point's completeness would change")
+    return py, ag, changed
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--countries", nargs="*", help="iso3 codes; default every country in countries.csv")
+    p.add_argument(
+        "--reflag",
+        action="store_true",
+        help="rebuild levels, flags and flag agreement from the annual maxima already pulled; reads no daily data",
+    )
     p.add_argument("--batch", type=int, default=1500)
     p.add_argument("--concurrency", type=int, default=16, help="zarr chunk fetches in flight")
     p.add_argument("--force", action="store_true", help="recompute countries whose blob files exist")
@@ -253,6 +313,21 @@ def main() -> int:
         print(f"no kept points, nothing to pull: {unknown}")
     (OUT / "point_year").mkdir(parents=True, exist_ok=True)
     (OUT / "agreement").mkdir(parents=True, exist_ok=True)
+
+    if a.reflag:
+        for iso3 in isos:
+            if iso3 in unknown:
+                continue
+            py, ag = sync_from_blob("point_year", [iso3]), sync_from_blob("agreement", [iso3])
+            if not (py and ag):
+                raise FileNotFoundError(f"{iso3}: not pulled yet, nothing to rebuild")
+            py, ag, changed = reflag(iso3)
+            py.to_parquet(OUT / "point_year" / f"{iso3}.parquet", index=False)
+            ag.to_parquet(OUT / "agreement" / f"{iso3}.parquet", index=False)
+            blob_write_parquet(py, blob_name("point_year", f"{iso3}.parquet"))
+            blob_write_parquet(ag, blob_name("agreement", f"{iso3}.parquet"))
+            print(f"{iso3}: {len(ag):,} points, {changed:,} point-year flags changed -> blob", flush=True)
+        return 0
 
     g_arr, gtime, f_arr, ftime = open_stores()
     gsl, fsl, years = windows(gtime, ftime)
