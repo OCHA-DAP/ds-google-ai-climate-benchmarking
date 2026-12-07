@@ -1239,10 +1239,10 @@
    "rows": 295
   },
   "ledger/impact_corr.csv": {
-   "sha256": "90f76e178e5f5c5093766394ff0cc55359e1f8c7656b53aa407bbfbc0316629f",
-   "bytes": 7315,
+   "sha256": "11b7d85521e02b04397e008243babf5fa1d9e78cdecdd4ba9e3ef0b5764d701a",
+   "bytes": 7107,
    "script": "scripts/year_ledger.py",
-   "commit": "d5d6a36",
+   "commit": "bcc1e9e",
    "written": "2026-12-07",
    "inputs": {
     "grrr_2023": "gs://flood-forecasting/hydrologic_predictions/model_id_8583a5c2_v0/",
@@ -1259,10 +1259,10 @@
    "rows": 60
   },
   "ledger/paired.csv": {
-   "sha256": "80548016ef76fb15e5f5691e169dff1854681458eb362efe00d2e187e2b2f5bf",
-   "bytes": 1641,
+   "sha256": "7ae8b0d2724c6c29f98b1942ced65f0827109761589282225785f9d925d06934",
+   "bytes": 1634,
    "script": "scripts/year_ledger.py",
-   "commit": "d5d6a36",
+   "commit": "bcc1e9e",
    "written": "2026-12-07",
    "inputs": {
     "grrr_2023": "gs://flood-forecasting/hydrologic_predictions/model_id_8583a5c2_v0/",
