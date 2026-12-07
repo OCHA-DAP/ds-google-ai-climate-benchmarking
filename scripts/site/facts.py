@@ -1844,6 +1844,7 @@ def questions(F: dict, C: Checks) -> dict:
         row = {
             "name": r["framework"].replace(" 2025", ""),
             "window": (c["window_start"][:4], c["window_end"][:4]),
+            "aa_out": [y for y in c["aa_years_excluded"].split(",") if y],
             "years": ys,
             "g": flagged(r["key"], "grrr_2026", ys),
             "gl": flagged(r["key"], "incumbent", ys),
