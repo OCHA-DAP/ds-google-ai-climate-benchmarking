@@ -122,7 +122,8 @@ def station(u: dict, data: dict) -> str:
     out.append(f"<rect width='{W}' height='{H}' fill='none' stroke='var(--line)'/>")
     out.append("</svg>")
     legend = [
-        f"<span><i class='sw sw-basin'></i>basin scored for GRRR 2026 ({u['hybas']}), with its outlet</span>"
+        f"<span><i class='sw sw-basin'></i>basin scored for GRRR 2026 ({u['hybas']})</span>",
+        "<span><i class='sw sw-dot'></i>outlet of that basin, at its downstream end</span>",
     ]
     for x in recorded:
         legend.append(

@@ -588,8 +588,9 @@ def bgd(B: dict) -> str:
 
 # ----------------------------------------------------------------------------- stepped histogram
 def hist(series, title, subtitle, edges, ticks, xlabel, log=False, width=760, height=250) -> str:
-    """Stepped outlines, one per series (label, colour, counts per bin, points), as shares of
-    each series on a shared axis. `edges` are the bin edges in the axis's own units."""
+    """Histograms as stepped outlines, one per series (label, colour, counts per bin, points).
+    The height is the share of the series' own points in the bin, on a shared, labelled axis.
+    `edges` are the bin edges in the axis's own units."""
     x0, x1, y0, y1 = 48, width - 16, 68, height - 44
     tx = (lambda v: math.log(v)) if log else (lambda v: v)
     lo, hi = tx(edges[0]), tx(edges[-1])
@@ -599,6 +600,19 @@ def hist(series, title, subtitle, edges, ticks, xlabel, log=False, width=760, he
     sy = lambda d: y1 - d / peak * (y1 - y0)
     out = [svg_open(width, height, title)]
     out += head(title, subtitle)
+    # the vertical axis: the share of a series' points in a bin, at up to five round steps
+    step = next(s for s in (0.01, 0.02, 0.05, 0.1, 0.2, 0.5) if peak / s <= 5)
+    for i in range(1, int(peak / step) + 1):
+        out.append(
+            f"<line x1='{x0}' x2='{x1}' y1='{sy(i * step):.1f}' y2='{sy(i * step):.1f}' stroke='{LINE}'/>"
+        )
+        out.append(
+            f"<text x='{x0 - 6}' y='{sy(i * step) + 3.5:.1f}' text-anchor='end' fill='{QUIET}' font-size='10'>{100 * i * step:g}%</text>"
+        )
+    ym = (y0 + y1) / 2
+    out.append(
+        f"<text x='11' y='{ym:.0f}' transform='rotate(-90 11 {ym:.0f})' text-anchor='middle' fill='{QUIET}' font-size='10'>share of points</text>"
+    )
     for t in ticks:
         out.append(f"<line x1='{sx(t):.1f}' x2='{sx(t):.1f}' y1='{y0}' y2='{y1}' stroke='{LINE}'/>")
         out.append(
