@@ -1778,6 +1778,7 @@ def questions(F: dict, C: Checks) -> dict:
     }
 
     nga = next(r for r in L["table"] if r["framework"].startswith("Nigeria"))
+    tcd_l = next(r for r in L["table"] if r["framework"].startswith("Chad"))
     c5 = I["c5"]
     out = {
         "rows": rows_,
@@ -1785,7 +1786,14 @@ def questions(F: dict, C: Checks) -> dict:
         "ledger": ledger_split,
         "gauge": gauge_split,
         "countries": countries,
+        "chad_ledger": {"cerf": pool([tcd_l], "cerf"), "emdat": pool([tcd_l], "emdat")},
     }
+    C.add(
+        "q1_chad_gain_is_at_the_gauge_only",
+        all(out["chad_ledger"][k]["g"] == out["chad_ledger"][k]["inc"] for k in ("cerf", "emdat"))
+        and out["chad_ledger"]["cerf"]["fa_g"] > out["chad_ledger"]["cerf"]["fa_inc"],
+        "at Chad's threshold Google's model flags as many CERF and EM-DAT years as GloFAS, and raises more false alarms on the CERF record",
+    )
     C.add(
         "q1_better_in_chad_and_somalia_deyr",
         by_word["better"] == ["Chad", "Somalia, Deyr season"],

@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: proposed
 date: 2026-12-07
 ---
 
@@ -25,7 +25,10 @@ point of the work was never to compare Google's two releases.
 
 ## Decision
 
-Chosen option: two questions, decided by the project lead on 7 December 2026.
+Chosen option: two questions. The project lead asked for this framing on 7 December 2026:
+the two questions, each Google against GloFAS, with Google's own update in an appendix. The
+rest of this record is proposed and has not been reviewed: which mechanisms count under the
+first question, and the rule that gives each one its word.
 
 1. If a framework swapped GloFAS for Google's model, would it be better? Answered for each
    mechanism that runs on GloFAS and has a gauge test: Chad, Nepal and Bangladesh on GloFAS
@@ -57,6 +60,9 @@ comparators the page says so and gives the split.
 - Bad: the word for a mechanism is a convention. On the critical success index, which the
   appendix reports, Nepal is "lower" where the first screen says "no better": both models
   catch 1 of 9 crossings and Google's raises more false alarms.
+- Bad: a word describes the gauge test only. Chad is "better" at N'Djamena, and at its
+  threshold both models flag the same CERF and EM-DAT years, Google's with more false alarms
+  on the CERF record. The first screen says so beside the word.
 - The paper outline keeps its summary lines, which still quote the pooled tallies. The
   project lead asked for it to be left as it is; it should follow this decision when its
   per-framework verdicts are written.
