@@ -189,13 +189,11 @@ def figures(F: dict) -> dict:
 
     y0, y1 = I["years"]
     Q, c5, e5 = F["q"], I["c5"], I["e5"]
-    q1_rows = [
-        {**r, "sub": f"{r['event']} at {r['where']}", "gl_name": r["glofas"]} for r in Q["rows"]
-    ]
+    q1_rows = [{**r, "sub": r["desc"], "gl_name": r["glofas"]} for r in Q["rows"]]
     q2_rows = [
         {
             "name": "Years CERF funded a flood response",
-            "sub": f"rapid-response allocations, {I['first_year']} to {y1}",
+            "sub": f"Every year with a CERF rapid-response flood allocation in a country, {I['first_year']} to {y1}",
             "n": c5["n_impact_years"],
             "g": c5["hits_google"],
             "gl": c5["hits_glofas"],
@@ -204,7 +202,7 @@ def figures(F: dict) -> dict:
         },
         {
             "name": "EM-DAT's worst flood years",
-            "sub": f"by people affected, 2000 to {y1}",
+            "sub": f"Each country's worst years for people affected by floods on EM-DAT's record, 2000 to {y1}",
             "n": e5["n_impact_years"],
             "g": e5["hits_google"],
             "gl": e5["hits_glofas"],
@@ -214,13 +212,14 @@ def figures(F: dict) -> dict:
     ]
     return {
         "q1": charts3.caught(
-            "Observed floods caught at each framework's gauge, by Google's 2026 model and by GloFAS",
+            "Floods recorded at the frameworks' river gauges, and how many each model also shows",
             (
-                "Each framework's own gauge test, run on each model's simulation of past years.",
-                "A false alarm is a flood in the model that the gauge record does not show.",
+                "A flood here is one measured at a real river gauge, by the framework's own definition. A model catches it",
+                "when its simulation of the past shows a flood at about the same time. A false alarm is a flood in the",
+                "model that the gauge did not record.",
             ),
             q1_rows,
-            "observed floods caught",
+            "recorded floods the model catches",
             ("Google 2026", "GloFAS"),
         ),
         "q2_pooled": charts3.caught(

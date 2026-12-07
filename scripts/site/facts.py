@@ -1681,18 +1681,49 @@ def questions(F: dict, C: Checks) -> dict:
         "fa26": deyr["fa26"],
         "fa_inc": deyr["fa_inc"],
     }
-    # name, reference key, where, what counts as an observed event, the gauge-test row
+    # name, reference key, where, what counts as a flood on the gauge record, that record in a
+    # sentence, the gauge-test row
+    T, N = F["tcd"], F["npl"]
     spec = [
-        ("Chad", "tcd-2025", "N'Djamena", "flood years", tcd),
-        ("Somalia, Deyr season", "som", f"{S['n_gauges']} gauges", "flood episodes", som),
-        ("Nepal", "npl-2025", "Chatara", "danger-level crossings", npl),
-        ("Bangladesh", "bgd-2025", "Bahadurabad", "severe floods", bgd),
+        (
+            "Chad",
+            "tcd-2025",
+            "N'Djamena",
+            "flood years",
+            f"Years the measured river level at N'Djamena reached its 1-in-4-year level, {T['first']} to {T['last']}",
+            tcd,
+        ),
+        (
+            "Somalia, Deyr season",
+            "som",
+            f"{S['n_gauges']} gauges",
+            "flood episodes",
+            f"Times a river gauge rose above its 1-in-3-year level in the Deyr season, at {S['n_gauges']} gauges",
+            som,
+        ),
+        (
+            "Nepal",
+            "npl-2025",
+            "Chatara",
+            "danger-level crossings",
+            f"Times the measured river level at Chatara crossed the official danger level, up to {N['chatara_end']}",
+            npl,
+        ),
+        (
+            "Bangladesh",
+            "bgd-2025",
+            "Bahadurabad",
+            "severe floods",
+            "Severe floods at the Bahadurabad gauge, as the framework defines them",
+            bgd,
+        ),
     ]
     rows_ = [
         {
             "name": name,
             "where": where,
             "event": event,
+            "desc": desc,
             "glofas": r["incumbent"],
             "runs_on": ref[key]["runs_on"]["value"],
             "n": r["n"],
@@ -1702,7 +1733,7 @@ def questions(F: dict, C: Checks) -> dict:
             "fa_gl": r["fa_inc"],
             "word": _verdict(r["h26"], r["h_inc"], r["fa26"], r["fa_inc"]),
         }
-        for name, key, where, event, r in spec
+        for name, key, where, event, desc, r in spec
     ]
     by_word = {
         w: [r["name"] for r in rows_ if r["word"] == w]
@@ -1798,6 +1829,12 @@ def questions(F: dict, C: Checks) -> dict:
         "q1_better_in_chad_and_somalia_deyr",
         by_word["better"] == ["Chad", "Somalia, Deyr season"],
         "at their own gauge tests Google's model catches at least as many observed floods as GloFAS with no more false alarms in Chad and in Somalia's Deyr season, and in no other mechanism",
+    )
+    C.add(
+        "q1_better_means_more_caught",
+        all(r["g"] > r["gl"] for r in rows_ if r["word"] == "better")
+        and all(r["g"] < r["gl"] for r in rows_ if r["word"] == "worse"),
+        "where Google's model is called better it catches more of the recorded floods than GloFAS, and where worse, fewer",
     )
     C.add(
         "q1_worse_in_bangladesh",

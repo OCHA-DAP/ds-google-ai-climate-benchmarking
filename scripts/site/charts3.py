@@ -26,10 +26,11 @@ def caught(
     title: str, subtitles: tuple[str, ...], rows: list[dict], what: str, names: tuple[str, str]
 ) -> str:
     """rows: name, sub, n, g, gl, fa_g, fa_gl, and optionally gl_name for a row whose second
-    model is not `names[1]`. `what` heads the bars. The first model is Google's."""
-    w, rh = 760, 56
+    model is not `names[1]`. `sub` says in plain words what is counted and has a line to
+    itself. `what` heads the bars. The first model is Google's."""
+    w, rh = 760, 90
     top = 46 + 14 * len(subtitles)
-    x0, x1, xfa = 340, 612, 728
+    x0, x1, xfa = 104, 560, 700
     h = top + rh * len(rows) + 30
     out = [svg_open(w, h, title, size=12), *head(title, *subtitles)]
     out.append(f"<text x='{x0}' y='{top - 8}' fill='{QUIET}' font-size='11'>{esc(what)}</text>")
@@ -38,20 +39,17 @@ def caught(
     )
     for i, r in enumerate(rows):
         y = top + i * rh
-        # the row's label shares its line with the model's name: stop if it would run into it
-        # (widths estimated from the character count: about 6.6 units a character in the
-        # name's size and weight, 5.7 in the smaller text, 6 in the model's name)
-        room = x0 - 8 - 6.0 * max(len(names[0]), len(r.get("gl_name", names[1]))) - 18
-        if 5.7 * len(r["sub"]) > room or 6.6 * len(r["name"]) > room:
-            raise ValueError(f"{r['name']!r} / {r['sub']!r}: too long for the label column")
+        # widths are estimated from the character count, about 5.7 units a character at this size
+        if 5.7 * len(r["sub"]) > w - 16:
+            raise ValueError(f"{r['name']!r}: its description is too long for one line")
         out.append(f"<line x1='8' x2='{w - 8}' y1='{y}' y2='{y}' stroke='{LINE}'/>")
         out.append(
-            f"<text x='8' y='{y + 23}' fill='{INK}' font-size='13' font-weight='600'>{esc(r['name'])}</text>"
+            f"<text x='8' y='{y + 22}' fill='{INK}' font-size='13' font-weight='600'>{esc(r['name'])}</text>"
         )
-        out.append(f"<text x='8' y='{y + 40}' fill='{QUIET}' font-size='11'>{esc(r['sub'])}</text>")
+        out.append(f"<text x='8' y='{y + 39}' fill='{QUIET}' font-size='11'>{esc(r['sub'])}</text>")
         pair = (
-            (names[0], C26, r["g"], r["fa_g"], y + 12),
-            (r.get("gl_name", names[1]), INC, r["gl"], r["fa_gl"], y + 32),
+            (names[0], C26, r["g"], r["fa_g"], y + 50),
+            (r.get("gl_name", names[1]), INC, r["gl"], r["fa_gl"], y + 68),
         )
         for label, col, k, fa, by in pair:
             bw = (x1 - x0) * k / r["n"]
