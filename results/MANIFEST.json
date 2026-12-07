@@ -85,11 +85,11 @@
    "rows": 288
   },
   "impact_eval/agreement_summary.csv": {
-   "sha256": "2cc0013e76004cdd2502d234de2126bc40559273ac40a807c9431c4eb0389518",
-   "bytes": 38932,
+   "sha256": "ed91f012c6922184075d97587d674d998a40fa4278b9ba7a40d2f37a82d75c91",
+   "bytes": 38929,
    "script": "scripts/impact_eval/agreement.py",
-   "commit": "d0e5849",
-   "written": "2026-12-04",
+   "commit": "d5d6a36",
+   "written": "2026-12-07",
    "inputs": {
     "agreement": "projects/ds-google-ai-climate-benchmarking/processed/impact_eval/agreement/ (pull.py)",
     "countries": 59,
@@ -139,11 +139,11 @@
    "rows": 18
   },
   "impact_eval/impact_stats.csv": {
-   "sha256": "10c9786e4bca1ee880649e2fe2957b13b00c19a66b9f89d753749ef8d707f0e6",
-   "bytes": 59428,
+   "sha256": "9b5ba7c5dfa3dd30da56e278272410c893b04eebf12010a8c7037bec8e1a4766",
+   "bytes": 59383,
    "script": "scripts/impact_eval/score.py",
-   "commit": "d0e5849",
-   "written": "2026-12-04",
+   "commit": "d5d6a36",
+   "written": "2026-12-07",
    "inputs": {
     "point_year": "projects/ds-google-ai-climate-benchmarking/processed/impact_eval/point_year/ (pull.py)",
     "emdat_snapshot": "2025-09-16",
@@ -1216,11 +1216,11 @@
    "rows": 61
   },
   "impact_eval/top_emdat_years.csv": {
-   "sha256": "f7b9e063f5f8377e6ac9ab34ae12d0df29eef0edf522ec852bced55230b865d2",
-   "bytes": 16872,
+   "sha256": "1d249a830121b2b19df1fe1e5f6748a34c2ea3c9d9155502d360b5b8c1f726d9",
+   "bytes": 16857,
    "script": "scripts/impact_eval/score.py",
-   "commit": "d0e5849",
-   "written": "2026-12-04",
+   "commit": "d5d6a36",
+   "written": "2026-12-07",
    "inputs": {
     "point_year": "projects/ds-google-ai-climate-benchmarking/processed/impact_eval/point_year/ (pull.py)",
     "emdat_snapshot": "2025-09-16",
@@ -1239,11 +1239,11 @@
    "rows": 295
   },
   "ledger/impact_corr.csv": {
-   "sha256": "19f2679a89435c47bd79cb285757db015ea9a52792c0c324f545a44aec7ab9e8",
-   "bytes": 7295,
+   "sha256": "90f76e178e5f5c5093766394ff0cc55359e1f8c7656b53aa407bbfbc0316629f",
+   "bytes": 7315,
    "script": "scripts/year_ledger.py",
-   "commit": "d0e5849",
-   "written": "2026-12-04",
+   "commit": "d5d6a36",
+   "written": "2026-12-07",
    "inputs": {
     "grrr_2023": "gs://flood-forecasting/hydrologic_predictions/model_id_8583a5c2_v0/",
     "grrr_2026": "gs://flood-forecasting/hydrologic_predictions/distributed_model_2026_11/",
@@ -1259,11 +1259,11 @@
    "rows": 60
   },
   "ledger/paired.csv": {
-   "sha256": "8b495701b62f8e8f0a454b086a3958c5e2d34b6a88d2483c2099e1190c038432",
-   "bytes": 1629,
+   "sha256": "80548016ef76fb15e5f5691e169dff1854681458eb362efe00d2e187e2b2f5bf",
+   "bytes": 1641,
    "script": "scripts/year_ledger.py",
-   "commit": "d0e5849",
-   "written": "2026-12-04",
+   "commit": "d5d6a36",
+   "written": "2026-12-07",
    "inputs": {
     "grrr_2023": "gs://flood-forecasting/hydrologic_predictions/model_id_8583a5c2_v0/",
     "grrr_2026": "gs://flood-forecasting/hydrologic_predictions/distributed_model_2026_11/",
@@ -1369,11 +1369,11 @@
    "rows": 3
   },
   "rescore/gauge_tests.csv": {
-   "sha256": "2288a4a8fabf9c73aa2ba36629da1bda4cf9f3032f99bdd995186825beb403c9",
-   "bytes": 3700,
+   "sha256": "63e2a06acdc3742d573fe95b10096b220b34b6d20e288392494a9eda5ae25726",
+   "bytes": 3699,
    "script": "scripts/gauge_tests.py",
-   "commit": "d0e5849",
-   "written": "2026-12-04",
+   "commit": "d5d6a36",
+   "written": "2026-12-07",
    "inputs": {
     "rescore_tables": "results/rescore/{som,nga,npl,tcd,bgd}_*.csv"
    },
@@ -1456,11 +1456,11 @@
    "rows": 22
   },
   "rescore/som_2023.csv": {
-   "sha256": "9fbc494c11a7193e7750c462fb50e4bcb0a3760e6f347cb905148229fdb82ddc",
-   "bytes": 15907,
+   "sha256": "9c4b99d4d6c7d6e6b7cd5420aa08ce80b4f51f8e9da464c48eefc5f71eef02d7",
+   "bytes": 15936,
    "script": "scripts/rescore_som.py",
-   "commit": "d0e5849",
-   "written": "2026-12-04",
+   "commit": "d5d6a36",
+   "written": "2026-12-07",
    "inputs": {
     "model": "gs://flood-forecasting/hydrologic_predictions/model_id_8583a5c2_v0/",
     "stations": "results/stations/stations.csv",
@@ -1483,11 +1483,11 @@
    "rows": 140
   },
   "rescore/som_2026.csv": {
-   "sha256": "f02eb9a1512ad23741683d8797b7e07ca413753efeadb206d054dff4e7c7b177",
-   "bytes": 15555,
+   "sha256": "6dc718294c75c4adc3ed1e5bcc86bbf62859f01b36adf7f8a0fa7631ac7cbc42",
+   "bytes": 15574,
    "script": "scripts/rescore_som.py",
-   "commit": "d0e5849",
-   "written": "2026-12-04",
+   "commit": "d5d6a36",
+   "written": "2026-12-07",
    "inputs": {
     "model": "gs://flood-forecasting/hydrologic_predictions/distributed_model_2026_11/",
     "stations": "results/stations/stations.csv",
@@ -1510,11 +1510,11 @@
    "rows": 140
   },
   "rescore/som_glofas_v5.csv": {
-   "sha256": "db5a3e53ff0f862c8fdd0f4305a42a517e2def63cbd31045d58b65bd8eec67ee",
-   "bytes": 9068,
+   "sha256": "e4eaaacf291a63cd4de89945bcd2c5992cdde85dc5e219e5ee456e0a1d478d7a",
+   "bytes": 9081,
    "script": "scripts/rescore_som.py",
-   "commit": "d0e5849",
-   "written": "2026-12-04",
+   "commit": "d5d6a36",
+   "written": "2026-12-07",
    "inputs": {
     "model": "projects/ds-aa-som-floods/processed/discharge_daily_glofas_v5.parquet plus the EWDS extension",
     "stations": "results/stations/stations.csv",
