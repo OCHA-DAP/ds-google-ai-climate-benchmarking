@@ -455,6 +455,11 @@ IMPACT = [  # (impact column, first year the source covers)
     ("emdat_basin", EMDAT_FROM),
     ("cerf_flood_usd", 2006),
 ]
+# Impact years of a measure. EM-DAT has people affected in most years, so its impact years are
+# the years reaching the Weibull level at the framework's return period. A CERF rapid-response
+# flood allocation is itself the record that a flood needed a response, so every allocation
+# year is an impact year, as in the country evaluation (decision 0012).
+ANY_AMOUNT = {"cerf_flood_usd"}
 BOOT = 1000
 
 
@@ -483,9 +488,10 @@ def impact_stats(
     the framework's pair window (`pair_window`): the baseline years both models of the key pair
     cover, minus the years the framework's own anticipatory allocation was made, since that
     allocation is the framework firing and rapid response under-reads in those years. The
-    impact years are fixed once per framework and measure on that window: the years whose
-    amount reaches the empirical Weibull level at the framework's return period. Years a source
-    covers but has no record for count as zero.
+    impact years are fixed once per framework and measure on that window: for EM-DAT the years
+    whose amount reaches the empirical Weibull level at the framework's return period, for CERF
+    every year with an allocation (`ANY_AMOUNT`; `impact_threshold` is blank there). Years a
+    source covers but has no record for count as zero.
 
     - rho: Spearman of the 0/1 flag against the amount, with a bootstrap 90% interval over years.
     - hits / misses / false_alarms against the impact years, over the window years the column has.
@@ -503,10 +509,14 @@ def impact_stats(
             years, aa_out = pair_window(d, start, b0, b1)
             w = d[d.year.isin(years)].set_index("year")
             amount = w[imp].fillna(0.0).astype(float)
-            thr = weibull_threshold(amount.values, rp) if len(w) >= 8 else np.nan
-            impact_years = (
-                {int(y) for y in amount.index[amount >= thr]} if not np.isnan(thr) else set()
-            )
+            if imp in ANY_AMOUNT:
+                thr = np.nan
+                impact_years = {int(y) for y in amount.index[amount > 0]} if len(w) >= 8 else set()
+            else:
+                thr = weibull_threshold(amount.values, rp) if len(w) >= 8 else np.nan
+                impact_years = (
+                    {int(y) for y in amount.index[amount >= thr]} if not np.isnan(thr) else set()
+                )
             for col in FLAG_COLS:
                 have = [y for y in years if pd.notna(w.loc[y, col])]
                 x = w.loc[have, col].astype(float).values
