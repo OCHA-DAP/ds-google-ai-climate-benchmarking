@@ -48,7 +48,7 @@ The rule, for each model and each hit in the 5-year test:
   the year's floods name, at least one half have a day at or above their level inside that
   flood's own window. One flood's units are never paired with another flood's dates. A
   year is not checked for place when one of its floods names no unit (39% of country-years
-  in 2020 to 2024, 1 to 4% before), or when the named units hold no river point.
+  in 2020 to 2024, at most 4% before), or when the named units hold no river point.
 - **CERF has no place.** The feed records no location, and its descriptive text is filled
   on 55% of applications. CERF hits are checked for time only.
 - **Two widths.** W = 30 and W = 60 days, both reported.
