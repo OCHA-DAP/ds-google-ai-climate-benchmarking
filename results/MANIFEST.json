@@ -142,7 +142,7 @@
    "sha256": "8c5ff8a066d391b7009c504e44c48c84bd1d5bf852f9a99de84b740c9dffcec1",
    "bytes": 131608,
    "script": "scripts/impact_eval/score_timing.py",
-   "commit": "798ade8",
+   "commit": "ad236e4",
    "written": "2026-12-08",
    "inputs": {
     "spells": "ds-google-ai-climate-benchmarking/processed/impact_eval/spells/ (pull_spells.py)",
@@ -155,7 +155,7 @@
      60
     ],
     "share_for_in_window": 0.5,
-    "countries_scored": 8,
+    "countries_scored": 24,
     "countries_of_the_test": 59
    },
    "rows": 4914
@@ -1241,7 +1241,7 @@
    "sha256": "16f567e653120602a891e3e4c5131aa5014bffcbf07cca5a646ba53b871d1611",
    "bytes": 5024,
    "script": "scripts/impact_eval/score_timing.py",
-   "commit": "798ade8",
+   "commit": "ad236e4",
    "written": "2026-12-08",
    "inputs": {
     "spells": "ds-google-ai-climate-benchmarking/processed/impact_eval/spells/ (pull_spells.py)",
@@ -1254,16 +1254,16 @@
      60
     ],
     "share_for_in_window": 0.5,
-    "countries_scored": 8,
+    "countries_scored": 24,
     "countries_of_the_test": 59
    },
    "rows": 131
   },
   "impact_eval/timing_countries.csv": {
-   "sha256": "b6dd93b8715cf0f84064f45364d99438f05759bb598da2003b84b7e71828240c",
-   "bytes": 190,
+   "sha256": "34acfe0009e8f13fd15aeb76d788cac27ea586113111398a7befe3d2176646b0",
+   "bytes": 489,
    "script": "scripts/impact_eval/score_timing.py",
-   "commit": "798ade8",
+   "commit": "ad236e4",
    "written": "2026-12-08",
    "inputs": {
     "spells": "ds-google-ai-climate-benchmarking/processed/impact_eval/spells/ (pull_spells.py)",
@@ -1276,16 +1276,16 @@
      60
     ],
     "share_for_in_window": 0.5,
-    "countries_scored": 8,
+    "countries_scored": 24,
     "countries_of_the_test": 59
    },
-   "rows": 8
+   "rows": 24
   },
   "impact_eval/timing_hits.csv": {
-   "sha256": "85de65fe6553b6267c31c27e35fd6e4de01bc8762d6db8d9eb7218f6620d7158",
-   "bytes": 8735,
+   "sha256": "ded7befa0cf13b225de84b96ff54bc32297df1b8570e9435244ced9bc9d1a6df",
+   "bytes": 24516,
    "script": "scripts/impact_eval/score_timing.py",
-   "commit": "798ade8",
+   "commit": "ad236e4",
    "written": "2026-12-08",
    "inputs": {
     "spells": "ds-google-ai-climate-benchmarking/processed/impact_eval/spells/ (pull_spells.py)",
@@ -1298,10 +1298,10 @@
      60
     ],
     "share_for_in_window": 0.5,
-    "countries_scored": 8,
+    "countries_scored": 24,
     "countries_of_the_test": 59
    },
-   "rows": 126
+   "rows": 346
   },
   "impact_eval/top_emdat_years.csv": {
    "sha256": "1d249a830121b2b19df1fe1e5f6748a34c2ea3c9d9155502d360b5b8c1f726d9",
