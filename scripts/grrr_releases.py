@@ -75,21 +75,53 @@ def shipped_return_periods(release: str, hybas_id: str) -> dict[float, float]:
     return out
 
 
-def weibull_threshold(annual_max: np.ndarray, target_rp: float) -> float:
+# Two levels closer than this, relatively, are the same value: far above the rounding of a
+# logarithm and its inverse (about 1e-16), far below the spacing of any two values scored
+# (single-precision flows differ by 6e-8 or more, counts of people or dollars by more).
+SAME_VALUE = 1e-12
+
+
+def at_value(level: float, values) -> float:
+    """`level`, or the one of `values` it equals to within rounding.
+
+    A level found by interpolating between the values of a record comes out a rounding above
+    or below a value it falls on, so the day or year holding that value reached the level or
+    missed it by accident. Taken as the value itself, it reaches it. Used by both estimators
+    here, the Weibull plotting position and the empirical quantile."""
+    v = np.asarray(values, dtype=float)
+    near = v[np.isclose(v, level, rtol=SAME_VALUE, atol=0.0)]
+    return float(near[np.argmin(np.abs(near - level))]) if near.size else float(level)
+
+
+def weibull_threshold(annual_max: np.ndarray, target_rp: float, as_written: bool = False) -> float:
     """Discharge at `target_rp` by Weibull plotting position, log-log interpolation.
 
     Same estimator as ds-aa-som-floods `src/utils.weibull_threshold`. NaN when the target
     exceeds the record length (no extrapolation).
+
+    Where the level is one of the values themselves it is returned as that value. That is the
+    case when the target falls on a plotting position ((n + 1) / k for a whole k), or between
+    two tied values. The interpolation goes through a logarithm and back, which does not
+    return a number exactly, so without this the year that defines the level reached it or
+    missed it by rounding, and with it every tied year.
+
+    `as_written=True` gives the interpolated level with no such correction, which is what
+    ds-aa-som-floods computes. It is for reproducing that repository's published numbers and
+    nothing else (decision 0009).
     """
     am = np.sort(np.asarray(annual_max, dtype=float))[::-1]
     n = len(am)
     rps = (n + 1) / np.arange(1, n + 1)
     if target_rp > rps[0]:
         return float("nan")
-    lo = np.log(np.maximum(am[::-1], 1e-3))
-    return float(np.exp(np.interp(np.log(target_rp), np.log(rps[::-1]), lo)))
+    vals = np.maximum(am[::-1], 1e-3)
+    thr = float(np.exp(np.interp(np.log(target_rp), np.log(rps[::-1]), np.log(vals))))
+    if as_written:
+        return thr
+    return at_value(thr, vals)
 
 
 def empirical_quantile_threshold(annual_max: pd.Series, rp: float) -> float:
-    """ds-aa-npl-flooding notebook 02.0 convention: quantile 1 - 1/rp of the annual maxima."""
-    return float(annual_max.quantile(1 - 1 / rp))
+    """ds-aa-npl-flooding notebook 02.0 convention: quantile 1 - 1/rp of the annual maxima.
+    Where that is one of the maxima it is returned as that value (`at_value`)."""
+    return at_value(float(annual_max.quantile(1 - 1 / rp)), annual_max.dropna().values)

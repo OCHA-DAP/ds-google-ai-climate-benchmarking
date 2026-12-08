@@ -17,6 +17,7 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "site"))  # `esc` lives with the site's charts
 from charts import esc
 from glofas_mirror_viz import CSS as VIZ_CSS
 from glofas_mirror_viz import section as viz_section

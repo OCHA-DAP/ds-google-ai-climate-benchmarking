@@ -6,90 +6,161 @@ independent evidence base on where AI climate models add value for anticipatory 
 across the CERF portfolio, due 30 June 2027. Floods first; cyclones when Google's cyclone
 data arrives.
 
-**Status (4 Nov 2026):** stock-take and data checks. No benchmark protocol has been
-agreed yet; see [the stock-take](docs/stock-take-2026-11-03.md) for the working note the
-team is commenting on, and [docs/grrr-2026-11.md](docs/grrr-2026-11.md) for what we know
-about Google's November 2026 data release.
+**Status (7 Dec 2026).** The flood benchmark of Google's November 2026 release (GRRR 2026)
+is run and written up as a site that is built from this repository: the results, a station
+audit, a point audit, the paper outline, and every table with its provenance. The site is
+live at <https://ocha-dap.github.io/ds-google-ai-climate-benchmarking/>. The results answer two
+questions. Would a framework that runs on GloFAS do better on Google's model? No overall
+gain: better in Chad and in Somalia's Deyr season, worse in Bangladesh, no better in Nepal.
+Across every country CERF has funded a flood response in, which model is closer to what
+happened? Google's, by a small margin. Nigeria's action trigger and Somalia's Gu windows
+already run on Google's model, whose live service moved to GRRR 2026 on 30 November 2026;
+what that update changed for them is an appendix of the results. A code review on 3 December found ten problems in the
+analysis code; all were fixed and the tables rerun on 4 December, and pull request 4 lists
+what moved. The project lead began reviewing on 4 December and set the two-question framing
+on 7 December. Their questions that day turned up an eleventh problem, a rounding fault in how
+borderline flood years were counted; it was fixed and the tables rerun the same day. The analysis itself has not been reviewed by a person yet, and the
+per-framework verdicts in the paper outline are still open.
 
-## The plan the team agreed
+## How a number gets onto the site
 
-1. **Check the new Google release.** Google published a new model and dataset in
-   November 2026 (reanalysis 1981 to 2025, reforecast 2016 to 2025, leads 0 to 10 days,
-   every HydroBasins sub-basin). Confirm the reforecast and reanalysis follow the same
-   pattern over the same dates before using either. Done for the identity at lead 0 and
-   for coverage; the per-lead check is the first analysis task.
-2. **Framework by framework, which can be evaluated against Google.** Subset to where
-   Google has usable output at the framework's trigger station. The dataset has a basin
-   for every CERF country; whether the basin at the station is any good is the question.
-3. **Framework by framework, what each used and how it was evaluated.** Gauge data where
-   it exists, and the humanitarian impact record that was brought in, formally or in
-   charts: EM-DAT affected people and past CERF rapid-response flood allocations.
-4. **If the reforecast is too short, use the reanalysis as its proxy.** Only where the
-   step-1 check shows the lead-L reforecast tracks the reanalysis at that basin. It does
-   in Somalia (rank correlation 0.99) and not in Taraba, Nigeria (0.59).
+```
+sources     Google's public bucket, the team blob, the shared drive, EM-DAT, the CERF feed
+   │        scripts/*.py          need credentials; run by a person, stage by stage
+   ▼
+results/    small derived tables. Committed. Written only through scripts/provenance.py,
+            which records each file in results/MANIFEST.json: hash, script, commit, inputs.
+reference/  facts read from documents (what each trigger reads, backtest years, published
+            numbers). Committed, hand-maintained, each with a quoted passage from a public
+            source, checked at the commit it was read at (reference/sources.toml).
+   │        scripts/site/         Jinja2 and markdown-it only; no network, no credentials
+   ▼
+_site/      the Pages site. Built in CI. Not committed.
+```
 
-## What is here
+Three rules hold it together, and CI enforces each:
+
+1. **No table is edited by hand.** `scripts/provenance.py --strict` fails if a file in
+   `results/` does not match its manifest entry, or was written from uncommitted code.
+2. **No fact without a source.** `scripts/check_reference.py` opens every source at its
+   pinned commit and fails if a quoted passage is not there.
+3. **No sentence the tables do not support.** Every number in the site's text is a template
+   variable, and every qualitative statement ("higher at every gauge", "within noise") is a
+   named check in `scripts/site/facts.py`. If a rerun makes a statement false, the build
+   stops and names the sentence to rewrite.
+
+Decisions: [0005](docs/decisions/0005-results-reference-site.md) (these layers and the
+site), [0006](docs/decisions/0006-station-basin-rule.md) (which Google basin a station is
+compared on), [0007](docs/decisions/0007-incumbent-is-the-design-model.md) (what
+"incumbent" means), [0008](docs/decisions/0008-impact-windows-start-with-the-impact-record.md)
+(EM-DAT is scored from 2000),
+[0009](docs/decisions/0009-reproduce-with-the-frameworks-rule-score-with-the-corrected-one.md)
+(a framework's own rule is kept for reproducing its numbers, a corrected one is scored),
+[0010](docs/decisions/0010-outlets-without-a-country-code.md) (which country an outlet in a
+territory without a country code is counted with),
+[0011](docs/decisions/0011-two-questions-against-glofas.md) (the results answer two
+questions against GloFAS, and Google's own update is an appendix),
+[0012](docs/decisions/0012-every-cerf-allocation-year-counts-in-the-framework-test.md) (every
+CERF flood allocation year counts in the framework test),
+[0013](docs/decisions/0013-timing-check-on-the-country-test.md) (proposed: a timing check
+on the country test's hits).
+
+## The site
 
 | Path | What |
 |---|---|
-| `docs/stock-take-2026-11-03.md` | Export of the team's working note (a Claude Doc; the live version is the doc, this copy is for the record) |
-| `docs/grrr-2026-11.md` | Google's November 2026 release: contents, dates, the lead-0 identity, coverage in the CERF countries, caveats, questions for Google |
-| `docs/decisions/` | Architecture decision records (MADR) |
-| `docs/superpowers/specs/` | Design specs, once the protocol is agreed |
-| `scripts/grrr_2026_11.py` | Open the public GRRR release anonymously, fetch one basin, verify the lead-0 identity |
-| `scripts/check_grrr_coverage.py` | Map every basin outlet to a country, count basins with and without predictions, sample time series for missing values |
-| `scripts/stations.py` | The trigger stations of the flood frameworks, one entry per station and season, with the Flood Hub id or coordinates each framework uses |
-| `scripts/map_stations.py` | Map each station to a sub-basin of the release: identity for Flood Hub ids (they share the HydroBASINS numbering), largest river within 10 km for real gauges, flagged for a human check |
-| `scripts/proxy_check.py` | Is the reanalysis a proxy for the reforecast? Per station and lead 1 to 10: daily and seasonal-peak Spearman, bootstrap interval, reforecast-to-reanalysis ratio above the 2-yr level. Results in `docs/proxy-check-2026-11.md` |
-| `scripts/grrr_releases.py` | One loader for both public releases (2023 bucket, November 2026), so a re-score runs the same code on each |
-| `scripts/rescore_som.py` | Somalia: GRRR reanalysis against the SWALIM gauges, best-lag daily Spearman and RP3 episode POD/FAR, reproducing `ds-aa-som-floods` notebooks 02 and 06 |
-| `scripts/rescore_npl.py` | Nepal: model exceedance events against DHM danger-level crossings at RP2 and RP5, reproducing `ds-aa-npl-flooding` book chapter 05, GloFAS v4 included |
-| `scripts/rescore_nga.py` | Nigeria: GRRR reanalysis against GRDC observed discharge, daily and annual-peak Spearman and 3/5-yr exceedance F1, reproducing `ds-aa-nga-flooding` notebook 08, both releases on the years both cover (1981–2023). Results of all three in `docs/rescore-2026-11.md` |
-| `scripts/rescore_tcd.py` | Chad: model annual peaks at N'Djamena against the DRE observed level, 4-yr exceedance years, peak correlation and days early, reproducing the 2025 document's annex; GloFAS v4 included |
-| `scripts/rescore_bgd.py` | Bangladesh: GRRR and GloFAS v4 reanalysis events above RP5 against FFWC severe floods (danger level + 0.85 m for 3 days) at Bahadurabad |
-| `scripts/incumbents.py` | The model each framework actually ran on, as daily reanalysis series: GloFAS v4 at Bahadurabad, Chatara/Chisapani and N'Djamena, GloFAS v5 at the Somali gauges; labels and trigger-source lines per framework |
-| `scripts/fetch_glofas_recent.py` | Extends each incumbent GloFAS series past the spoke copy's end from the Copernicus Early Warning Data Store (same version, same cell; requests queue there for hours, so it submits all then polls). `outputs/glofas_recent.parquet`, appended by `incumbents.py` |
-| `scripts/glofas_mirror.py` | Mirror the GloFAS v4 consolidated reanalysis from EWDS into the team blob as one sharded (cell, time) Zarr over every land cell (`global/glofas/v4/reanalysis/`), one whole-globe year per request; bronze netCDFs, static ECMWF files and a cell index beside it. Meant to run in Azure (single-node job policy); decision: `docs/decisions/0003` |
-| `scripts/glofas_mirror_check.py` | Verify the mirror the way a consumer reads it: index invariants, store layout, per-year load records, year join, exact equality with the spokes' own GloFAS copies at Chatara, N'Djamena and Bahadurabad, read cost from blob, bytes. `outputs/glofas_mirror/check.json`, `series.csv`, `landmask.png` |
-| `scripts/page/glofas_mirror_page.py` | The experiment page built from those files, `outputs/glofas_mirror/index.html`, published as the "GloFAS v4 Mirror" artifact |
-| `scripts/page/` | The working page: `build.py` aggregates the step-1 coverage outputs (`data.py`), adds the incumbent legs to the rescore summary (`summary.py`), draws every figure as inline SVG from the `outputs/` files (`charts.py`) and writes `outputs/page/index.html`, which is published as the Claude artifact. Decision: `docs/decisions/0002`; `gauge.py` reduces each framework's own gauge test to the same 2x2 as the impact side (`outputs/rescore_gauge_2x2.csv`) |
-| `scripts/year_ledger.py` | Year by year per framework: the framework's backtest, the model it ran on, each Google release's reanalysis at the framework's level, the observed record, EM-DAT affected and CERF flood allocations, plus each column's correlation with them and, for the key pair, the 2x2 over framework-years (impact years caught, false alarms, CSI) with bootstrap intervals. `outputs/year_ledger.csv`, `year_ledger_rates.csv`, `year_ledger_impact_corr.csv`, `year_ledger_paired.csv` |
+| `/` | landing page, one card per product (`pages/`) |
+| `/benchmark/` | the results: the release, the frameworks, the station rule, reanalysis as a stand-in for forecasts, the gauge tests, the test against the humanitarian record in every country CERF has funded a flood response in, the year-by-year annex |
+| `/stations/` | station audit: the rule, and a map and verdict for each station |
+| `/points/` | point audit: the matched river points of every country in the wider test |
+| `/outline/` | the paper outline, with its tables and figures generated |
+| `/data/` | every results table, with the script that wrote it and what it was computed from |
 
-## Running
+```bash
+uv sync --only-group site                         # Jinja2 and markdown-it-py; nothing else
+uv run --only-group site scripts/site/build.py    # writes _site/
+python3 -m http.server -d _site 8000
+```
+
+The workflow builds on every pull request and deploys on a push when the repository variable
+`PAGES_ENABLED` is `true` (it is, since 3 December 2026). Until the branch `reproducible-site`
+is merged it deploys from that branch, because `main` is still empty; the two places to edit
+after the merge are named at the top of
+[`.github/workflows/pages.yml`](.github/workflows/pages.yml). Convention:
+`ds-knowledge-base/methods/static-data-apps.md`. More in [`pages/README.md`](pages/README.md).
+
+## Rerunning the analysis
 
 ```bash
 uv sync
-uv run scripts/grrr_2026_11.py subhybas_1121902040          # one basin, prints shapes and the identity check
-uv run scripts/check_grrr_coverage.py --iso NGA SOM NPL     # coverage for named countries, writes outputs/
-uv run scripts/map_stations.py                              # outputs/stations_mapped.csv
-uv run scripts/proxy_check.py                               # outputs/proxy_check.csv, needs the mapping first
-uv run scripts/rescore_npl.py --release 2026                # also 2023; needs AA_DATA_DIR
-uv run scripts/rescore_som.py --release 2026                # needs DSCI_AZ_BLOB_DEV_SAS
-uv run scripts/rescore_nga.py --release 2026                # needs DSCI_AZ_BLOB_DEV_SAS
-uv run scripts/rescore_tcd.py --release 2026                # needs DSCI_AZ_BLOB_DEV_SAS
-uv run scripts/rescore_bgd.py --release 2026                # needs AA_DATA_DIR; also runs the GloFAS v4 leg
-uv run scripts/rescore_som.py --release glofas_v5           # the Somalia proposal's GloFAS v5 leg
-uv run scripts/fetch_glofas_recent.py                       # needs ~/.cdsapirc; hours of EWDS queue, resumable
-uv run scripts/year_ledger.py                               # needs blob and AA_DATA_DIR; writes outputs/year_ledger.csv
-uv run scripts/page/build.py                                # the working page, outputs/page/index.html, from the outputs above
+uv run scripts/pipeline.py --list              # the stages, what each runs and writes
+uv run scripts/pipeline.py                     # every stage, in order (about 15 minutes)
+uv run scripts/pipeline.py --from rescore      # that stage and everything after it
+uv run scripts/pipeline.py --check --strict    # results/ against its manifest
+uv run scripts/check_reference.py              # reference/ against its sources, at the pins
+uv run scripts/check_reference.py --latest     # have the sources moved on since?
 ```
 
+Every stage but `site` reads remote data: `DSCI_AZ_BLOB_DEV_SAS` for the team blob,
+`AA_DATA_DIR` for the shared drive. The Google releases are public and read anonymously.
+The analysis stages refuse to run while `scripts/` or `reference/` have uncommitted
+changes, so that every table is recorded against the commit that wrote it.
+
+| Stage | Scripts | Writes |
+|---|---|---|
+| `coverage` | `check_grrr_coverage.py` | `results/coverage/`: what the two Google releases hold, basins per portfolio country, missing values |
+| `stations` | `map_stations.py` (`stations.py`, `basins.py`) | `results/stations/`: the Google basin of every station, its drainage-area check, map data |
+| `proxy` | `proxy_check.py` | `results/proxy/`: reforecast against reanalysis by lead at each trigger station |
+| `rescore` | `rescore_som.py`, `rescore_npl.py`, `rescore_nga.py`, `rescore_tcd.py`, `rescore_bgd.py`, `gauge_tests.py` | `results/rescore/`: each framework's own gauge test on each model, and the one table across them |
+| `ledger` | `year_ledger.py` (`incumbents.py`, `cerf.py`) | `results/ledger/`: year by year per framework against EM-DAT and CERF |
+| `impact` | `impact_eval/` | `results/impact_eval/`: GRRR 2026 and GloFAS v4 against the impact record, country by country |
+| `site` | `site/build.py` | `_site/` |
+
+Not run by the pipeline, because they refresh an input rather than compute from one:
+`fetch_glofas_recent.py` (extends the GloFAS series from the Copernicus Early Warning Data
+Store; hours of queueing), `cerf.py --fetch` (a new dated copy of the public CERF feed),
+`impact_eval/pull.py` (both reanalyses at every matched point; about 90 minutes),
+`impact_eval/pull_spells.py` (the same read, kept as the dates each point is in flood; about
+two hours), `impact_eval/admin_units.py --fetch` (a new dated copy of FAO's GAUL 2015 admin
+units, which are the codes EM-DAT names a flood's place by),
+`rescore_som.py --snapshot-published` (a new dated copy of the Somalia spoke's published
+tables). Each stores its result under this project's prefix on the team blob
+(`projects/ds-google-ai-climate-benchmarking/`), and `scripts/cache.py` refills the local
+`cache/` from there.
+
+## What else is here
+
+| Path | What |
+|---|---|
+| `reference/` | `frameworks.toml` (what each trigger reads, backtest years, return periods, leads, published numbers, what is live), `review.toml` (the framework review), `portfolio.toml`, `sources.toml` (the commits they were read at) |
+| `pages/` | the landing page and its assets |
+| `docs/decisions/` | architecture decision records (MADR) |
+| `tests/` | `fetch_glofas_recent_fakes.py`: what the GloFAS fetch does when a request fails, with the store and the blob replaced by stand-ins (`uv run tests/fetch_glofas_recent_fakes.py`). `weibull_threshold_ranks.py`: a flood level that is one of the record's own values is that value, so the year holding it reaches it (`uv run tests/weibull_threshold_ranks.py`) |
+| `docs/superpowers/specs/` | design specs |
+| `docs/grrr-2026-11.md` | Google's November 2026 release: contents, dates, questions for Google |
+| `docs/*-2026-11*.md` | dated notes from November 2026. Snapshots: their numbers were typed from that month's runs and are not regenerated. The site is current. |
+| `scripts/glofas_mirror*.py`, `scripts/page/glofas_mirror_*.py` | the GloFAS v4 reanalysis mirror on the team blob and its experiment page (decision 0003) |
+
 The Google data is public (CC-BY-4.0) and read anonymously from
-`gs://flood-forecasting/hydrologic_predictions/distributed_model_2026_11/`. No credentials
-needed. The reforecast store is 156 GB and the reanalysis 64 GB; the scripts read one
-128-basin chunk at a time and never download the whole thing.
+`gs://flood-forecasting/hydrologic_predictions/distributed_model_2026_11/`. The reforecast
+store is 156 GB and the reanalysis 64 GB; the scripts read one 128-basin chunk at a time.
+EM-DAT (CRED, UCLouvain) is used under its terms for non-commercial use; `results/` holds
+yearly country totals derived from it, never event records. For the six framework countries
+it also holds the months in which a flood with people affected started, to mark them on a
+timeline (decision 0013).
 
 ## Related
 
 - [ds-knowledge-base](https://github.com/OCHA-DAP/ds-knowledge-base): the frameworks
-  (`frameworks/*-flooding/`), the Somalia multi-source analysis, trigger-design and
-  return-period methods. This repo is a spoke of that hub.
+  (`frameworks/*-flooding/`), the Somalia analysis, trigger-design and return-period
+  methods. This repository is a spoke of that hub; `reference/` quotes it.
+- [ds-aa-som-floods](https://github.com/OCHA-DAP/ds-aa-som-floods) and
+  [ds-aa-nga-flooding](https://github.com/OCHA-DAP/ds-aa-nga-flooding): the two mechanisms
+  that read Google. Each replayed its own trigger on the new model in November 2026; the
+  results page cites both replays and checks its own numbers against them.
+- [ds-aa-npl-flooding](https://github.com/OCHA-DAP/ds-aa-npl-flooding),
+  [pa-aa-tcd-flooding](https://github.com/OCHA-DAP/pa-aa-tcd-flooding),
+  [pa-aa-bgd-flooding](https://github.com/OCHA-DAP/pa-aa-bgd-flooding): the gauge tests
+  rerun here.
 - [ds-google-flood-hub](https://github.com/OCHA-DAP/ds-google-flood-hub): the live Flood
-  Forecasting API, its gauges and events. Live forecasts are gauge-keyed; this release is
-  HydroBasins-keyed. Mapping between the two is open work.
-- [ds-aa-nga-flooding](https://github.com/OCHA-DAP/ds-aa-nga-flooding),
-  [ds-aa-som-floods](https://github.com/OCHA-DAP/ds-aa-som-floods),
-  [ds-aa-npl-flooding](https://github.com/OCHA-DAP/ds-aa-npl-flooding): the three
-  existing Google-vs-GloFAS comparisons.
-- Google's reading notebook for the release (a Colab shared with the team): the source for
-  the dataset description in `docs/grrr-2026-11.md`.
+  Forecasting API.

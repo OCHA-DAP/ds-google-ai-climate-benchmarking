@@ -1,5 +1,7 @@
 # Re-scoring the frameworks' own evaluations on the November 2026 release, 4–5 Nov 2026
 
+> **Snapshot of 4–5 November 2026.** The numbers below were typed from that week's runs and are not regenerated. Several have since moved: the stations are on audited basins (decision 0006) and Somalia's comparison model follows its adopted design (decision 0007). The current numbers are on the site, built from `results/` (`uv run scripts/site/build.py`, page `/benchmark/`).
+
 Step 2 of the replication plan, five frameworks. The comparison that matters is GRRR November 2026 against the model each framework actually ran on, the incumbent (`scripts/incumbents.py`): the GRRR 2023 bucket (`model_id_8583a5c2_v0`) for Nigeria 2026 and one leg of the Somalia proposal; GloFAS v4 for Chad, Nepal and Bangladesh; GloFAS v5 as the Somalia proposal's other leg; the ABN gauge alone for Niger. Each script runs the same code on every model from its own reanalysis, so every table reads: the number the team published, the incumbent through this code, the 2023 bucket, the 2026 release (`distributed_model_2026_11`). Where the reproduction matches the published number the method is right and the rest is like-for-like. The GloFAS side carries the same reanalysis-as-proxy caveat as the Google side: the Somalia spoke found GloFAS v4 drifting to about 0.9 of its reanalysis by lead 12, and no GloFAS v5 reforecast exists to test. Scripts: `scripts/rescore_{som,npl,nga,tcd,bgd}.py`, loaders `scripts/grrr_releases.py` and `scripts/incumbents.py`; raw results `outputs/rescore_*.csv`.
 
 ## Somalia: GRRR reanalysis against the SWALIM gauges
@@ -78,39 +80,41 @@ Reproduces book chapter 05 of `ds-aa-npl-flooding`: DHM crossings of the danger 
 
 ## Nigeria: GRRR reanalysis against GRDC observed discharge
 
-Reproduces notebook 08 on the multistate branch of `ds-aa-nga-flooding`: GRDC daily discharge from blob, daily Spearman on overlapping days, wet-season (Jul–Nov) annual maxima with the notebook's completeness filters (≥120 wet-season days, no gap over 14 days in Aug–Oct, ≥15 valid years), empirical 3-yr and 5-yr thresholds on each side, hits, false alarms, misses and F1. The notebook's GRDC-to-gauge mapping is carried as is; Lokoja and Wuroboki have two candidate basins each and both are shown. Years are limited to 1981–2023, the years both releases cover in full.
+Reproduces notebook 08 on the multistate branch of `ds-aa-nga-flooding`: GRDC daily discharge from blob, daily Spearman on overlapping days, wet-season (Jul–Nov) annual maxima with the notebook's completeness filters (≥120 wet-season days, no gap over 14 days in Aug–Oct, ≥15 valid years), empirical 3-yr and 5-yr thresholds on each side, hits, false alarms, misses and F1. The GRDC-to-basin mapping is the audited one (`docs/station-audit-2026-11.md`): Lokoja moved to the basin below the Benue confluence (2.07M km², the GloFAS area at the gauge; the notebook's 1.73M basin was above it), Kende to the outlet 0.3 km from the gauge, Wuroboki to the outlet 10 km from the GRDC station (the framework's Wuroboki Flood Hub gauge is 47 km downstream of it), Ibi to the outlet 2.4 km away; the notebook's choices stay as labelled second rows. Years are limited to 1981–2023, the years both releases cover in full.
 
 | Station | basin | years | daily ρ 23 / 26 | peak ρ published / 23 / 26 | 3-yr hits/FA/misses 23 → 26 | F1 3-yr 23 / 26 | F1 5-yr 23 / 26 | note |
 |---|---|---|---|---|---|---|---|---|
-| Makurdi | `1120911340` | 16 | 0.85 / 0.94 |  0.43 / 0.34 | 4/2/2 → 3/2/3 | 0.67 / 0.55 | 0.25 / 0.50 |  |
-| Umaisha | `1120904190` | – | 0.74 / 0.80 | – | – | – | – | excluded: only 8 valid wet-season years |
-| Lokoja | `1120908000` | 37 | 0.69 / 0.80 |  0.60 / 0.77 | 8/5/6 → 10/3/4 | 0.59 / 0.74 | 0.50 / 0.75 | notebook's first choice |
-| Lokoja | `1120909890` | 37 | 0.69 / 0.80 |  0.61 / 0.78 | 8/5/6 → 10/3/4 | 0.59 / 0.74 | 0.50 / 0.75 | notebook's alternative |
-| Kende | `1120750570` | 17 | 0.83 / 0.70 |  0.45 / 0.52 | 4/2/2 → 4/2/2 | 0.67 / 0.67 | 0.75 / 0.75 |  |
+| Makurdi | `1120911340` | 16 | 0.85 / 0.94 | 0.43 / 0.34 | 4/2/2 → 3/2/3 | 0.67 / 0.55 | 0.25 / 0.50 |  |
+| Umaisha | `1120904190` | – | 0.74 / 0.80 | – / – | – → – | – / – | – / – | excluded: only 8 valid wet-season years |
+| Lokoja | `1121997920` | 37 | 0.68 / 0.85 | 0.62 / 0.76 | 10/3/4 → 10/3/4 | 0.74 / 0.74 | 0.62 / 0.75 | audited: below the Benue confluence, 2.07M km2 |
+| Lokoja | `1120908000` | 37 | 0.69 / 0.80 | 0.60 / 0.77 | 8/5/6 → 10/3/4 | 0.59 / 0.74 | 0.50 / 0.75 | notebook's choice: above the confluence, 1.73M km2 |
+| Kende | `1120755270` | 17 | 0.82 / 0.72 | 0.58 / 0.52 | 5/1/1 → 4/2/2 | 0.83 / 0.67 | 0.75 / 0.75 | audited: outlet 0.3 km from the gauge |
+| Kende | `1120750570` | 17 | 0.83 / 0.70 | 0.45 / 0.52 | 4/2/2 → 4/2/2 | 0.67 / 0.67 | 0.75 / 0.75 | notebook's choice: 17 km upstream, 171k km2 |
 | Yidere Bode | `1120755820` | 36 | 0.85 / 0.80 | 0.76 (KB page) 0.76 / 0.82 | 10/2/2 → 8/4/4 | 0.83 / 0.67 | 0.62 / 0.62 |  |
-| Wuroboki | `1121971560` | – | 0.55 / 0.44 | – | – | – | – | excluded: only 8 valid wet-season years; notebook's first choice |
-| Wuroboki | `1120842550` | – | 0.52 / 0.53 | – | – | – | – | excluded: only 8 valid wet-season years; notebook's alternative; the 2025 trigger gauge |
-| Ibi | `1120887720` | – | 0.89 / 0.93 | – | – | – | – | excluded: only 9 valid wet-season years |
-| Baro | `1120870480` | – | 0.52 / 0.58 | – | – | – | – | excluded: only 8 valid wet-season years |
-| Onitsha | `1120975380` | – | 0.75 / 0.92 | – | – | – | – | excluded: only 7 valid wet-season years; not QA'd in the notebook |
+| Wuroboki | `1120845060` | – | 0.52 / 0.53 | – / – | – → – | – / – | – / – | excluded: only 8 valid wet-season years; audited: outlet 10 km from the gauge |
+| Wuroboki | `1120842550` | – | 0.52 / 0.53 | – / – | – → – | – / – | – / – | excluded: only 8 valid wet-season years; the 2025 trigger gauge, 47 km downstream of the GRDC station |
+| Ibi | `1120893370` | – | 0.86 / 0.93 | – / – | – → – | – / – | – / – | excluded: only 9 valid wet-season years; audited: outlet 2.4 km from the gauge |
+| Ibi | `1120887720` | – | 0.89 / 0.93 | – / – | – → – | – / – | – / – | excluded: only 9 valid wet-season years; notebook's choice: 30 km away, 233k km2 |
+| Baro | `1120877700` | – | 0.51 / 0.61 | – / – | – → – | – / – | – / – | excluded: only 8 valid wet-season years; audited: outlet 4.8 km from the gauge |
+| Onitsha | `1120975380` | – | 0.75 / 0.92 | – / – | – → – | – / – | – / – | excluded: only 7 valid wet-season years; not QA'd in the notebook |
 
 **Reading.** Both releases are scored on the years both cover in full, 1981–2023 (the 2023 bucket starts 1 January 1980 and ends 23 December 2023; the 2026 release starts 31 December 1980 and runs to 30 December 2025), so the comparison is paired. The 2023 column gives the published annual-peak Spearman of 0.76 at Yidere Bode. Four of the nine GRDC stations pass the notebook's completeness filters; Wuroboki, Umaisha, Ibi, Baro and Onitsha have 7–9 valid years and are reported for daily correlation only. On the 2026 release the annual-peak correlation rises at Yidere Bode (0.76 → 0.82), Lokoja (0.60 → 0.77) and Kende (0.45 → 0.52) and falls at Makurdi (0.43 → 0.34); daily correlation rises at Makurdi and Lokoja and falls at Kende and Yidere Bode. The 3-yr exceedance agreement improves at Lokoja (F1 0.59 → 0.74), is unchanged at Kende (0.67) and worsens at Yidere Bode (0.83 → 0.67) and Makurdi (0.67 → 0.55). Mixed, on 16–37 years per station; no single direction.
 
 ## Chad: model annual peaks at N'Djamena against the DRE observed level
 
-Reproduces `pa-aa-tcd-flooding/exploration/dre_glofas.md` and the 2025 document's annex: annual peak of the DRE observed level at N'Djamena (station TP) and of the model, 2003–2022 with 2006 and 2008 dropped for incomplete observations (18 years); the 4-yr level on each side as the quantile 1 − 1/4 of the annual peaks; years each side flags; Spearman of the peaks; mean days the model peak precedes the observed peak. GloFAS v4 reanalysis from the repo's processed blob is run through the same code. The GRRR basin is the largest river within 10 km of the GloFAS cell (`hybas_1120734190`), not yet confirmed.
+Reproduces `pa-aa-tcd-flooding/exploration/dre_glofas.md` and the 2025 document's annex: annual peak of the DRE observed level at N'Djamena (station TP) and of the model, 2003–2022 with 2006 and 2008 dropped for incomplete observations (18 years); the 4-yr level on each side as the quantile 1 − 1/4 of the annual peaks; years each side flags; Spearman of the peaks; mean days the model peak precedes the observed peak. GloFAS v4 reanalysis from the repo's processed blob is run through the same code. The GRRR basin was first taken as the largest river within 10 km of the GloFAS cell (`hybas_1120734190`, the Chari above the Logone confluence, 515k km²); the station audit of 17 Nov 2026 (`docs/station-audit-2026-11.md`) replaced it with `hybas_1121923540`, the Chari below the confluence (604k km², matching the GloFAS cell's 603k), and the numbers here are from that basin.
 
 | Model | years | observed 4-yr years | model 4-yr years | hits of 5 | false negatives | false positives | peak ρ | days early, mean |
 |---|---|---|---|---|---|---|---|---|
 | GloFAS v4 reanalysis (published: 3 of 5, FN 2019 2020, FP 2003 2005, 31 d early) | 18 | 2010,2012,2019,2020,2022 | 2003,2005,2010,2012,2022 | 3 | 2019,2020 | 2003,2005 | 0.69 | 31 |
-| GRRR, 2023 bucket | 18 | 2010,2012,2019,2020,2022 | 2010,2012,2019,2020,2022 | 5 | none | none | 0.83 | 20 |
-| GRRR, November 2026 release | 18 | 2010,2012,2019,2020,2022 | 2012,2018,2019,2020,2022 | 4 | 2010 | 2018 | 0.74 | 31 |
+| GRRR, 2023 bucket | 18 | 2010,2012,2019,2020,2022 | 2003,2010,2012,2020,2022 | 4 | 2019 | 2003 | 0.82 | 20 |
+| GRRR, November 2026 release | 18 | 2010,2012,2019,2020,2022 | 2012,2018,2019,2020,2022 | 4 | 2010 | 2018 | 0.73 | 30 |
 
 **Reading.** The framework runs on GloFAS v4, and GloFAS through this code gives the document's numbers exactly. Against it, the November 2026 release flags 4 of 5 (catches 2019 and 2020, misses 2010, adds 2018), peak ρ 0.74 against 0.69, and the same 31-day lead on the observed peak: better than the incumbent on years flagged, level on timing. The 2023 bucket was better still, the same five years as the gauge with no miss and no false alarm, ρ 0.83, 20 days early. Eighteen years and five flood years.
 
 ## Bangladesh: GRRR reanalysis events against FFWC severe floods at Bahadurabad
 
-Observed events from the FFWC record on the shared drive: water level at or above the danger level (19.5 m) plus 0.85 m for three consecutive days, as the framework defines a severe flood; seven events, 1988, 2012, 2016, 2017, 2019 and two in 2020 (the 1987–2019 file holds only days above the danger level, which is enough for this definition but not for annual peaks). Model events above RP5, collapsed with a 7-day gap, matched within ±7 days, 1987–2020. No published detection figure for this station is on the KB page. The incumbent is GloFAS v4 at Bahadurabad (the framework was calibrated on v3.1 and runs on v4), from the spoke's station-extracted yearly files on the shared drive (1979–2022), scored the same way at the quantile 1 − 1/5 of its own annual maxima. Basin `hybas_4121501030`, largest river within 10 km, 2-yr flow 69,700 m³/s, plausible for the Jamuna but unconfirmed.
+Observed events from the FFWC record on the shared drive: water level at or above the danger level (19.5 m) plus 0.85 m for three consecutive days, as the framework defines a severe flood; seven events, 1988, 2012, 2016, 2017, 2019 and two in 2020 (the 1987–2019 file holds only days above the danger level, which is enough for this definition but not for annual peaks). Model events above RP5, collapsed with a 7-day gap, matched within ±7 days, 1987–2020. No published detection figure for this station is on the KB page. The incumbent is GloFAS v4 at Bahadurabad (the framework was calibrated on v3.1 and runs on v4), from the spoke's station-extracted yearly files on the shared drive (1979–2022), scored the same way at the quantile 1 − 1/5 of its own annual maxima. Basin `hybas_4121501030`, 514k km² against the GloFAS cell's 513k, confirmed by the station audit of 17 Nov 2026.
 
 | Release | RP5 convention | threshold m³/s | observed events | model events | matched | misses | false alarms |
 |---|---|---|---|---|---|---|---|

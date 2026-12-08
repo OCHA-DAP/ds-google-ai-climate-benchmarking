@@ -1,0 +1,19 @@
+period,subtype,events,affected
+2000-2004,Coastal flood,13,1478650.0
+2000-2004,Flash flood,63,14643963.0
+2000-2004,Flood (General),57,9652518.0
+2000-2004,Riverine flood,210,207439175.0
+2005-2009,Coastal flood,10,7916178.0
+2005-2009,Flash flood,87,14146282.0
+2005-2009,Flood (General),26,466708.0
+2005-2009,Riverine flood,380,125764526.0
+2010-2014,Flash flood,51,26820179.0
+2010-2014,Flood (General),5,3067069.0
+2010-2014,Riverine flood,355,103890112.0
+2015-2019,Flash flood,101,29507382.0
+2015-2019,Flood (General),255,79279248.0
+2015-2019,Riverine flood,75,25689334.0
+2020-2024,Flash flood,85,20859821.0
+2020-2024,Flood (General),397,135816503.0
+2020-2024,Glacial lake outburst flood,4,88559.0
+2020-2024,Riverine flood,14,303000.0
