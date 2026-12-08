@@ -120,6 +120,9 @@ Not run by the pipeline, because they refresh an input rather than compute from 
 `fetch_glofas_recent.py` (extends the GloFAS series from the Copernicus Early Warning Data
 Store; hours of queueing), `cerf.py --fetch` (a new dated copy of the public CERF feed),
 `impact_eval/pull.py` (both reanalyses at every matched point; about 90 minutes),
+`impact_eval/pull_spells.py` (the same read, kept as the dates each point is in flood; about
+two hours), `impact_eval/admin_units.py --fetch` (a new dated copy of FAO's GAUL 2015 admin
+units, which are the codes EM-DAT names a flood's place by),
 `rescore_som.py --snapshot-published` (a new dated copy of the Somalia spoke's published
 tables). Each stores its result under this project's prefix on the team blob
 (`projects/ds-google-ai-climate-benchmarking/`), and `scripts/cache.py` refills the local

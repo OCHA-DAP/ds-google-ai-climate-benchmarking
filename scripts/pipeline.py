@@ -26,6 +26,10 @@ Not run from here, because they refresh an input rather than compute from one:
     scripts/impact_eval/pull.py         both reanalyses at 75,000 points (about 90 minutes);
                                         its per-country files are on the project blob and the
                                         `impact` stage reads them from there
+    scripts/impact_eval/pull_spells.py  the same read, kept as the dates each point is in flood
+                                        (about two hours); also on the project blob
+    scripts/impact_eval/admin_units.py --fetch
+                                        stores a new dated copy of FAO's GAUL 2015 admin units
 """
 
 from __future__ import annotations
@@ -86,6 +90,8 @@ STAGES: list[tuple[str, str, list[list[str]]]] = [
             [S + "impact_eval/countries.py"],
             [S + "impact_eval/points.py"],
             [S + "impact_eval/score.py", "--from-blob"],
+            [S + "impact_eval/admin_units.py"],
+            [S + "impact_eval/score_timing.py", "--from-blob"],
             [S + "impact_eval/agreement.py", "--from-blob"],
             [S + "impact_eval/point_maps.py"],
         ],
