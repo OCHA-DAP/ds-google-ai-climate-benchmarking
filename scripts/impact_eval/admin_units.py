@@ -41,6 +41,8 @@ import pandas as pd
 from common import OUT, PROJECT_PREFIX, blob_exists, kept_points, publish_table, require
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from paths import CACHE
+
 import cache
 
 WFS = "https://data.apps.fao.org/map/gsrv/gsrv1/gaul/wfs"
@@ -82,14 +84,19 @@ def _get(**params) -> tuple[bytes, dict]:
 
 
 def _upload(f: Path, name: str, tries: int = 3) -> None:
-    """Put a file on the blob. The first run lost a country to a write that timed out while a
-    large pull shared the connection, so that one error is retried, printed each time."""
+    """Put a file on the project blob and keep the cache copy in step, as `cache.blob_upload`
+    does, with a write timeout long enough for a large file on a shared connection. India's
+    units did not go up in three tries at the client's default of 20 seconds a write, while a
+    pull was using the same line. A timed-out write is retried and printed each time."""
+    import ocha_stratus as stratus
     from azure.core.exceptions import ServiceResponseError
 
+    client = stratus.get_container_client("projects", "dev", write=True).get_blob_client(name)
     for attempt in range(1, tries + 1):
         try:
-            cache.blob_upload(f, name, overwrite=True)
-            return
+            with open(f, "rb") as fh:
+                client.upload_blob(fh, overwrite=True, connection_timeout=900, read_timeout=900)
+            break
         except ServiceResponseError as e:
             print(
                 f"  upload of {name} failed (attempt {attempt}/{tries}): {str(e)[:160]}", flush=True
@@ -97,6 +104,9 @@ def _upload(f: Path, name: str, tries: int = 3) -> None:
             if attempt == tries:
                 raise
             time.sleep(15 * attempt)
+    local = CACHE / "blob" / "projects" / name
+    local.parent.mkdir(parents=True, exist_ok=True)
+    local.write_bytes(f.read_bytes())
 
 
 def fetch(pts: pd.DataFrame, force: bool = False) -> str:
