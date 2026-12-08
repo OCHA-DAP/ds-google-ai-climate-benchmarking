@@ -31,10 +31,15 @@ flag), and each window width W:
                     (`in_place_area`). `place_possible` says whether the named units hold enough
                     points for the first rule to be met at all.
 
-  seasonal baseline the same calculation with the windows moved to the same calendar dates in
-                    each other year the model flags in that country that the record does not
-                    hold. Floods are seasonal, so this is how often the model is "in window"
-                    with no recorded flood there.
+  comparisons       the same calculation with the windows (and the place) of a hit moved to the
+                    same calendar dates in each other year the model flags in that country
+                    that is not an impact year of the record. One comparison is one hit set
+                    against one such year, so a year is compared once for every hit of its
+                    country, and a country with many hits weighs more. Floods are seasonal, so
+                    this is how often the model passes without one of the record's impact
+                    years. On CERF a comparison year has no allocation. On EM-DAT it is a year
+                    outside the highest years and may still hold a smaller flood: the
+                    `_recorded` columns count the comparisons with such a year.
 
 The hits are rebuilt here by `score.py`'s own rule and must equal the pooled counts in
 results/impact_eval/impact_stats.csv, or the script stops.
@@ -93,6 +98,9 @@ def pooled_flags(cy: pd.DataFrame) -> pd.DataFrame:
         "emdat": flag_years(pooled.emdat_affected, RP) & (amount > 0),
         "cerf": frames["cerf"].cerf_usd > 0,
     }
+    # whether the record holds anything at all that year: a year outside EM-DAT's highest years
+    # can still have a flood with people affected
+    recorded = {"emdat": amount > 0, "cerf": impact["cerf"]}
     out = []
     for record, d in frames.items():
         for m in MODELS:
@@ -105,6 +113,7 @@ def pooled_flags(cy: pd.DataFrame) -> pd.DataFrame:
                         "model": m,
                         "flagged": flag_years(d[f"score_{m}_rp{RP}"], RP),
                         "impact": impact[record],
+                        "recorded": recorded[record],
                     }
                 )
             )
@@ -302,7 +311,14 @@ def in_place(k: dict) -> tuple[int, int]:
 
 
 def place_columns(
-    c: Country, record: str, model: str, year: int, w: int, others: list[int], ev: pd.DataFrame
+    c: Country,
+    record: str,
+    model: str,
+    year: int,
+    w: int,
+    others: list[int],
+    rec: set[int],
+    ev: pd.DataFrame,
 ) -> dict:
     if record == "cerf":
         return {"place_state": "no_place_record"}
@@ -319,15 +335,16 @@ def place_columns(
     if k["n_place"] == 0:
         return {"place_state": "no_points"}
     rule, area = in_place(k)
-    moved = [in_place(c.place(model, y, events(y - year))) for y in others]
+    moved = [(y, in_place(c.place(model, y, events(y - year)))) for y in others]
     return {
         "place_state": "checked",
         **{name: k[name] for name in PLACE_COUNTS},
         "place_possible": int(k["n_place"] >= SHARE * k["n_flagged"]),
         "in_place": rule,
         "in_place_area": area,
-        "baseline_in_place": sum(m[0] for m in moved),
-        "baseline_in_place_area": sum(m[1] for m in moved),
+        "baseline_in_place": sum(m[0] for _, m in moved),
+        "baseline_in_place_area": sum(m[1] for _, m in moved),
+        "baseline_in_place_area_recorded": sum(m[1] for y, m in moved if y in rec),
     }
 
 
@@ -339,6 +356,7 @@ def score_country(
     for (record, model), d in f.groupby(["record", "model"]):
         hits = d[d.flagged & d.impact].year.astype(int).tolist()
         others = d[d.flagged & ~d.impact].year.astype(int).tolist()
+        rec = set(d[d.flagged & ~d.impact & d.recorded].year.astype(int))
         for year in hits:
             for w in WIDTHS:
                 base = {
@@ -354,14 +372,20 @@ def score_country(
                     continue
                 n, share = c.share(model, year, wins)
                 moved = [
-                    c.share(
-                        model,
+                    (
                         y,
-                        [
-                            (a + pd.DateOffset(years=y - year), b + pd.DateOffset(years=y - year))
-                            for a, b in wins
-                        ],
-                    )[1]
+                        c.share(
+                            model,
+                            y,
+                            [
+                                (
+                                    a + pd.DateOffset(years=y - year),
+                                    b + pd.DateOffset(years=y - year),
+                                )
+                                for a, b in wins
+                            ],
+                        )[1],
+                    )
                     for y in others
                 ]
                 rows.append(
@@ -372,8 +396,12 @@ def score_country(
                         "share_in_window": share,
                         "in_window": int(share >= SHARE),
                         "baseline_years": len(moved),
-                        "baseline_in_window": int(sum(s >= SHARE for s in moved)),
-                        **place_columns(c, record, model, year, w, others, ev),
+                        "baseline_in_window": int(sum(s >= SHARE for _, s in moved)),
+                        "baseline_years_recorded": sum(y in rec for y in others),
+                        "baseline_in_window_recorded": int(
+                            sum(s >= SHARE for y, s in moved if y in rec)
+                        ),
+                        **place_columns(c, record, model, year, w, others, rec, ev),
                     }
                 )
     return rows
@@ -447,6 +475,9 @@ def main() -> int:
         "in_place_area",
         "baseline_in_place",
         "baseline_in_place_area",
+        "baseline_years_recorded",
+        "baseline_in_window_recorded",
+        "baseline_in_place_area_recorded",
     ]
     for col in [*whole, *PLACE_COUNTS]:
         hits[col] = hits[col].astype("Int64")
