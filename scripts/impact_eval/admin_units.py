@@ -22,6 +22,7 @@ The shapes are FAO's and stay on the project blob. Nothing here is written to re
 Usage:
     uv run scripts/impact_eval/admin_units.py --fetch
     uv run scripts/impact_eval/admin_units.py
+    uv run scripts/impact_eval/admin_units.py --countries NPL SOM   # a named subset
 """
 
 from __future__ import annotations
@@ -128,11 +129,22 @@ def main() -> int:
     p.add_argument(
         "--fetch", action="store_true", help="store today's copy of the units on the blob"
     )
+    p.add_argument(
+        "--countries",
+        nargs="*",
+        help="fetch or place this subset only; the table then holds these countries and no others",
+    )
     a = p.parse_args()
     pts = pd.read_parquet(require(OUT / "points.parquet", "run points.py first"))
     pts = pts[pts.keep]
     if set(pts.gauge_id) != set(kept_points().gauge_id):
         raise ValueError("points.parquet and kept_points() disagree")
+    if a.countries:
+        unknown = sorted(set(a.countries) - set(pts.iso3))
+        if unknown:
+            raise ValueError(f"no kept points in {unknown}")
+        pts = pts[pts.iso3.isin(a.countries)]
+        print(f"subset: {sorted(a.countries)}")
     if a.fetch:
         today = fetch(pts)
         print(f'stored under {blob_path("", today)}; set GAUL_DATE = "{today}" to use it')

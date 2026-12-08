@@ -19,6 +19,18 @@ flag), and each window width W:
                     rapid-response applications that were not anticipatory. A year whose only
                     applications were anticipatory is not checked, and is counted as such.
 
+  in place          EM-DAT only. A point counts only when it lies in the admin units the flood
+                    names (GAUL 2015 codes, `admin_units.py`) and has a day at or above its
+                    level inside that flood's own window. The hit is "in place" when the points
+                    that count are at least SHARE of the points the model flags in the country
+                    that year. Not checked when a flood of the year names no unit, or a unit
+                    GAUL does not hold (`no_units`), or the named units hold no river point
+                    (`no_points`). CERF has no record of place (`no_place_record`).
+                    The counts behind it are stored, with a second reading beside it: of the
+                    river points in the named units, the share in flood inside the window
+                    (`in_place_area`). `place_possible` says whether the named units hold enough
+                    points for the first rule to be met at all.
+
   seasonal baseline the same calculation with the windows moved to the same calendar dates in
                     each other year the model flags in that country that the record does not
                     hold. Floods are seasonal, so this is how often the model is "in window"
@@ -42,9 +54,11 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
+import admin_units
 import numpy as np
 import pandas as pd
 from common import OUT, RESULTS_DIR, YEARS, blob_name, require, sync_from_blob
@@ -114,7 +128,9 @@ def check_against_stats(flags: pd.DataFrame) -> None:
 
 
 def emdat_events(isos: list[str]) -> pd.DataFrame:
-    """iso3, year, start, end of every flood event with people affected, 2000 on."""
+    """iso3, year, start, end of every flood event with people affected, 2000 on, with the GAUL
+    codes of the admin units it names (adm1, adm2) and whether those say where it was: it names
+    at least one unit and every code it names is in the GAUL 2015 layer."""
     fl = emdat_floods()
     fl = fl[fl.ISO.isin(isos) & fl.year.between(EMDAT_FROM, YEARS[1]) & (fl["Total Affected"] > 0)]
     if fl["Start Month"].isna().any() or fl["End Year"].isna().any():
@@ -130,8 +146,27 @@ def emdat_events(isos: list[str]) -> pd.DataFrame:
     if (end < start).any():
         bad = fl[end < start][["ISO", "year"]].drop_duplicates().values.tolist()
         raise ValueError(f"EM-DAT events that end before they start: {bad}")
+    known = pd.read_csv(cache.blob(admin_units.blob_path("codes.csv")))
+    known = {k: set(known[f"{k}_code"]) for k in ("adm1", "adm2")}
+    units = [json.loads(v) if isinstance(v, str) else [] for v in fl["Admin Units"]]
+    codes = {
+        k: [tuple(int(u[f"{k}_code"]) for u in us if f"{k}_code" in u) for us in units]
+        for k in known
+    }
+    has = [
+        bool(a1 or a2) and set(a1) <= known["adm1"] and set(a2) <= known["adm2"]
+        for a1, a2 in zip(codes["adm1"], codes["adm2"], strict=True)
+    ]
     return pd.DataFrame(
-        {"iso3": fl.ISO.values, "year": fl.year.values, "start": start.values, "end": end.values}
+        {
+            "iso3": fl.ISO.values,
+            "year": fl.year.values,
+            "start": start.values,
+            "end": end.values,
+            "adm1": codes["adm1"],
+            "adm2": codes["adm2"],
+            "has_units": has,
+        }
     )
 
 
@@ -186,6 +221,13 @@ class Country:
             raise ValueError(
                 f"{iso3}: spells for points that are not complete points of the country"
             )
+        adm = pd.read_parquet(require(OUT / "points_admin.parquet", "run admin_units.py"))
+        adm = adm.set_index("gauge_id")
+        if not ids.isin(adm.index).all():
+            raise ValueError(f"{iso3}: complete points that admin_units.py has not placed")
+        self.adm = {
+            k: adm[f"{k}_code"].reindex(ids).fillna(-1).astype(int).values for k in ("adm1", "adm2")
+        }
         self.flagged, self.spells = {}, {}
         for m in MODELS:
             f = py[py[f"flag_{m}_rp{RP}"] == 1]
@@ -215,6 +257,28 @@ class Country:
             inside |= (s <= np.datetime64(b, "D")) & (e >= np.datetime64(a, "D"))
         return len(pts), float(np.isin(pts, g[inside]).mean())
 
+    def place(self, model: str, year: int, events: list[tuple]) -> dict:
+        """Counts for the place check. events: (window start, window end, adm1 codes, adm2 codes).
+        A point is in flood for an event when it lies in that event's units and has a spell day
+        inside that event's window; one event's place is never paired with another's dates."""
+        g, s, e = self.spells[model]
+        in_units, in_flood = np.zeros(self.n_points, bool), np.zeros(self.n_points, bool)
+        for a, b, k1, k2 in events:
+            units = np.isin(self.adm["adm1"], k1) | np.isin(self.adm["adm2"], k2)
+            wet = np.zeros(self.n_points, bool)
+            wet[g[(s <= np.datetime64(b, "D")) & (e >= np.datetime64(a, "D"))]] = True
+            in_units |= units
+            in_flood |= units & wet
+        flagged = np.zeros(self.n_points, bool)
+        flagged[self.flagged[model][year]] = True
+        return {
+            "n_place": int(in_units.sum()),
+            "n_flagged_place": int((flagged & in_units).sum()),
+            "n_place_in_flood": int(in_flood.sum()),
+            "n_flagged_place_in_flood": int((flagged & in_flood).sum()),
+            "n_flagged": int(flagged.sum()),
+        }
+
     def daily_share(self, model: str) -> pd.Series:
         days = pd.date_range(f"{YEARS[0]}-01-01", f"{YEARS[1]}-12-31")
         _g, s, e = self.spells[model]
@@ -223,6 +287,48 @@ class Country:
         np.add.at(step, (s - d0).astype(int), 1)
         np.add.at(step, (e - d0).astype(int) + 1, -1)
         return pd.Series(np.cumsum(step)[:-1] / self.n_points, index=days)
+
+
+PLACE_COUNTS = ("n_place", "n_flagged_place", "n_place_in_flood", "n_flagged_place_in_flood")
+
+
+def in_place(k: dict) -> tuple[int, int]:
+    """(the rule: flagged points in the named units and in flood there, of all flagged points;
+    the second reading: points of the named units in flood there, of all their points)."""
+    return (
+        int(k["n_flagged_place_in_flood"] >= SHARE * k["n_flagged"]),
+        int(k["n_place_in_flood"] >= SHARE * k["n_place"]),
+    )
+
+
+def place_columns(
+    c: Country, record: str, model: str, year: int, w: int, others: list[int], ev: pd.DataFrame
+) -> dict:
+    if record == "cerf":
+        return {"place_state": "no_place_record"}
+    e = ev[(ev.iso3 == c.iso3) & (ev.year == year)]
+    if not e.has_units.all():
+        return {"place_state": "no_units"}
+    d = pd.Timedelta(days=w)
+
+    def events(shift: int) -> list[tuple]:
+        o = pd.DateOffset(years=shift)
+        return [(r.start - d + o, r.end + d + o, r.adm1, r.adm2) for r in e.itertuples()]
+
+    k = c.place(model, year, events(0))
+    if k["n_place"] == 0:
+        return {"place_state": "no_points"}
+    rule, area = in_place(k)
+    moved = [in_place(c.place(model, y, events(y - year))) for y in others]
+    return {
+        "place_state": "checked",
+        **{name: k[name] for name in PLACE_COUNTS},
+        "place_possible": int(k["n_place"] >= SHARE * k["n_flagged"]),
+        "in_place": rule,
+        "in_place_area": area,
+        "baseline_in_place": sum(m[0] for m in moved),
+        "baseline_in_place_area": sum(m[1] for m in moved),
+    }
 
 
 def score_country(
@@ -267,6 +373,7 @@ def score_country(
                         "in_window": int(share >= SHARE),
                         "baseline_years": len(moved),
                         "baseline_in_window": int(sum(s >= SHARE for s in moved)),
+                        **place_columns(c, record, model, year, w, others, ev),
                     }
                 )
     return rows
@@ -330,7 +437,18 @@ def main() -> int:
             f"chart countries not in the country test: {sorted(set(CHART) - set(isos))}"
         )
     hits = pd.DataFrame(rows)
-    for col in ("n_flagged_points", "in_window", "baseline_years", "baseline_in_window"):
+    whole = [
+        "n_flagged_points",
+        "in_window",
+        "baseline_years",
+        "baseline_in_window",
+        "place_possible",
+        "in_place",
+        "in_place_area",
+        "baseline_in_place",
+        "baseline_in_place_area",
+    ]
+    for col in [*whole, *PLACE_COUNTS]:
         hits[col] = hits[col].astype("Int64")
     chart = [i for i in isos if i in CHART]
     months = ev[ev.iso3.isin(chart)].assign(date=lambda x: x.start.dt.strftime("%Y-%m-01"))
@@ -347,6 +465,7 @@ def main() -> int:
 
     inputs = {
         "spells": blob_name("spells") + "/ (pull_spells.py)",
+        "admin_units": admin_units.blob_path("") + " (FAO GAUL 2015 level 2, admin_units.py)",
         "emdat_snapshot": cache.emdat_vintage(),
         "cerf_feed": cerf.FEED_DATE,
         "return_period": RP,
@@ -360,7 +479,13 @@ def main() -> int:
     )
     w(hits, "timing_hits.csv")
     w(pd.DataFrame(countries), "timing_countries.csv")
-    w(pd.concat(daily, ignore_index=True)[["iso3", "date", *MODELS]], "flood_share_daily.csv")
+    # a named subset may hold no chart country: the table is then empty, and the site build says so
+    shares = (
+        pd.concat(daily, ignore_index=True)
+        if daily
+        else pd.DataFrame(columns=["iso3", "date", *MODELS])
+    )
+    w(shares[["iso3", "date", *MODELS]], "flood_share_daily.csv")
     w(marks, "timeline_marks.csv")
 
     ok = hits[hits.checked == 1]
@@ -373,6 +498,17 @@ def main() -> int:
     print(f"{len(isos)} of {len(scored)} countries")
     print(show.to_string())
     print("not checked (anticipatory only):", int((hits.checked == 0).sum() / len(WIDTHS)))
+    em = ok[ok.record == "emdat"]
+    states = em.groupby(["model", "width_days"]).place_state.value_counts().unstack(fill_value=0)
+    print(states.to_string())
+    cols = [
+        "place_possible",
+        "in_place",
+        "in_place_area",
+        "baseline_in_place",
+        "baseline_in_place_area",
+    ]
+    print(em[em.place_state == "checked"].groupby(["model", "width_days"])[cols].sum().to_string())
     return 0
 
 

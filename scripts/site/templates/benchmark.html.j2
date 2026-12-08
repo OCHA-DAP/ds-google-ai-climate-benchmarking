@@ -234,14 +234,15 @@
 </table></div>
 <p class="note">Each row is that country's row of this test, which compares Google's model with GloFAS v4 everywhere, whatever the framework's own trigger reads. One country's row rests on about twenty-five years and a handful of allocation years.</p>
 
-<h3 id="timing">Were the model's rivers in flood at the time of the recorded flood?</h3>
+<h3 id="timing">Were the model's rivers in flood at the time and in the place of the recorded flood?</h3>
 {% set TM = F.timing %}
-<p><span class="tag">4 · Country test</span> {{ holds("timing_hits_are_the_country_tests_hits") }}The country test counts by calendar year. A model gets a hit when it flags the year the record holds, even if its rivers were high in March and the flood was recorded in October. This check takes every hit of the 5-year test and asks whether the model's rivers were in flood at the time of the recorded flood. The counts of the country test do not change.</p>
+<p><span class="tag">4 · Country test</span> {{ holds("timing_hits_are_the_country_tests_hits") }}The country test counts by calendar year. A model gets a hit when it flags the year the record holds, even if its rivers were high in March and the flood was recorded in October. It also gets the hit if its rivers were high in one province and the flood was recorded in another. This check takes every hit of the 5-year test and asks two things. Were the model's rivers in flood at the time of the recorded flood? And, for EM-DAT, were they in flood in the place the flood was recorded? The counts of the country test do not change.</p>
 {% if not TM.complete %}
 <p class="note"><strong>Partial result.</strong> {{ TM.n_countries }} of the {{ TM.n_test }} countries are scored so far: {{ TM.countries|andlist }}. The daily data for the others is still being read, and the numbers below will change.</p>
 {% endif %}
 <ul>
-<li><strong>In window.</strong> Take the river points the model flags in that country and year. The hit is in window when at least {{ TM.share|pct }} of those points have a day at or above their own 5-year level inside the window.</li>
+<li><strong>In window, anywhere in the country.</strong> Take the river points the model flags in that country and year. The hit is in window when at least {{ TM.share|pct }} of those points have a day at or above their own 5-year level inside the window.</li>
+<li><strong>In window and in place, EM-DAT only.</strong> EM-DAT lists the admin units a flood affected. Take the river points that lie in those units. The hit is in place when at least {{ TM.share|pct }} of them have a day at or above their own 5-year level inside that flood's window. CERF records no place, so its hits are checked for time only.</li>
 <li><strong>EM-DAT window.</strong> From W days before a flood's start date to W days after its end date. A year with several floods uses all of their windows. Only floods with people affected count.</li>
 <li><strong>CERF window.</strong> The 2W days up to the day CERF approved the first project of an allocation. A year whose only allocations were anticipatory is not checked, because that money was released on a forecast and not after a flood.</li>
 <li><strong>Two widths.</strong> W is {{ TM.widths[0] }} days and {{ TM.widths[1] }} days.</li>
@@ -254,8 +255,16 @@
 {% endfor %}
 </table></div>
 {% set tc = TM.table[0] %}
-<p class="note">Not checked: {{ tc.google.not_checked }} of Google's {{ tc.google.hits }} CERF hits and {{ tc.glofas.not_checked }} of GloFAS v4's {{ tc.glofas.hits }} in these countries, which are years with anticipatory allocations only. Place is not checked at all: a hit is in window when the model's rivers were in flood anywhere in the country at the time.</p>
-<p><strong>How to read it.</strong> A hit that is not in window is strong evidence that the model's flag that year was about a different flood. A hit that is in window is weak evidence that it was the same flood, because the season alone puts many of them there. The comparison with other flagged years shows how many.</p>
+<p class="note">Time only. Not checked: {{ tc.google.not_checked }} of Google's {{ tc.google.hits }} CERF hits and {{ tc.glofas.not_checked }} of GloFAS v4's {{ tc.glofas.hits }} in these countries, which are years with anticipatory allocations only.</p>
+<div class="wrap"><table class="plan">
+<tr><th>Record</th><th>Window</th><th class="num">Google's hits with a place record</th><th class="num">in place and window</th><th class="num">same place and dates, other flagged years</th><th class="num">GloFAS v4's hits with a place record</th><th class="num">in place and window</th><th class="num">same place and dates, other flagged years</th></tr>
+{% for r in TM.place %}
+<tr><td class="fw">EM-DAT's highest years</td><td>{{ r.w }} days either side of the flood</td><td class="num">{{ r.google.placed }}</td><td class="num">{{ r.google.in_place }}</td><td class="num">{{ r.google.base_in }} of {{ r.google.base_years }}</td><td class="num">{{ r.glofas.placed }}</td><td class="num">{{ r.glofas.in_place }}</td><td class="num">{{ r.glofas.base_in }} of {{ r.glofas.base_years }}</td></tr>
+{% endfor %}
+</table></div>
+{% set tp = TM.place[0] %}
+<p class="note">{{ holds("timing_named_units_too_small_for_the_country_wide_half") }}Time and place. A hit has a place record when every flood of that year names its admin units in EM-DAT. {{ tp.google.no_units }} of Google's {{ tp.google.hits }} EM-DAT hits and {{ tp.glofas.no_units }} of GloFAS v4's {{ tp.glofas.hits }} do not, {{ tp.google.no_units_recent }} and {{ tp.glofas.no_units_recent }} of them from 2020 on, where EM-DAT names units for fewer floods. In {{ tp.google.no_points }} and {{ tp.glofas.no_points }} more the named units hold no river point. The half is taken of the river points inside the named units, not of all the points the model flags in the country: in only {{ tp.google.rule_possible }} of Google's {{ tp.google.placed }} placed hits and {{ tp.glofas.rule_possible }} of GloFAS v4's {{ tp.glofas.placed }} do the named units hold enough river points for half of the country's flagged points to lie in them at all.</p>
+<p><strong>How to read it.</strong> A hit that is not in window, or not in place, is strong evidence that the model's flag that year was about a different flood. A hit that is in window is weak evidence that it was the same flood, because the season alone puts many of them there. The comparison with other flagged years shows how many. Admin units come from FAO's GAUL 2015 boundaries, which are the codes EM-DAT uses.</p>
 <figure class="fig wide">{{ fig.timeline }}</figure>
 <p class="how"><span class="tag">4 · Country test</span> <strong>How this is drawn.</strong> The countries are the framework countries of this test{% if not TM.complete %} that are scored so far{% endif %}. For each day from 2000 to {{ I.years[1] }}, the line is the share of the country's river points whose flow that day is at or above the point's own 5-year level, for each model. EM-DAT is marked by month, not by day: the shaded months are those in which a flood with people affected started. CERF is marked on the day the first project of an allocation was approved. Hover over a mark for its date.</p>
 

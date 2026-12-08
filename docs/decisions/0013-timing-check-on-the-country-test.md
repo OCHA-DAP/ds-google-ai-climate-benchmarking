@@ -3,7 +3,7 @@ status: proposed
 date: 2026-12-08
 ---
 
-# 0013. A timing check on the country test: was the model in flood when the event happened
+# 0013. A timing and place check on the country test: was the model in flood when and where the event happened
 
 ## Context and problem statement
 
@@ -41,10 +41,28 @@ The rule, for each model and each hit in the 5-year test:
   year; the points counted are still those the model flags in the allocation's year. The
   12 anticipatory applications are left out of this check, because they were released on a
   forecast.
+- **In place, EM-DAT only.** Added on 8 December 2026 at the user's direction, after the
+  time-only numbers for nine countries were on the page: the points that count have to be
+  in the right place, not anywhere in the country. EM-DAT names the admin units of a flood
+  by GAUL 2015 code. A hit is "in place" when, of the river points that lie in the units
+  the year's floods name, at least one half have a day at or above their level inside that
+  flood's own window. One flood's units are never paired with another flood's dates. A
+  year is not checked for place when one of its floods names no unit (39% of country-years
+  in 2020 to 2024, 1 to 4% before), or when the named units hold no river point.
+- **CERF has no place.** The feed records no location, and its descriptive text is filled
+  on 55% of applications. CERF hits are checked for time only.
 - **Two widths.** W = 30 and W = 60 days, both reported.
 - **Same dates, other years.** Each window is also moved to the same calendar dates in
   every other year the model flags in that country that the record does not hold. How
   often the model is in window there is what the season alone produces.
+
+The half is of the river points in the named units, not of the points the model flags in
+the whole country. The second reading was the first one tried. In the first four countries
+scored (Angola, Burundi, Benin, Burkina Faso), the named units held fewer than half as many
+river points as the model flagged nationwide in 11 of 13 hits, so that reading could not be
+met whatever the model did: it measured the size of the named area. Burundi 2020 is the
+example: the named units hold 4 river points and Google's model flags 39 in the country.
+Both counts are stored for every hit. The half and the two widths did not move.
 
 Rejected:
 
@@ -57,8 +75,12 @@ Rejected:
 - Floods are seasonal, so a model in flood in the wet season will often be in window by
   chance. A high in-window share is weak evidence that the model saw the same flood. A low
   one is strong evidence that it did not. The page has to say this.
-- Place is not checked. EM-DAT names admin units for 90% of events, so the same spells
-  support a second check by place. CERF has no structured location.
+- Boundaries are FAO's GAUL 2015 level 2, read from FAO's public WFS and kept on the
+  project blob (`admin_units.py`). The team's standard boundaries are FieldMaps by pcode,
+  which would need EM-DAT's unit names matched to them; EM-DAT's codes are GAUL's, and all
+  but 2 of the codes named in 1,841 events are in the layer.
+- Place could be borrowed for CERF from the EM-DAT floods that overlap an allocation's
+  window. Not done: it would mix the two records.
 - `results/` gains the months in which an EM-DAT flood with people affected started, for
   the six framework countries, to mark them on a timeline. Months, not event records: no
   event identifier, day, place or figure is stored.

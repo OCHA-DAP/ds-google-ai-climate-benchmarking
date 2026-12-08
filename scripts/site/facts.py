@@ -1498,12 +1498,14 @@ def impact(C: Checks) -> dict:
 
 # ------------------------------------------------------------------------------------ the two models against each other
 def timing(C: Checks, I: dict) -> dict:
-    """The timing check on the country test (decision 0013): of each model's hits, how many
-    have the model's rivers in flood inside the window of the recorded flood."""
+    """The timing and place check on the country test (decision 0013): of each model's hits,
+    how many have the model's rivers in flood inside the window of the recorded flood, and,
+    for EM-DAT, inside the admin units the flood names."""
     hits = rows("impact_eval/timing_hits.csv")
     co = rows("impact_eval/timing_countries.csv")
     inp = load.manifest()["impact_eval/timing_hits.csv"]["inputs"]
     widths = [integer(w) for w in inp["widths_days"]]
+    models = ("google", "glofas")
     out = {
         "n_countries": len(co),
         "n_test": integer(inp["countries_of_the_test"]),
@@ -1512,11 +1514,15 @@ def timing(C: Checks, I: dict) -> dict:
         "countries": sorted(I["names"][c["iso3"]] for c in co),
     }
     out["complete"] = out["n_countries"] == out["n_test"]
-    table, annual = [], {}
+
+    def total(xs, col):
+        return sum(integer(x[col]) for x in xs)
+
+    table, place, annual = [], [], {}
     for record in ("cerf", "emdat"):
         for w in widths:
-            r = {"record": record, "w": w}
-            for m in ("google", "glofas"):
+            r, pl = {"record": record, "w": w}, {"w": w}
+            for m in models:
                 h = [
                     x
                     for x in hits
@@ -1527,20 +1533,43 @@ def timing(C: Checks, I: dict) -> dict:
                     "hits": len(h),
                     "checked": len(ok),
                     "not_checked": len(h) - len(ok),
-                    "in_window": sum(integer(x["in_window"]) for x in ok),
-                    "base_years": sum(integer(x["baseline_years"]) for x in ok),
-                    "base_in": sum(integer(x["baseline_in_window"]) for x in ok),
+                    "in_window": total(ok, "in_window"),
+                    "base_years": total(ok, "baseline_years"),
+                    "base_in": total(ok, "baseline_in_window"),
                 }
                 annual[(record, m)] = len(h)
+                if record == "emdat":
+                    placed = [x for x in ok if x["place_state"] == "checked"]
+                    no_units = [x for x in ok if x["place_state"] == "no_units"]
+                    pl[m] = {
+                        "hits": len(ok),
+                        "placed": len(placed),
+                        "no_units": len(no_units),
+                        "no_units_recent": sum(integer(x["year"]) >= 2020 for x in no_units),
+                        "no_points": sum(x["place_state"] == "no_points" for x in ok),
+                        "in_place": total(placed, "in_place_area"),
+                        "base_years": total(placed, "baseline_years"),
+                        "base_in": total(placed, "baseline_in_place_area"),
+                        # the other reading of the rule: half of the points flagged in the country
+                        "rule_possible": total(placed, "place_possible"),
+                    }
             table.append(r)
-    out["table"] = table
-    want = {("cerf", m): I["c5"][f"hits_{m}"] for m in ("google", "glofas")} | {
-        ("emdat", m): I["e5"][f"hits_{m}"] for m in ("google", "glofas")
+            if record == "emdat":
+                place.append(pl)
+    out["table"], out["place"] = table, place
+    want = {("cerf", m): I["c5"][f"hits_{m}"] for m in models} | {
+        ("emdat", m): I["e5"][f"hits_{m}"] for m in models
     }
     C.add(
         "timing_hits_are_the_country_tests_hits",
         (not out["complete"] and all(annual[k] <= want[k] for k in want)) or annual == want,
         "the hits the timing check goes through are the hits of the country test: all of them once every country is scored, and no more than them before",
+    )
+    p0 = place[0]
+    C.add(
+        "timing_named_units_too_small_for_the_country_wide_half",
+        all(2 * p0[m]["rule_possible"] < p0[m]["placed"] for m in models),
+        "in more than half of the hits with a place record, the named units hold fewer than half as many river points as the model flags in the whole country",
     )
     daily = rows("impact_eval/flood_share_daily.csv")
     marks = rows("impact_eval/timeline_marks.csv")
@@ -1553,7 +1582,7 @@ def timing(C: Checks, I: dict) -> dict:
                 "n_points": points[iso],
                 **{
                     m: [(d["date"], num(d[m])) for d in daily if d["iso3"] == iso and num(d[m]) > 0]
-                    for m in ("google", "glofas")
+                    for m in models
                 },
                 "marks": [(k["kind"], k["date"]) for k in marks if k["iso3"] == iso],
             }
