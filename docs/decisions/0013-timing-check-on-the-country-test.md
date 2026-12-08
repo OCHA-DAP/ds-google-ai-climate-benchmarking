@@ -52,9 +52,13 @@ The rule, for each model and each hit in the 5-year test:
 - **CERF has no place.** The feed records no location, and its descriptive text is filled
   on 55% of applications. CERF hits are checked for time only.
 - **Two widths.** W = 30 and W = 60 days, both reported.
-- **Same dates, other years.** Each window is also moved to the same calendar dates in
-  every other year the model flags in that country that the record does not hold. How
-  often the model is in window there is what the season alone produces.
+- **Comparisons: same dates, other years.** Each hit's check is also moved to the same
+  calendar dates, and for EM-DAT the same admin units, in every other year the model flags
+  in that country that is not an impact year of the record. One hit against one such year
+  is one comparison. A year is compared once for every hit of its country, so comparisons
+  are not a count of years and a country with many hits weighs more. On CERF a comparison
+  year has no allocation. On EM-DAT it is outside the highest years and may still hold a
+  smaller flood; the comparisons with such a year are counted apart.
 
 The half is of the river points in the named units, not of the points the model flags in
 the whole country. The second reading was the first one tried. In the first four countries

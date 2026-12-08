@@ -182,6 +182,7 @@ def same_flood_sections(TM: dict) -> list[dict]:
     return [
         {
             "name": "EM-DAT's highest years: place and time",
+            "compare": "same place and dates, other years",
             "subs": (
                 f"A hit passes when at least {half} of the river points in the admin units the flood names are in flood within {pl['w']} days of it.",
             ),
@@ -200,6 +201,7 @@ def same_flood_sections(TM: dict) -> list[dict]:
         },
         {
             "name": "CERF flood-response years: time only",
+            "compare": "same dates, other years",
             "subs": (
                 f"A hit passes when at least {half} of the river points the model flags that year are in flood in the {2 * tc['w']} days before approval.",
                 "CERF records no place, so the points can be anywhere in the country.",
@@ -297,7 +299,7 @@ def figures(F: dict) -> dict:
         "same_flood": charts3.passes(
             "Of each model's hits, how many were at the place and time of the recorded flood",
             (
-                "Dark bar: the model's hits. Pale bar: the same place and dates in the model's other flagged years, when no flood was recorded.",
+                "Dark bar: the model's hits. Pale bar: each hit's check moved to the same dates in the model's other flagged years in that country.",
                 "A dark bar well above its pale bar means the hits follow the recorded flood and not only the flood season.",
                 *(
                     ()

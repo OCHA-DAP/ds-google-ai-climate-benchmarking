@@ -278,9 +278,9 @@ def timeline(
 def passes(title: str, subtitles: tuple[str, ...], sections: list[dict]) -> str:
     """How many of a set pass a check, beside how many of a comparison set do.
 
-    sections: name, subs (lines saying what passing means), foot (what was not checked), and
-    groups: model, colour, k of n (the model's hits that pass) and bk of bn (the comparison:
-    the same check on the model's other flagged years). Each group is a solid bar over a pale
+    sections: name, subs (lines saying what passing means), compare (what the pale bar is),
+    foot (what was not checked), and groups: model, colour, k of n (the model's hits that
+    pass) and bk of bn (the comparisons that pass: a hit's check moved to another year). Each group is a solid bar over a pale
     one on the same 0 to 100% track, so the two lengths compare directly. Counts and shares
     are printed beside every bar."""
     w, x0, x1 = 760, 232, 560
@@ -310,11 +310,11 @@ def passes(title: str, subtitles: tuple[str, ...], sections: list[dict]) -> str:
             rows = (
                 (f"{g['model']}: its hits", g["k"], g["n"], 1.0, "of its hits pass"),
                 (
-                    "its other flagged years",
+                    sec["compare"],
                     g["bk"],
                     g["bn"],
                     0.35,
-                    "of its other flagged years pass",
+                    "comparisons pass",
                 ),
             )
             for i, (label, k, n, alpha, what) in enumerate(rows):

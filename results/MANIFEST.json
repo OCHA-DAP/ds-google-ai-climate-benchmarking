@@ -1282,10 +1282,10 @@
    "rows": 59
   },
   "impact_eval/timing_hits.csv": {
-   "sha256": "f38927a59f604f4428619d48db8f3e0925e49db1152534962a8de9c00c84363f",
-   "bytes": 57236,
+   "sha256": "36ec8e38555984f2c57cf97af8e5449a9c2fd72f547cba90f5c1a81286ebfd19",
+   "bytes": 61716,
    "script": "scripts/impact_eval/score_timing.py",
-   "commit": "0c56441",
+   "commit": "8790559",
    "written": "2026-12-08",
    "inputs": {
     "spells": "ds-google-ai-climate-benchmarking/processed/impact_eval/spells/ (pull_spells.py)",
