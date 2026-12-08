@@ -1542,6 +1542,7 @@ def timing(C: Checks, I: dict) -> dict:
                     "in_window": total(ok, "in_window"),
                     "base_years": total(ok, "baseline_years"),
                     "base_in": total(ok, "baseline_in_window"),
+                    "base_recorded": total(ok, "baseline_years_recorded"),
                 }
                 annual[(record, m)] = len(h)
                 if record == "emdat":
@@ -1556,6 +1557,9 @@ def timing(C: Checks, I: dict) -> dict:
                         "in_place": total(placed, "in_place_area"),
                         "base_years": total(placed, "baseline_years"),
                         "base_in": total(placed, "baseline_in_place_area"),
+                        # comparisons with a year that still holds a smaller recorded flood
+                        "base_recorded": total(placed, "baseline_years_recorded"),
+                        "base_in_recorded": total(placed, "baseline_in_place_area_recorded"),
                         # the other reading of the rule: half of the points flagged in the country
                         "rule_possible": total(placed, "place_possible"),
                     }
