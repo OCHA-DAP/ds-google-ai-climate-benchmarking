@@ -243,6 +243,15 @@ def figures(F: dict) -> dict:
             ],
             ("Google's model higher", "equal", "GloFAS v4 higher"),
         ),
+        "timeline": charts3.timeline(
+            "When each model has rivers in flood, and when a flood was recorded",
+            (
+                "Line: the share of the country's river points at or above their own 5-year level, day by day. Each country is cut into two strips of years.",
+                "Shaded month: an EM-DAT flood with people affected started in it. Triangle: the day CERF approved a flood allocation.",
+            ),
+            F["timing"]["chart"],
+            (2000, I["years"][1]),
+        ),
         "proxy_summary": charts.proxy_summary(F["proxy"]),
         "proxy_heatmap": charts.proxy_heatmap(F["proxy"]),
         "som_corr": charts.som_corr(F["som"]),

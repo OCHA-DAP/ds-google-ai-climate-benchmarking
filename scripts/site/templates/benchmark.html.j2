@@ -61,7 +61,7 @@
 <li><strong>What it is compared with.</strong> Whether CERF made a rapid-response flood allocation to the country that year, from 2006. And EM-DAT's count of people affected by the floods that started in the country that year, from 2000.</li>
 </ul>
 <figure class="fig">{{ fig.q2_pooled }}</figure>
-<p class="how"><span class="tag">4 · Country test</span> <strong>How this is counted.</strong> The unit is one country in one calendar year. A model flags a country-year when the share of the country's river points in flood is among the country's highest. The level is set for each row separately: about 5 of a country's 25 years from 2000 to 2024 in the EM-DAT row, and about the same share of its 19 years from 2006 to 2024 in the CERF row. A year is caught when the model flags the same country and calendar year the record holds. Nothing is matched by month or by place inside the country.</p>
+<p class="how"><span class="tag">4 · Country test</span> <strong>How this is counted.</strong> The unit is one country in one calendar year. A model flags a country-year when the share of the country's river points in flood is among the country's highest. The level is set for each row separately: about 5 of a country's 25 years from 2000 to 2024 in the EM-DAT row, and about the same share of its 19 years from 2006 to 2024 in the CERF row. A year is caught when the model flags the same country and calendar year the record holds. Nothing is matched by month or by place inside the country. <a href="#timing">Appendix C checks the timing of every hit</a>.</p>
 <figure class="fig">{{ fig.q2_countries }}</figure>
 <p class="how"><span class="tag">4 · Country test</span> <strong>How this is counted.</strong> Each country is scored on its own years, with each model's level fitted on that country's years. The CERF bar compares the two models' critical success index over 2006 to 2024. The EM-DAT bar compares their rank correlation with people affected over 2000 to 2024. A country counts as equal when the two numbers are the same, which includes countries where both models score zero.</p>
 <ul>
@@ -233,6 +233,31 @@
 {% endfor %}
 </table></div>
 <p class="note">Each row is that country's row of this test, which compares Google's model with GloFAS v4 everywhere, whatever the framework's own trigger reads. One country's row rests on about twenty-five years and a handful of allocation years.</p>
+
+<h3 id="timing">Were the model's rivers in flood at the time of the recorded flood?</h3>
+{% set TM = F.timing %}
+<p><span class="tag">4 · Country test</span> {{ holds("timing_hits_are_the_country_tests_hits") }}The country test counts by calendar year. A model gets a hit when it flags the year the record holds, even if its rivers were high in March and the flood was recorded in October. This check takes every hit of the 5-year test and asks whether the model's rivers were in flood at the time of the recorded flood. The counts of the country test do not change.</p>
+{% if not TM.complete %}
+<p class="note"><strong>Partial result.</strong> {{ TM.n_countries }} of the {{ TM.n_test }} countries are scored so far: {{ TM.countries|andlist }}. The daily data for the others is still being read, and the numbers below will change.</p>
+{% endif %}
+<ul>
+<li><strong>In window.</strong> Take the river points the model flags in that country and year. The hit is in window when at least {{ TM.share|pct }} of those points have a day at or above their own 5-year level inside the window.</li>
+<li><strong>EM-DAT window.</strong> From W days before a flood's start date to W days after its end date. A year with several floods uses all of their windows. Only floods with people affected count.</li>
+<li><strong>CERF window.</strong> The 2W days up to the day CERF approved the first project of an allocation. A year whose only allocations were anticipatory is not checked, because that money was released on a forecast and not after a flood.</li>
+<li><strong>Two widths.</strong> W is {{ TM.widths[0] }} days and {{ TM.widths[1] }} days.</li>
+<li><strong>Same dates, other years.</strong> Floods come in the same months every year, so a model can be in window because of the season alone. For comparison, each window is moved to the same calendar dates in every other year the model flags in that country that the record does not hold. The last column for each model counts how many of those years are in window.</li>
+</ul>
+<div class="wrap"><table class="plan">
+<tr><th>Record</th><th>Window</th><th class="num">Google's hits checked</th><th class="num">in window</th><th class="num">same dates, other flagged years</th><th class="num">GloFAS v4's hits checked</th><th class="num">in window</th><th class="num">same dates, other flagged years</th></tr>
+{% for r in TM.table %}
+<tr><td class="fw">{{ "CERF flood-response years" if r.record == "cerf" else "EM-DAT's highest years" }}</td><td>{% if r.record == "cerf" %}{{ 2 * r.w }} days before approval{% else %}{{ r.w }} days either side of the flood{% endif %}</td><td class="num">{{ r.google.checked }}</td><td class="num">{{ r.google.in_window }}</td><td class="num">{{ r.google.base_in }} of {{ r.google.base_years }}</td><td class="num">{{ r.glofas.checked }}</td><td class="num">{{ r.glofas.in_window }}</td><td class="num">{{ r.glofas.base_in }} of {{ r.glofas.base_years }}</td></tr>
+{% endfor %}
+</table></div>
+{% set tc = TM.table[0] %}
+<p class="note">Not checked: {{ tc.google.not_checked }} of Google's {{ tc.google.hits }} CERF hits and {{ tc.glofas.not_checked }} of GloFAS v4's {{ tc.glofas.hits }} in these countries, which are years with anticipatory allocations only. Place is not checked at all: a hit is in window when the model's rivers were in flood anywhere in the country at the time.</p>
+<p><strong>How to read it.</strong> A hit that is not in window is strong evidence that the model's flag that year was about a different flood. A hit that is in window is weak evidence that it was the same flood, because the season alone puts many of them there. The comparison with other flagged years shows how many.</p>
+<figure class="fig wide">{{ fig.timeline }}</figure>
+<p class="how"><span class="tag">4 · Country test</span> <strong>How this is drawn.</strong> The countries are the framework countries of this test{% if not TM.complete %} that are scored so far{% endif %}. For each day from 2000 to {{ I.years[1] }}, the line is the share of the country's river points whose flow that day is at or above the point's own 5-year level, for each model. EM-DAT is marked by month, not by day: the shaded months are those in which a flood with people affected started. CERF is marked on the day the first project of an allocation was approved. Hover over a mark for its date.</p>
 
 <h3>The two models against each other</h3>
 <p>Per point over {{ I.years[0] }} to {{ I.years[1] }}: the rank correlation of the two daily series, the correlation of their annual maxima, the ratio of their 5-year levels, and how far the years each flags coincide.</p>

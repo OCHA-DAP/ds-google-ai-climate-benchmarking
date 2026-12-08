@@ -61,7 +61,9 @@ territory without a country code is counted with),
 [0011](docs/decisions/0011-two-questions-against-glofas.md) (the results answer two
 questions against GloFAS, and Google's own update is an appendix),
 [0012](docs/decisions/0012-every-cerf-allocation-year-counts-in-the-framework-test.md) (every
-CERF flood allocation year counts in the framework test).
+CERF flood allocation year counts in the framework test),
+[0013](docs/decisions/0013-timing-check-on-the-country-test.md) (proposed: a timing check
+on the country test's hits).
 
 ## The site
 
@@ -140,7 +142,9 @@ The Google data is public (CC-BY-4.0) and read anonymously from
 `gs://flood-forecasting/hydrologic_predictions/distributed_model_2026_11/`. The reforecast
 store is 156 GB and the reanalysis 64 GB; the scripts read one 128-basin chunk at a time.
 EM-DAT (CRED, UCLouvain) is used under its terms for non-commercial use; `results/` holds
-yearly country totals derived from it, never event records.
+yearly country totals derived from it, never event records. For the six framework countries
+it also holds the months in which a flood with people affected started, to mark them on a
+timeline (decision 0013).
 
 ## Related
 

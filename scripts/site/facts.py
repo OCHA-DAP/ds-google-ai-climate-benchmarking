@@ -1497,6 +1497,73 @@ def impact(C: Checks) -> dict:
 
 
 # ------------------------------------------------------------------------------------ the two models against each other
+def timing(C: Checks, I: dict) -> dict:
+    """The timing check on the country test (decision 0013): of each model's hits, how many
+    have the model's rivers in flood inside the window of the recorded flood."""
+    hits = rows("impact_eval/timing_hits.csv")
+    co = rows("impact_eval/timing_countries.csv")
+    inp = load.manifest()["impact_eval/timing_hits.csv"]["inputs"]
+    widths = [integer(w) for w in inp["widths_days"]]
+    out = {
+        "n_countries": len(co),
+        "n_test": integer(inp["countries_of_the_test"]),
+        "share": num(inp["share_for_in_window"]),
+        "widths": widths,
+        "countries": sorted(I["names"][c["iso3"]] for c in co),
+    }
+    out["complete"] = out["n_countries"] == out["n_test"]
+    table, annual = [], {}
+    for record in ("cerf", "emdat"):
+        for w in widths:
+            r = {"record": record, "w": w}
+            for m in ("google", "glofas"):
+                h = [
+                    x
+                    for x in hits
+                    if x["record"] == record and x["model"] == m and integer(x["width_days"]) == w
+                ]
+                ok = [x for x in h if integer(x["checked"]) == 1]
+                r[m] = {
+                    "hits": len(h),
+                    "checked": len(ok),
+                    "not_checked": len(h) - len(ok),
+                    "in_window": sum(integer(x["in_window"]) for x in ok),
+                    "base_years": sum(integer(x["baseline_years"]) for x in ok),
+                    "base_in": sum(integer(x["baseline_in_window"]) for x in ok),
+                }
+                annual[(record, m)] = len(h)
+            table.append(r)
+    out["table"] = table
+    want = {("cerf", m): I["c5"][f"hits_{m}"] for m in ("google", "glofas")} | {
+        ("emdat", m): I["e5"][f"hits_{m}"] for m in ("google", "glofas")
+    }
+    C.add(
+        "timing_hits_are_the_country_tests_hits",
+        (not out["complete"] and all(annual[k] <= want[k] for k in want)) or annual == want,
+        "the hits the timing check goes through are the hits of the country test: all of them once every country is scored, and no more than them before",
+    )
+    daily = rows("impact_eval/flood_share_daily.csv")
+    marks = rows("impact_eval/timeline_marks.csv")
+    points = {c["iso3"]: integer(c["n_points"]) for c in co}
+    out["chart"] = sorted(
+        (
+            {
+                "iso3": iso,
+                "name": I["names"][iso],
+                "n_points": points[iso],
+                **{
+                    m: [(d["date"], num(d[m])) for d in daily if d["iso3"] == iso and num(d[m]) > 0]
+                    for m in ("google", "glofas")
+                },
+                "marks": [(k["kind"], k["date"]) for k in marks if k["iso3"] == iso],
+            }
+            for iso in {d["iso3"] for d in daily}
+        ),
+        key=lambda r: r["name"],
+    )
+    return out
+
+
 def agreement(C: Checks) -> dict:
     ag = rows("impact_eval/agreement_summary.csv")
     lowt = rows("impact_eval/low_agreement.csv")
@@ -2003,6 +2070,7 @@ def build() -> tuple[dict, Checks]:
         "impact": impact(C),
         "agree": agreement(C),
     }
+    F["timing"] = timing(C, F["impact"])
     F["by_framework"] = by_framework(F)
     F["q"] = questions(F, C)
     return F, C

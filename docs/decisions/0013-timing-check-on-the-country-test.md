@@ -7,7 +7,7 @@ date: 2026-12-08
 
 ## Context and problem statement
 
-The country test (decision 0010) counts by country and calendar year. A model is credited
+The country test counts by country and calendar year. A model is credited
 with a hit when it flags the year the record holds. Nothing checks that the model's rivers
 were in flood in the same weeks as the recorded flood, so a March peak counts for an October
 flood. The stored pull kept one number per point and year and could not say when.
@@ -38,10 +38,13 @@ The rule, for each model and each hit in the 5-year test:
   day uses the whole start month. Only events with people affected count.
 - **CERF window.** The 2W days up to the first project approval date of an application,
   since an allocation follows the flood. The window may reach into the previous calendar
-  year; the points counted are still those flagged in the allocation's year or the year
-  the window starts in. The 12 anticipatory applications are left out of this check,
-  because they were released on a forecast.
+  year; the points counted are still those the model flags in the allocation's year. The
+  12 anticipatory applications are left out of this check, because they were released on a
+  forecast.
 - **Two widths.** W = 30 and W = 60 days, both reported.
+- **Same dates, other years.** Each window is also moved to the same calendar dates in
+  every other year the model flags in that country that the record does not hold. How
+  often the model is in window there is what the season alone produces.
 
 Rejected:
 
@@ -56,4 +59,7 @@ Rejected:
   one is strong evidence that it did not. The page has to say this.
 - Place is not checked. EM-DAT names admin units for 90% of events, so the same spells
   support a second check by place. CERF has no structured location.
+- `results/` gains the months in which an EM-DAT flood with people affected started, for
+  the six framework countries, to mark them on a timeline. Months, not event records: no
+  event identifier, day, place or figure is stored.
 - The half share and the two widths are judgement calls, fixed here before the full run.

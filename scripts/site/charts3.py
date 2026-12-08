@@ -1,12 +1,16 @@
 """The figures the results page opens on. Drawing only, like `charts.py`.
 
-Two forms. `caught` is a list of paired bars: for each row, how many of the observed events
+Three forms. `timeline` is a strip per country of the share of its river points in flood by
+day, with the months floods were recorded and the dates CERF approved funding marked on it.
+`caught` is a list of paired bars: for each row, how many of the observed events
 each of two models catches, with its false alarms printed beside it. `split` is a segmented
 bar: one whole (the countries) cut into the parts that favour one model, neither, or the other.
 Every bar carries its model's name and its count in text, so nothing is read from colour alone.
 """
 
 from __future__ import annotations
+
+import datetime as dt
 
 from charts import C26, INC, INK, LINE, QUIET, esc, head, svg_open
 
@@ -125,5 +129,146 @@ def split(
             f"<rect x='{lx}' y='{ly - 9}' width='10' height='10' rx='2' fill='{fill}'/><text x='{lx + 16}' y='{ly}' fill='{QUIET}' font-size='11'>{esc(name)}</text>"
         )
         lx += 26 + 6.4 * len(name)
+    out.append("</svg>")
+    return "".join(out)
+
+
+MONTHS = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+]
+
+
+def timeline(
+    title: str,
+    subtitles: tuple[str, ...],
+    countries: list[dict],
+    years: tuple[int, int],
+    per_strip: int = 13,
+) -> str:
+    """countries: name, n_points, google and glofas as lists of (ISO date, share) for the days
+    the share is above zero, and marks as (kind, ISO date). One block per country, cut into
+    strips of `per_strip` years so a month is wide enough to read. The vertical scale is each
+    country's own, printed at the left of its strips."""
+    w, x0, x1 = 1250, 44, 1240
+    sh, pad, label_h, name_h = 60, 12, 16, 24  # strip height, room for the triangles, year labels
+    starts = list(range(years[0], years[1] + 1, per_strip))
+    block = name_h + len(starts) * (sh + label_h + 6)
+    top = 46 + 14 * len(subtitles)
+    h = top + block * len(countries) + 30
+    out = [svg_open(w, h, title, size=11), *head(title, *subtitles)]
+    day = (x1 - x0) / (per_strip * 365.25)
+
+    def run_paths(series, first: dt.date, last: dt.date, yb: float, scale: float) -> str:
+        """Path over the runs of consecutive days above zero, each closed down to the baseline."""
+        d, cur, prev = [], {}, None
+        for iso, v in series:
+            t = dt.date.fromisoformat(iso)
+            if not first <= t <= last:
+                continue
+            if prev is not None and (t - prev).days > 1 and cur:
+                d.append(cur)
+                cur = {}
+            x = round((x0 + (t - first).days * day) * 2) / 2
+            cur[x] = max(cur.get(x, 0.0), v)
+            prev = t
+        if cur:
+            d.append(cur)
+        segs = []
+        for r in d:
+            xs = sorted(r)
+            pts = " ".join(f"L{x:.1f},{yb - r[x] * scale:.1f}" for x in xs)
+            segs.append(f"M{xs[0]:.1f},{yb:.1f} {pts} L{xs[-1]:.1f},{yb:.1f}")
+        return " ".join(segs)
+
+    for ci, c in enumerate(countries):
+        y = top + ci * block
+        vmax = max(v for m in ("google", "glofas") for _, v in c[m])
+        out.append(f"<line x1='8' x2='{w - 8}' y1='{y}' y2='{y}' stroke='{LINE}'/>")
+        out.append(
+            f"<text x='8' y='{y + 17}' fill='{INK}' font-size='13' font-weight='600'>{esc(c['name'])}</text>"
+            f"<text x='{16 + 7.6 * len(c['name'])}' y='{y + 17}' fill='{QUIET}'>{c['n_points']:,} river points. The top of each strip is {vmax:.0%} of them in flood.</text>"
+        )
+        for si, y0s in enumerate(starts):
+            ys = y + name_h + si * (sh + label_h + 6)
+            yb = ys + sh
+            first, last = dt.date(y0s, 1, 1), dt.date(min(y0s + per_strip - 1, years[1]), 12, 31)
+            xe = x0 + ((last - first).days + 1) * day
+            for kind, iso in c["marks"]:
+                t = dt.date.fromisoformat(iso)
+                if kind != "emdat_flood_start_month" or not first <= t <= last:
+                    continue
+                nxt = dt.date(t.year + (t.month == 12), t.month % 12 + 1, 1)
+                xa, xb = x0 + (t - first).days * day, x0 + (nxt - first).days * day
+                out.append(
+                    f"<rect x='{xa:.1f}' y='{ys}' width='{xb - xa:.1f}' height='{sh}' fill='var(--warn)' fill-opacity='0.2'>"
+                    f"<title>{esc(c['name'])}: an EM-DAT flood with people affected started in {MONTHS[t.month - 1]} {t.year}</title></rect>"
+                )
+            for yr in range(first.year, last.year + 2):
+                xg = x0 + (dt.date(yr, 1, 1) - first).days * day
+                out.append(
+                    f"<line x1='{xg:.1f}' x2='{xg:.1f}' y1='{ys}' y2='{yb + 4}' stroke='{LINE}'/>"
+                )
+                if yr <= last.year:
+                    out.append(
+                        f"<text x='{xg + 182.6 * day:.1f}' y='{yb + 14}' text-anchor='middle' fill='{QUIET}' font-size='10'>{yr}</text>"
+                    )
+            out.append(f"<line x1='{x0}' x2='{xe:.1f}' y1='{yb}' y2='{yb}' stroke='{QUIET}'/>")
+            out.append(
+                f"<text x='{x0 - 5}' y='{ys + pad + 4}' text-anchor='end' fill='{QUIET}' font-size='10'>{vmax:.0%}</text>"
+                f"<text x='{x0 - 5}' y='{yb + 3}' text-anchor='end' fill='{QUIET}' font-size='10'>0</text>"
+            )
+            scale = (sh - pad) / vmax
+            for m, col in (("glofas", INC), ("google", C26)):
+                d = run_paths(c[m], first, last, yb, scale)
+                if d:
+                    out.append(
+                        f"<path d='{d}' fill='{col}' fill-opacity='0.18' stroke='{col}' stroke-width='1.1' stroke-linejoin='round'/>"
+                    )
+            for kind, iso in c["marks"]:
+                t = dt.date.fromisoformat(iso)
+                if kind == "emdat_flood_start_month" or not first <= t <= last:
+                    continue
+                xm = x0 + (t - first).days * day
+                aa = kind == "cerf_anticipatory"
+                what = "anticipatory" if aa else "rapid-response"
+                out.append(
+                    f"<path d='M{xm - 4.5:.1f},{ys} H{xm + 4.5:.1f} L{xm:.1f},{ys + 9} Z' fill='{'var(--ok)' if aa else INK}' stroke='var(--panel)' stroke-width='1'>"
+                    f"<title>{esc(c['name'])}: CERF {what} flood allocation approved {t.day} {MONTHS[t.month - 1]} {t.year}</title></path>"
+                )
+    ly = top + block * len(countries) + 18
+    out.append(f"<line x1='8' x2='{w - 8}' y1='{ly - 18}' y2='{ly - 18}' stroke='{LINE}'/>")
+    lx = 8
+    for col, name in ((C26, "Google's 2026 model (GRRR 2026)"), (INC, "GloFAS v4")):
+        out.append(
+            f"<line x1='{lx}' x2='{lx + 18}' y1='{ly - 4}' y2='{ly - 4}' stroke='{col}' stroke-width='2'/>"
+            f"<text x='{lx + 24}' y='{ly}' fill='{QUIET}'>{esc(name)}</text>"
+        )
+        lx += 40 + 5.6 * len(name)
+    name = "month an EM-DAT flood with people affected started"
+    out.append(
+        f"<rect x='{lx}' y='{ly - 10}' width='14' height='12' fill='var(--warn)' fill-opacity='0.2'/>"
+        f"<text x='{lx + 20}' y='{ly}' fill='{QUIET}'>{name}</text>"
+    )
+    lx += 36 + 5.6 * len(name)
+    for fill, name in (
+        (INK, "CERF rapid-response approval"),
+        ("var(--ok)", "CERF anticipatory approval"),
+    ):
+        out.append(
+            f"<path d='M{lx},{ly - 9} H{lx + 9} L{lx + 4.5},{ly} Z' fill='{fill}'/>"
+            f"<text x='{lx + 15}' y='{ly}' fill='{QUIET}'>{name}</text>"
+        )
+        lx += 31 + 5.6 * len(name)
     out.append("</svg>")
     return "".join(out)
