@@ -226,16 +226,17 @@ def figures(F: dict) -> dict:
             f"Flood years in the humanitarian record flagged by each model, {I['n_scored']} countries pooled",
             (
                 "One count per country and calendar year. A model flags a year when the share of the country's river",
-                "points in flood is among its highest, about 5 of its 25 years. A false alarm is a flagged year the record does not hold.",
+                "points in flood is among its highest, about 1 year in 5. A false alarm is a flagged year the record does not hold.",
             ),
             q2_rows,
             "years of the record flagged",
             ("Google 2026", "GloFAS v4"),
         ),
         "q2_countries": charts3.split(
-            f"Number of countries where each model scores higher, of {I['n_scored']}",
+            "Number of countries where each model scores higher",
             (
                 "CERF years by the critical success index at the 5-year level, EM-DAT by rank correlation with people affected.",
+                f"{I['n_scored']} countries. The CERF bar leaves out {f_and(I['csi_none'])}, with no allocation year from 2006 to {I['years'][1]}.",
             ),
             [
                 {"label": "CERF flood-response years", **Q["countries"]["cerf"]},

@@ -1371,6 +1371,11 @@ def impact(C: Checks) -> dict:
     c5 = {
         r["unit"]: row(r) for r in per if r["rp"] == "5" and r["measure"] == "cerf_allocation_year"
     }
+    # A country whose only allocations fall outside the scored years has no allocation year to
+    # catch: its index is 0 over 0 plus its false alarms, which says nothing about either model.
+    for v in c5.values():
+        if v["n_impact_years"] == 0:
+            v["csi_google"] = v["csi_glofas"] = None
     both_rho = [
         u
         for u in scored
@@ -1431,6 +1436,7 @@ def impact(C: Checks) -> dict:
         "csi_wins": sum(c5[u]["csi_google"] > c5[u]["csi_glofas"] for u in cerf_ok),
         "csi_losses": sum(c5[u]["csi_google"] < c5[u]["csi_glofas"] for u in cerf_ok),
         "csi_n": len(cerf_ok),
+        "csi_none": sorted(names[u] for u in scored if u not in cerf_ok),
         "per_e5": e5,
         "per_c5": c5,
         "names": names,
