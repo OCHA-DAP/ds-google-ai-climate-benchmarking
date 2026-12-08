@@ -8,13 +8,15 @@ point at both levels. The team's own boundaries (FieldMaps, by pcode) would need
 names matched to them; the codes match GAUL exactly.
 
     --fetch   store a dated copy on the project blob: for each country of the test, the level 2
-              units that meet the bounding box of its kept points (raw/gaul2015/<date>/<iso3>.geojson),
+              units that meet the bounding box of its kept points (raw/gaul2015/<date>/<iso3>.parquet),
               and the code list of the whole layer without shapes (raw/gaul2015/<date>/codes.csv).
               Then set GAUL_DATE to that date.
     default   read the dated copy and write, for every kept point, the unit it lies in:
               outputs/impact_eval/points_admin.parquet, also processed/impact_eval/summary/ on the blob.
 
-A request that returns fewer features than it matched raises. A point that lies in no unit
+A request that returns fewer features than it matched raises. The fetch is resumable: a
+country whose file of the day is on the blob is skipped unless --force. An upload that times
+out is tried three times and then raises. A point that lies in no unit
 (off a coast, in a lake) keeps empty codes and is counted in the printed summary.
 
 The shapes are FAO's and stay on the project blob. Nothing here is written to results/.
@@ -31,11 +33,12 @@ import argparse
 import datetime as dt
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import geopandas as gpd
 import pandas as pd
-from common import OUT, PROJECT_PREFIX, kept_points, publish_table, require
+from common import OUT, PROJECT_PREFIX, blob_exists, kept_points, publish_table, require
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import cache
@@ -78,16 +81,38 @@ def _get(**params) -> tuple[bytes, dict]:
     return r.content, j
 
 
-def fetch(pts: pd.DataFrame) -> str:
+def _upload(f: Path, name: str, tries: int = 3) -> None:
+    """Put a file on the blob. The first run lost a country to a write that timed out while a
+    large pull shared the connection, so that one error is retried, printed each time."""
+    from azure.core.exceptions import ServiceResponseError
+
+    for attempt in range(1, tries + 1):
+        try:
+            cache.blob_upload(f, name, overwrite=True)
+            return
+        except ServiceResponseError as e:
+            print(
+                f"  upload of {name} failed (attempt {attempt}/{tries}): {str(e)[:160]}", flush=True
+            )
+            if attempt == tries:
+                raise
+            time.sleep(15 * attempt)
+
+
+def fetch(pts: pd.DataFrame, force: bool = False) -> str:
     today = dt.date.today().isoformat()
     with tempfile.TemporaryDirectory() as d:
         _, j = _get(propertyName=",".join(CODES))
         codes = pd.DataFrame([f["properties"] for f in j["features"]])[CODES].astype(int)
         f = Path(d) / "codes.csv"
         codes.drop_duplicates().sort_values(CODES).to_csv(f, index=False)
-        cache.blob_upload(f, blob_path("codes.csv", today), overwrite=True)
+        _upload(f, blob_path("codes.csv", today))
         print(f"{len(codes):,} level 2 units in the layer", flush=True)
         for iso3, p in pts.groupby("iso3"):
+            name = blob_path(f"{iso3}.parquet", today)
+            if not force and blob_exists(name):
+                print(f"{iso3}: stored already, skipping (use --force to fetch again)", flush=True)
+                continue
             box = (
                 p.longitude.min() - MARGIN,
                 p.latitude.min() - MARGIN,
@@ -96,16 +121,23 @@ def fetch(pts: pd.DataFrame) -> str:
             )
             cql = "BBOX(wkb_geometry,{:.4f},{:.4f},{:.4f},{:.4f},'EPSG:4326')".format(*box)
             content, j = _get(srsName="EPSG:4326", CQL_FILTER=cql)
-            f = Path(d) / f"{iso3}.geojson"
-            f.write_bytes(content)
-            cache.blob_upload(f, blob_path(f"{iso3}.geojson", today), overwrite=True)
-            print(f"{iso3}: {len(j['features']):,} units, {len(content) / 1e6:.1f} MB", flush=True)
+            units = gpd.GeoDataFrame.from_features(j["features"], crs=4326)[[*CODES, "geometry"]]
+            if units.geometry.isna().any() or units[CODES].isna().any().any():
+                raise ValueError(f"{iso3}: a unit came back with no shape or no code")
+            f = Path(d) / f"{iso3}.parquet"
+            units.astype(dict.fromkeys(CODES, int)).to_parquet(f, index=False)
+            _upload(f, name)
+            print(
+                f"{iso3}: {len(units):,} units, {len(content) / 1e6:.1f} MB fetched, "
+                f"{f.stat().st_size / 1e6:.1f} MB stored",
+                flush=True,
+            )
     return today
 
 
 def place(iso3: str, p: pd.DataFrame) -> pd.DataFrame:
     """gauge_id, iso3 and the GAUL codes of the unit each point lies in (empty where none)."""
-    units = gpd.read_file(cache.blob(blob_path(f"{iso3}.geojson")))[[*CODES, "geometry"]]
+    units = gpd.read_parquet(cache.blob(blob_path(f"{iso3}.parquet")))[[*CODES, "geometry"]]
     if units.crs is None or units.crs.to_epsg() != 4326:
         raise ValueError(f"{iso3}: the stored units are not in EPSG:4326")
     g = gpd.GeoDataFrame(
@@ -130,6 +162,9 @@ def main() -> int:
         "--fetch", action="store_true", help="store today's copy of the units on the blob"
     )
     p.add_argument(
+        "--force", action="store_true", help="with --fetch, fetch countries stored already"
+    )
+    p.add_argument(
         "--countries",
         nargs="*",
         help="fetch or place this subset only; the table then holds these countries and no others",
@@ -146,7 +181,7 @@ def main() -> int:
         pts = pts[pts.iso3.isin(a.countries)]
         print(f"subset: {sorted(a.countries)}")
     if a.fetch:
-        today = fetch(pts)
+        today = fetch(pts, a.force)
         print(f'stored under {blob_path("", today)}; set GAUL_DATE = "{today}" to use it')
         return 0
     out = pd.concat([place(iso3, d) for iso3, d in pts.groupby("iso3")], ignore_index=True)
