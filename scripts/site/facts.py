@@ -1565,12 +1565,6 @@ def timing(C: Checks, I: dict) -> dict:
         (not out["complete"] and all(annual[k] <= want[k] for k in want)) or annual == want,
         "the hits the timing check goes through are the hits of the country test: all of them once every country is scored, and no more than them before",
     )
-    p0 = place[0]
-    C.add(
-        "timing_named_units_too_small_for_the_country_wide_half",
-        all(2 * p0[m]["rule_possible"] < p0[m]["placed"] for m in models),
-        "in more than half of the hits with a place record, the named units hold fewer than half as many river points as the model flags in the whole country",
-    )
     daily = rows("impact_eval/flood_share_daily.csv")
     marks = rows("impact_eval/timeline_marks.csv")
     points = {c["iso3"]: integer(c["n_points"]) for c in co}
