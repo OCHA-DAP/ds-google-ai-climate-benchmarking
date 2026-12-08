@@ -1,6 +1,7 @@
 """The figures the results page opens on. Drawing only, like `charts.py`.
 
-Three forms. `timeline` is a strip per country of the share of its river points in flood by
+Four forms. `passes` is paired bars of how many of a model's hits pass a check, over how
+many of a comparison set do. `timeline` is a strip per country of the share of its river points in flood by
 day, with the months floods were recorded and the dates CERF approved funding marked on it.
 `caught` is a list of paired bars: for each row, how many of the observed events
 each of two models catches, with its false alarms printed beside it. `split` is a segmented
@@ -270,5 +271,78 @@ def timeline(
             f"<text x='{lx + 15}' y='{ly}' fill='{QUIET}'>{name}</text>"
         )
         lx += 31 + 5.6 * len(name)
+    out.append("</svg>")
+    return "".join(out)
+
+
+def passes(title: str, subtitles: tuple[str, ...], sections: list[dict]) -> str:
+    """How many of a set pass a check, beside how many of a comparison set do.
+
+    sections: name, subs (lines saying what passing means), foot (what was not checked), and
+    groups: model, colour, k of n (the model's hits that pass) and bk of bn (the comparison:
+    the same check on the model's other flagged years). Each group is a solid bar over a pale
+    one on the same 0 to 100% track, so the two lengths compare directly. Counts and shares
+    are printed beside every bar."""
+    w, x0, x1 = 760, 232, 560
+    bh, pitch, gap = 12, 19, 12
+    top = 46 + 14 * len(subtitles)
+    h = top + 8
+    for sec in sections:
+        h += 26 + 14 * len(sec["subs"]) + len(sec["groups"]) * (2 * pitch + gap) + 22
+    for line in subtitles:
+        if 5.7 * len(line) > w - 16:
+            raise ValueError(f"a subtitle line is too long for the figure: {line!r}")
+    out = [svg_open(w, h, title, size=12), *head(title, *subtitles)]
+    y = top
+    for sec in sections:
+        out.append(f"<line x1='8' x2='{w - 8}' y1='{y}' y2='{y}' stroke='{LINE}'/>")
+        out.append(
+            f"<text x='8' y='{y + 20}' fill='{INK}' font-size='13' font-weight='600'>{esc(sec['name'])}</text>"
+        )
+        for i, line in enumerate(sec["subs"]):
+            if 5.7 * len(line) > w - 16:
+                raise ValueError(f"{sec['name']!r}: a description line is too long for the figure")
+            out.append(
+                f"<text x='8' y='{y + 36 + 14 * i}' fill='{QUIET}' font-size='11'>{esc(line)}</text>"
+            )
+        y += 26 + 14 * len(sec["subs"]) + 6
+        for g in sec["groups"]:
+            rows = (
+                (f"{g['model']}: its hits", g["k"], g["n"], 1.0, "of its hits pass"),
+                (
+                    "its other flagged years",
+                    g["bk"],
+                    g["bn"],
+                    0.35,
+                    "of its other flagged years pass",
+                ),
+            )
+            for i, (label, k, n, alpha, what) in enumerate(rows):
+                if n <= 0:
+                    raise ValueError(f"{sec['name']!r}, {g['model']}: nothing to take a share of")
+                by = y + i * pitch
+                out.append(
+                    f"<g><title>{esc(sec['name'])}. {esc(g['model'])}: {k} of {n} {what}</title>"
+                )
+                out.append(
+                    f"<text x='{x0 - 8}' y='{by + 10}' text-anchor='end' fill='{INK if i == 0 else QUIET}' font-size='11'>{esc(label)}</text>"
+                )
+                out.append(
+                    f"<rect x='{x0}' y='{by}' width='{x1 - x0}' height='{bh}' rx='2' fill='{LINE}' fill-opacity='0.45'/>"
+                )
+                bar = _bar(x0, by, (x1 - x0) * k / n, bh, g["colour"])
+                out.append(bar.replace("/>", f" fill-opacity='{alpha}'/>") if bar else "")
+                out.append(
+                    f"<text x='{x1 + 8}' y='{by + 10}' fill='{INK}' font-size='12'>{k} of {n}</text>"
+                    f"<text x='{w - 12}' y='{by + 10}' text-anchor='end' fill='{QUIET}' font-size='12'>{k / n:.0%}</text>"
+                )
+                out.append("</g>")
+            y += 2 * pitch + gap
+        out.append(
+            f"<text x='8' y='{y + 4}' fill='{QUIET}' font-size='11'>{esc(sec['foot'])}</text>"
+        )
+        if 5.7 * len(sec["foot"]) > w - 16:
+            raise ValueError(f"{sec['name']!r}: its footnote is too long for the figure")
+        y += 22
     out.append("</svg>")
     return "".join(out)

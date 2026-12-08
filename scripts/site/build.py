@@ -171,8 +171,58 @@ def environment() -> jinja2.Environment:
     return env
 
 
+def same_flood_sections(TM: dict) -> list[dict]:
+    """The two panels of the place-and-time figure, at the narrower window."""
+    pl, tc = TM["place"][0], TM["table"][0]
+    if tc["record"] != "cerf" or pl["w"] != tc["w"]:
+        raise ValueError("the timing tables are not in the order the figure reads them in")
+    models = (("google", "Google 2026", charts3.C26), ("glofas", "GloFAS v4", charts3.INC))
+    half = f"{TM['share']:.0%}"
+    left = {m: pl[m]["no_units"] + pl[m]["no_points"] for m, _, _ in models}
+    return [
+        {
+            "name": "EM-DAT's highest years: place and time",
+            "subs": (
+                f"A hit passes when at least {half} of the river points in the admin units the flood names are in flood within {pl['w']} days of it.",
+            ),
+            "groups": [
+                {
+                    "model": name,
+                    "colour": col,
+                    "k": pl[m]["in_place"],
+                    "n": pl[m]["placed"],
+                    "bk": pl[m]["base_in"],
+                    "bn": pl[m]["base_years"],
+                }
+                for m, name, col in models
+            ],
+            "foot": f"Not checked: {left['google']} of Google's {pl['google']['hits']} hits and {left['glofas']} of GloFAS v4's {pl['glofas']['hits']}, where EM-DAT gives no usable place.",
+        },
+        {
+            "name": "CERF flood-response years: time only",
+            "subs": (
+                f"A hit passes when at least {half} of the river points the model flags that year are in flood in the {2 * tc['w']} days before approval.",
+                "CERF records no place, so the points can be anywhere in the country.",
+            ),
+            "groups": [
+                {
+                    "model": name,
+                    "colour": col,
+                    "k": tc[m]["in_window"],
+                    "n": tc[m]["checked"],
+                    "bk": tc[m]["base_in"],
+                    "bn": tc[m]["base_years"],
+                }
+                for m, name, col in models
+            ],
+            "foot": f"Not checked: {tc['google']['not_checked']} of Google's {tc['google']['hits']} hits and {tc['glofas']['not_checked']} of GloFAS v4's {tc['glofas']['hits']}, in years with anticipatory allocations only.",
+        },
+    ]
+
+
 def figures(F: dict) -> dict:
     I, A = F["impact"], load.rows("impact_eval/agreement_hist.csv")
+    TM = F["timing"]
     classes = [
         ("1k-5k", "1,000 to 5,000 km²", "var(--ok)"),
         ("5k-50k", "5,000 to 50,000 km²", "var(--mid)"),
@@ -243,6 +293,21 @@ def figures(F: dict) -> dict:
                 {"label": "EM-DAT people affected", **Q["countries"]["emdat"]},
             ],
             ("Google's model higher", "equal", "GloFAS v4 higher"),
+        ),
+        "same_flood": charts3.passes(
+            "Of each model's hits, how many were at the place and time of the recorded flood",
+            (
+                "Dark bar: the model's hits. Pale bar: the same place and dates in the model's other flagged years, when no flood was recorded.",
+                "A dark bar well above its pale bar means the hits follow the recorded flood and not only the flood season.",
+                *(
+                    ()
+                    if TM["complete"]
+                    else (
+                        f"Partial: {TM['n_countries']} of {TM['n_test']} countries scored so far.",
+                    )
+                ),
+            ),
+            same_flood_sections(TM),
         ),
         "timeline": charts3.timeline(
             "When each model has rivers in flood, and when a flood was recorded",
