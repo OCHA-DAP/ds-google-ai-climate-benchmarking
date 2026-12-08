@@ -138,6 +138,27 @@
    },
    "rows": 18
   },
+  "impact_eval/flood_share_daily.csv": {
+   "sha256": "8c5ff8a066d391b7009c504e44c48c84bd1d5bf852f9a99de84b740c9dffcec1",
+   "bytes": 131608,
+   "script": "scripts/impact_eval/score_timing.py",
+   "commit": "f6c6a25",
+   "written": "2026-12-08",
+   "inputs": {
+    "spells": "ds-google-ai-climate-benchmarking/processed/impact_eval/spells/ (pull_spells.py)",
+    "emdat_snapshot": "2025-09-16",
+    "cerf_feed": "2026-11-12",
+    "return_period": 5,
+    "widths_days": [
+     30,
+     60
+    ],
+    "share_for_in_window": 0.5,
+    "countries_scored": 9,
+    "countries_of_the_test": 59
+   },
+   "rows": 4914
+  },
   "impact_eval/impact_stats.csv": {
    "sha256": "9b5ba7c5dfa3dd30da56e278272410c893b04eebf12010a8c7037bec8e1a4766",
    "bytes": 59383,
@@ -1214,6 +1235,69 @@
     "area_tolerance_factor": 2.0
    },
    "rows": 61
+  },
+  "impact_eval/timeline_marks.csv": {
+   "sha256": "16f567e653120602a891e3e4c5131aa5014bffcbf07cca5a646ba53b871d1611",
+   "bytes": 5024,
+   "script": "scripts/impact_eval/score_timing.py",
+   "commit": "f6c6a25",
+   "written": "2026-12-08",
+   "inputs": {
+    "spells": "ds-google-ai-climate-benchmarking/processed/impact_eval/spells/ (pull_spells.py)",
+    "emdat_snapshot": "2025-09-16",
+    "cerf_feed": "2026-11-12",
+    "return_period": 5,
+    "widths_days": [
+     30,
+     60
+    ],
+    "share_for_in_window": 0.5,
+    "countries_scored": 9,
+    "countries_of_the_test": 59
+   },
+   "rows": 131
+  },
+  "impact_eval/timing_countries.csv": {
+   "sha256": "af8ab12772f13ae4297eea2aa635dedf30d8a263ca17d3ff392d7757a288a2a4",
+   "bytes": 211,
+   "script": "scripts/impact_eval/score_timing.py",
+   "commit": "f6c6a25",
+   "written": "2026-12-08",
+   "inputs": {
+    "spells": "ds-google-ai-climate-benchmarking/processed/impact_eval/spells/ (pull_spells.py)",
+    "emdat_snapshot": "2025-09-16",
+    "cerf_feed": "2026-11-12",
+    "return_period": 5,
+    "widths_days": [
+     30,
+     60
+    ],
+    "share_for_in_window": 0.5,
+    "countries_scored": 9,
+    "countries_of_the_test": 59
+   },
+   "rows": 9
+  },
+  "impact_eval/timing_hits.csv": {
+   "sha256": "4a04d8015a6410671012444ce67f5d4461848f262b026336d864ee1a47d05ca6",
+   "bytes": 6074,
+   "script": "scripts/impact_eval/score_timing.py",
+   "commit": "f6c6a25",
+   "written": "2026-12-08",
+   "inputs": {
+    "spells": "ds-google-ai-climate-benchmarking/processed/impact_eval/spells/ (pull_spells.py)",
+    "emdat_snapshot": "2025-09-16",
+    "cerf_feed": "2026-11-12",
+    "return_period": 5,
+    "widths_days": [
+     30,
+     60
+    ],
+    "share_for_in_window": 0.5,
+    "countries_scored": 9,
+    "countries_of_the_test": 59
+   },
+   "rows": 140
   },
   "impact_eval/top_emdat_years.csv": {
    "sha256": "1d249a830121b2b19df1fe1e5f6748a34c2ea3c9d9155502d360b5b8c1f726d9",
