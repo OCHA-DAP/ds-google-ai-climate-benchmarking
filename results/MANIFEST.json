@@ -142,10 +142,11 @@
    "sha256": "8c5ff8a066d391b7009c504e44c48c84bd1d5bf852f9a99de84b740c9dffcec1",
    "bytes": 131608,
    "script": "scripts/impact_eval/score_timing.py",
-   "commit": "f6c6a25",
+   "commit": "798ade8",
    "written": "2026-12-08",
    "inputs": {
     "spells": "ds-google-ai-climate-benchmarking/processed/impact_eval/spells/ (pull_spells.py)",
+    "admin_units": "ds-google-ai-climate-benchmarking/raw/gaul2015/2026-12-08/ (FAO GAUL 2015 level 2, admin_units.py)",
     "emdat_snapshot": "2025-09-16",
     "cerf_feed": "2026-11-12",
     "return_period": 5,
@@ -154,7 +155,7 @@
      60
     ],
     "share_for_in_window": 0.5,
-    "countries_scored": 9,
+    "countries_scored": 8,
     "countries_of_the_test": 59
    },
    "rows": 4914
@@ -1240,10 +1241,11 @@
    "sha256": "16f567e653120602a891e3e4c5131aa5014bffcbf07cca5a646ba53b871d1611",
    "bytes": 5024,
    "script": "scripts/impact_eval/score_timing.py",
-   "commit": "f6c6a25",
+   "commit": "798ade8",
    "written": "2026-12-08",
    "inputs": {
     "spells": "ds-google-ai-climate-benchmarking/processed/impact_eval/spells/ (pull_spells.py)",
+    "admin_units": "ds-google-ai-climate-benchmarking/raw/gaul2015/2026-12-08/ (FAO GAUL 2015 level 2, admin_units.py)",
     "emdat_snapshot": "2025-09-16",
     "cerf_feed": "2026-11-12",
     "return_period": 5,
@@ -1252,19 +1254,20 @@
      60
     ],
     "share_for_in_window": 0.5,
-    "countries_scored": 9,
+    "countries_scored": 8,
     "countries_of_the_test": 59
    },
    "rows": 131
   },
   "impact_eval/timing_countries.csv": {
-   "sha256": "af8ab12772f13ae4297eea2aa635dedf30d8a263ca17d3ff392d7757a288a2a4",
-   "bytes": 211,
+   "sha256": "b6dd93b8715cf0f84064f45364d99438f05759bb598da2003b84b7e71828240c",
+   "bytes": 190,
    "script": "scripts/impact_eval/score_timing.py",
-   "commit": "f6c6a25",
+   "commit": "798ade8",
    "written": "2026-12-08",
    "inputs": {
     "spells": "ds-google-ai-climate-benchmarking/processed/impact_eval/spells/ (pull_spells.py)",
+    "admin_units": "ds-google-ai-climate-benchmarking/raw/gaul2015/2026-12-08/ (FAO GAUL 2015 level 2, admin_units.py)",
     "emdat_snapshot": "2025-09-16",
     "cerf_feed": "2026-11-12",
     "return_period": 5,
@@ -1273,19 +1276,20 @@
      60
     ],
     "share_for_in_window": 0.5,
-    "countries_scored": 9,
+    "countries_scored": 8,
     "countries_of_the_test": 59
    },
-   "rows": 9
+   "rows": 8
   },
   "impact_eval/timing_hits.csv": {
-   "sha256": "4a04d8015a6410671012444ce67f5d4461848f262b026336d864ee1a47d05ca6",
-   "bytes": 6074,
+   "sha256": "85de65fe6553b6267c31c27e35fd6e4de01bc8762d6db8d9eb7218f6620d7158",
+   "bytes": 8735,
    "script": "scripts/impact_eval/score_timing.py",
-   "commit": "f6c6a25",
+   "commit": "798ade8",
    "written": "2026-12-08",
    "inputs": {
     "spells": "ds-google-ai-climate-benchmarking/processed/impact_eval/spells/ (pull_spells.py)",
+    "admin_units": "ds-google-ai-climate-benchmarking/raw/gaul2015/2026-12-08/ (FAO GAUL 2015 level 2, admin_units.py)",
     "emdat_snapshot": "2025-09-16",
     "cerf_feed": "2026-11-12",
     "return_period": 5,
@@ -1294,10 +1298,10 @@
      60
     ],
     "share_for_in_window": 0.5,
-    "countries_scored": 9,
+    "countries_scored": 8,
     "countries_of_the_test": 59
    },
-   "rows": 140
+   "rows": 126
   },
   "impact_eval/top_emdat_years.csv": {
    "sha256": "1d249a830121b2b19df1fe1e5f6748a34c2ea3c9d9155502d360b5b8c1f726d9",
