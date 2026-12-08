@@ -34,10 +34,22 @@ response, year by year"), built for every framework with a Google-evaluable stat
 - impact_corr.csv: per flag column, Spearman against EM-DAT affected and against CERF
   rapid-response US$, and the hits, misses and false alarms against the impact years.
 - paired.csv: the 2x2 over framework-years, GRRR 2026 against the incumbent.
+- year_scores.csv and auc.csv: the same comparison without a threshold. A model's score for a
+  year is the quantity its flag rule compares with its level, as a ratio to that level, so a
+  year is flagged exactly when its score is at least 1 (checked). For one station that is the
+  seasonal maximum over the level; for Somalia the largest such ratio over the two reference
+  gauges and two seasons; for Nigeria the season's highest daily value of the sixth-largest
+  ratio among the ten gauges. The ROC AUC is the share of (event year, other year) pairs in
+  which the event year has the higher score, ties counted half: 1 is a perfect ordering, 0.5
+  no better than chance. It is computed by year, never by day, against three sets of event
+  years: the observed gauge column, the EM-DAT basin impact years and the CERF years, each on
+  the window the flags are scored on. Intervals are bootstrap 90% over the window years
+  (resamples without both an event year and another year are dropped and counted).
 
 Every basin comes from results/stations/stations.csv.
 
-Writes results/ledger/year_ledger.csv, rates.csv, impact_corr.csv and paired.csv. Needs blob
+Writes results/ledger/year_ledger.csv, rates.csv, impact_corr.csv, paired.csv, year_scores.csv
+and auc.csv. Needs blob
 and AA_DATA_DIR access.
 """
 
@@ -177,29 +189,59 @@ def rate(years: set[int], baseline: tuple[int, int]) -> tuple[int, int]:
     return n, baseline[1] - baseline[0] + 1
 
 
+# (column, framework) -> the yearly score behind that column's flags: what the flag rule
+# compares with its level, as a ratio to the level. Filled by model_flags and incumbent_flags.
+# A column with no entry has no model behind it (Niger's incumbent is the gauge).
+SCORES: dict[tuple[str, str], pd.Series] = {}
+
+
+def _keep_score(col: str, fw: str, score: pd.Series, flagged: set[int]) -> None:
+    """Store a score, after checking it says what the flags say: flagged exactly when >= 1."""
+    score = score.dropna()
+    from_score = {int(y) for y, v in score.items() if v >= 1}
+    if from_score != {y for y in flagged if y in score.index} or not flagged <= set(score.index):
+        raise ValueError(
+            f"{fw} {col}: the yearly score and the flags disagree "
+            f"(score >= 1 in {sorted(from_score)}, flagged {sorted(flagged)})"
+        )
+    SCORES[(col, fw)] = score
+
+
 def model_flags(release: str, baselines: dict[str, tuple[int, int]]) -> dict[str, set[int]]:
     out = {}
+    col = f"grrr_{release}"
     # Nigeria: per gauge, Weibull 4-yr on Aug-Nov maxima over the baseline; >= 6 of 10 the same day
     daily = pd.DataFrame({g: reanalysis(release, g) for g in NGA_GAUGES})
     b = baselines["Nigeria 2026"]
-    over = {}
+    over, ratio = {}, {}
     for g in NGA_GAUGES:
         _, thr, _ = weibull_flags(daily[g], SEASON["Nigeria 2026"], RP_LEVEL["Nigeria 2026"], b)
         over[g] = daily[g] >= thr
+        ratio[g] = daily[g] / thr
     cnt = pd.DataFrame(over).sum(axis=1)
     cnt = cnt[cnt.index.month.isin(SEASON["Nigeria 2026"])]
     out["Nigeria 2026"] = {int(y) for y, v in cnt.groupby(cnt.index.year).max().items() if v >= 6}
+    # the score: six gauges are over their level on a day exactly when the sixth-largest ratio is >= 1
+    r = pd.DataFrame(ratio)
+    r = r[r.index.month.isin(SEASON["Nigeria 2026"])]
+    sixth = pd.Series(
+        np.sort(np.nan_to_num(r.values, nan=-np.inf), axis=1)[:, -6], index=r.index
+    ).replace(-np.inf, np.nan)
+    _keep_score(col, "Nigeria 2026", sixth.groupby(sixth.index.year).max(), out["Nigeria 2026"])
     # Somalia: reference gauges, either season, the Weibull level per season over the baseline
-    yrs = set()
+    yrs, parts = set(), []
     for st in ["luuq", "belet_weyne"]:
         q = reanalysis(release, SOM_GAUGES[st][2])
         for months in SOM_SEASONS.values():
-            f, _, _ = weibull_flags(q, months, RP_LEVEL["Somalia"], baselines["Somalia"])
+            f, thr, _ = weibull_flags(q, months, RP_LEVEL["Somalia"], baselines["Somalia"])
             yrs |= f
+            parts.append(seasonal_max(q, months) / thr)
     out["Somalia"] = yrs
+    _keep_score(col, "Somalia", pd.concat(parts, axis=1).max(axis=1), yrs)
     for fw, hid in STATION.items():
         q = reanalysis(release, hid)
-        out[fw], _, _ = weibull_flags(q, FRAMEWORKS[fw]["season"], RP_LEVEL[fw], baselines[fw])
+        out[fw], thr, _ = weibull_flags(q, FRAMEWORKS[fw]["season"], RP_LEVEL[fw], baselines[fw])
+        _keep_score(col, fw, seasonal_max(q, FRAMEWORKS[fw]["season"]) / thr, out[fw])
     return out
 
 
@@ -236,7 +278,8 @@ def incumbent_flags(
     if niger_window is None:
         raise ValueError("Niger 2025 has no backtest window in reference/frameworks.toml")
     out["Niger 2025"] = (obs["Niger 2025"], baselines["Niger 2025"], niger_window[1])
-    yrs, covs, ends = set(), [], []
+    SCORES[("incumbent", "Nigeria 2026")] = SCORES[("grrr_2023", "Nigeria 2026")]
+    yrs, covs, ends, parts = set(), [], [], []
     for st in ["luuq", "belet_weyne"]:
         series = {
             "google": lambda st=st: reanalysis("2023", SOM_GAUGES[st][2]),
@@ -250,13 +293,16 @@ def incumbent_flags(
                     f"this script knows {sorted(series)}"
                 )
             q = series[model]()
-            f, _, _ = weibull_flags(q, months, RP_LEVEL["Somalia"], baselines["Somalia"])
+            f, thr, _ = weibull_flags(q, months, RP_LEVEL["Somalia"], baselines["Somalia"])
             yrs |= f
+            parts.append(seasonal_max(q, months) / thr)
             covs.append(covered(q, months, baselines["Somalia"]))
             ends.append(int(seasonal_max(q, months).index.max()))
     cov = (max(c[0] for c in covs), min(c[1] for c in covs))
     last = min(ends)
     out["Somalia"] = ({y for y in yrs if y <= last}, cov, last)
+    som = pd.concat(parts, axis=1).max(axis=1)
+    _keep_score("incumbent", "Somalia", som[som.index <= last], out["Somalia"][0])
     series = {
         "Nepal 2025 (Chatara)": glofas_npl("Chatara"),
         "Chad 2025": glofas_tcd_ndjamena(),
@@ -264,8 +310,9 @@ def incumbent_flags(
     }
     for fw, q in series.items():
         months, b = FRAMEWORKS[fw]["season"], baselines[fw]
-        f, _, _ = weibull_flags(q, months, RP_LEVEL[fw], b)
+        f, thr, _ = weibull_flags(q, months, RP_LEVEL[fw], b)
         out[fw] = (f, covered(q, months, b), int(q.index.year.max()))
+        _keep_score("incumbent", fw, seasonal_max(q, months) / thr, f)
     return out
 
 
@@ -478,6 +525,23 @@ def pair_window(d: pd.DataFrame, start: int, b0: int, b1: int) -> tuple[list[int
     return years, aa & {int(y) for y in ok.year}
 
 
+def impact_window(
+    d: pd.DataFrame, imp: str, start: int, b0: int, b1: int, rp: float
+) -> tuple[list[int], set[int], pd.DataFrame, float, set[int]]:
+    """A framework's pair window for an impact measure, and its impact years on that window:
+    (years, anticipatory years removed, the window's rows by year, the level, impact years)."""
+    years, aa_out = pair_window(d, start, b0, b1)
+    w = d[d.year.isin(years)].set_index("year")
+    amount = w[imp].fillna(0.0).astype(float)
+    if imp in ANY_AMOUNT:
+        thr = np.nan
+        impact_years = {int(y) for y in amount.index[amount > 0]} if len(w) >= 8 else set()
+    else:
+        thr = weibull_threshold(amount.values, rp) if len(w) >= 8 else np.nan
+        impact_years = {int(y) for y in amount.index[amount >= thr]} if not np.isnan(thr) else set()
+    return years, aa_out, w, thr, impact_years
+
+
 def impact_stats(
     df: pd.DataFrame, rates: dict[str, dict], rng=None
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -506,17 +570,7 @@ def impact_stats(
     for fw, d in df.groupby("framework", sort=False):
         b0, b1, rp = rates[fw]["baseline_start"], rates[fw]["baseline_end"], rates[fw]["rp"]
         for imp, start in IMPACT:
-            years, aa_out = pair_window(d, start, b0, b1)
-            w = d[d.year.isin(years)].set_index("year")
-            amount = w[imp].fillna(0.0).astype(float)
-            if imp in ANY_AMOUNT:
-                thr = np.nan
-                impact_years = {int(y) for y in amount.index[amount > 0]} if len(w) >= 8 else set()
-            else:
-                thr = weibull_threshold(amount.values, rp) if len(w) >= 8 else np.nan
-                impact_years = (
-                    {int(y) for y in amount.index[amount >= thr]} if not np.isnan(thr) else set()
-                )
+            years, aa_out, w, thr, impact_years = impact_window(d, imp, start, b0, b1, rp)
             for col in FLAG_COLS:
                 have = [y for y in years if pd.notna(w.loc[y, col])]
                 x = w.loc[have, col].astype(float).values
@@ -585,6 +639,73 @@ def impact_stats(
             }
         )
     return pd.DataFrame(rows), pd.DataFrame(paired)
+
+
+AUC_COLS = ("incumbent", "grrr_2026")
+
+
+def _auc(score: np.ndarray, event: np.ndarray) -> float:
+    """Share of (event year, other year) pairs where the event year scores higher, ties half.
+    NaN when there is no event year or no other year."""
+    pos, neg = int(event.sum()), int((~event).sum())
+    if pos == 0 or neg == 0:
+        return float("nan")
+    ranks = stats.rankdata(score)
+    return float((ranks[event].sum() - pos * (pos + 1) / 2) / (pos * neg))
+
+
+def auc_stats(df: pd.DataFrame, rates: dict[str, dict], rng=None) -> pd.DataFrame:
+    """ROC AUC of each model's yearly score against three sets of event years, per framework:
+    the observed gauge column (on the baseline years it covers), and the impact years of the
+    two impact measures (on the pair window, as the flags are). GRRR 2026 beside the incumbent,
+    with the difference. Its own random stream, so the flag statistics do not move."""
+    rng = rng or np.random.default_rng(1)
+    rows = []
+    for fw, d in df.groupby("framework", sort=False):
+        b0, b1, rp = rates[fw]["baseline_start"], rates[fw]["baseline_end"], rates[fw]["rp"]
+        for label, start in [("observed", None), *IMPACT]:
+            if label == "observed":
+                w = d[
+                    (d.year >= b0) & (d.year <= b1) & d.observed.notna() & d.grrr_2026.notna()
+                ].set_index("year")
+                events = {int(y) for y in w.index[w.observed == 1]}
+            else:
+                _, _, w, _, events = impact_window(d, label, start, b0, b1, rp)
+            cols = [c for c in AUC_COLS if w[f"score_{c}"].notna().all() and len(w)]
+            w = w[[f"score_{c}" for c in cols]].astype(float)
+            ev = np.array([int(y) in events for y in w.index])
+            r = {
+                "framework": fw,
+                "events": label,
+                "n_years": len(w),
+                "n_event_years": int(ev.sum()),
+                "window_start": int(w.index.min()) if len(w) else np.nan,
+                "window_end": int(w.index.max()) if len(w) else np.nan,
+            }
+            point = {c: _auc(w[f"score_{c}"].values, ev) for c in cols}
+            reps = {c: [] for c in cols}
+            for _ in range(BOOT):
+                i = rng.integers(0, len(w), len(w)) if len(w) else np.array([], int)
+                if len(i) and ev[i].any() and not ev[i].all():
+                    for c in cols:
+                        reps[c].append(_auc(w[f"score_{c}"].values[i], ev[i]))
+            r["resamples_used"] = len(reps[cols[0]]) if cols else 0
+            for c in AUC_COLS:
+                ok = c in cols and not np.isnan(point[c]) and len(reps[c]) >= BOOT // 2
+                r[f"auc_{c}"] = point.get(c, np.nan)
+                r[f"auc_{c}_lo"] = float(np.percentile(reps[c], 5)) if ok else np.nan
+                r[f"auc_{c}_hi"] = float(np.percentile(reps[c], 95)) if ok else np.nan
+            both = all(c in cols and not np.isnan(point[c]) for c in AUC_COLS)
+            diffs = np.array(reps["grrr_2026"]) - np.array(reps["incumbent"]) if both else []
+            r["auc_diff"] = point["grrr_2026"] - point["incumbent"] if both else np.nan
+            r["auc_diff_lo"] = (
+                float(np.percentile(diffs, 5)) if both and len(diffs) >= BOOT // 2 else np.nan
+            )
+            r["auc_diff_hi"] = (
+                float(np.percentile(diffs, 95)) if both and len(diffs) >= BOOT // 2 else np.nan
+            )
+            rows.append(r)
+    return pd.DataFrame(rows)
 
 
 def _counts(inc, g26, isimp) -> np.ndarray:
@@ -718,6 +839,30 @@ def main() -> int:
     corr, paired = impact_stats(df, {h["framework"]: h for h in hdr})
     provenance.write_table(corr, "ledger/impact_corr.csv", script=__file__, inputs=inputs)
     provenance.write_table(paired, "ledger/paired.csv", script=__file__, inputs=inputs)
+    # the yearly scores behind the flag columns; blank wherever the flag is blank, and for a
+    # column with no model behind it
+    for c in ("grrr_2023", *AUC_COLS):
+        df[f"score_{c}"] = [
+            SCORES[(c, fw)].get(y, np.nan) if (c, fw) in SCORES and pd.notna(flag) else np.nan
+            for fw, y, flag in zip(df.framework, df.year, df[c], strict=True)
+        ]
+        gap = df[
+            df[c].notna()
+            & df[f"score_{c}"].isna()
+            & df.framework.map(lambda f, c=c: (c, f) in SCORES)
+        ]
+        if len(gap):
+            raise ValueError(
+                f"{c}: flagged years with no score: {gap[['framework', 'year']].values.tolist()}"
+            )
+    score_cols = ["framework", "year", *(f"score_{c}" for c in ("grrr_2023", *AUC_COLS))]
+    provenance.write_table(df[score_cols], "ledger/year_scores.csv", script=__file__, inputs=inputs)
+    auc = auc_stats(df, {h["framework"]: h for h in hdr})
+    auc.insert(
+        1, "incumbent_label", auc.framework.map({h["framework"]: h["incumbent_label"] for h in hdr})
+    )
+    provenance.write_table(auc, "ledger/auc.csv", script=__file__, inputs=inputs)
+    print(auc.round(2).to_string(index=False))
     print(paired.to_string(index=False))
     print(corr.pivot_table(index=["framework", "impact"], columns="column", values="r").round(2))
     for h in hdr:
