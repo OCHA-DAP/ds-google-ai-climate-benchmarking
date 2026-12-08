@@ -1,6 +1,7 @@
 """The figures the results page opens on. Drawing only, like `charts.py`.
 
-Four forms. `passes` is paired bars of how many of a model's hits pass a check, over how
+Five forms. `auc` is a dot and its interval per model on a 0 to 1 scale, one panel per set of
+event years. `passes` is paired bars of how many of a model's hits pass a check, over how
 many of a comparison set do. `timeline` is a strip per country of the share of its river points in flood by
 day, with the months floods were recorded and the dates CERF approved funding marked on it.
 `caught` is a list of paired bars: for each row, how many of the observed events
@@ -344,5 +345,74 @@ def passes(title: str, subtitles: tuple[str, ...], sections: list[dict]) -> str:
         if 5.7 * len(sec["foot"]) > w - 16:
             raise ValueError(f"{sec['name']!r}: its footnote is too long for the figure")
         y += 22
+    out.append("</svg>")
+    return "".join(out)
+
+
+def auc(title: str, subtitles: tuple[str, ...], rows: list[dict], events: tuple) -> str:
+    """rows: name, incumbent, and cells per set of event years with g and inc as (value, low,
+    high) or None, n_events and n_years. One panel per set of event years, one band per
+    framework with GRRR 2026 above the incumbent, each a dot on its 90% interval. The scale
+    is 0 to 1 with the chance line at 0.5 drawn through every panel."""
+    w, label_w, gap = 960, 190, 26
+    pw = (w - 16 - label_w - gap * (len(events) - 1)) / len(events)
+    rh = 40
+    for line in subtitles:
+        if 5.7 * len(line) > w - 16:
+            raise ValueError(f"a subtitle line is too long for the figure: {line!r}")
+    top = 46 + 14 * len(subtitles) + 22
+    h = top + rh * len(rows) + 58
+    out = [svg_open(w, h, title, size=11), *head(title, *subtitles)]
+    yb = top + rh * len(rows)
+    for i, r in enumerate(rows):
+        y = top + i * rh
+        out.append(f"<line x1='8' x2='{w - 8}' y1='{y}' y2='{y}' stroke='{LINE}'/>")
+        out.append(
+            f"<text x='8' y='{y + 17}' fill='{INK}' font-size='12' font-weight='600'>{esc(r['name'])}</text>"
+            f"<text x='8' y='{y + 31}' fill='{QUIET}' font-size='10'>v {esc(r['incumbent'])}</text>"
+        )
+    out.append(f"<line x1='8' x2='{w - 8}' y1='{yb}' y2='{yb}' stroke='{LINE}'/>")
+    for p, (key, ptitle) in enumerate(events):
+        x0 = 8 + label_w + p * (pw + gap)
+        x1 = x0 + pw - 62  # room for the count of event years at the right of each panel
+
+        def sx(v: float, x0=x0, x1=x1) -> float:
+            return x0 + v * (x1 - x0)
+
+        out.append(
+            f"<text x='{x0}' y='{top - 8}' fill='{INK}' font-size='12' font-weight='600'>{esc(ptitle)}</text>"
+        )
+        for tick, lab in ((0.0, "0"), (0.5, "0.5, chance"), (1.0, "1")):
+            out.append(
+                f"<line x1='{sx(tick):.1f}' x2='{sx(tick):.1f}' y1='{top}' y2='{yb + 4}' stroke='{QUIET if tick == 0.5 else LINE}' "
+                f"stroke-dasharray='{'3 3' if tick == 0.5 else 'none'}'/>"
+                f"<text x='{sx(tick):.1f}' y='{yb + 16}' text-anchor='middle' fill='{QUIET}' font-size='10'>{lab}</text>"
+            )
+        for i, r in enumerate(rows):
+            c = r["cells"][key]
+            y = top + i * rh
+            out.append(
+                f"<text x='{x1 + 8}' y='{y + rh / 2 + 4}' fill='{QUIET}' font-size='10'>{c['n_events']} of {c['n_years']} yrs</text>"
+            )
+            for k, who, col, dy in (("g", "GRRR 2026", C26, 13), ("inc", r["incumbent"], INC, 27)):
+                if c[k] is None:
+                    continue
+                v, lo, hi = c[k]
+                cy = y + dy
+                tip = f"{r['name']}, {ptitle.lower()}: {who} {v:.2f}"
+                if lo is not None and hi is not None:
+                    tip += f", 90% interval {lo:.2f} to {hi:.2f}"
+                    out.append(
+                        f"<line x1='{sx(lo):.1f}' x2='{sx(hi):.1f}' y1='{cy}' y2='{cy}' stroke='{col}' stroke-width='3' stroke-opacity='0.4' stroke-linecap='round'/>"
+                    )
+                out.append(
+                    f"<circle cx='{sx(v):.1f}' cy='{cy}' r='4.5' fill='{col}' stroke='var(--panel)' stroke-width='1'><title>{esc(tip)}, {c['n_events']} event years of {c['n_years']}</title></circle>"
+                )
+    ly = yb + 40
+    out.append(
+        f"<circle cx='14' cy='{ly - 4}' r='4.5' fill='{C26}'/><text x='24' y='{ly}' fill='{QUIET}'>Google's 2026 model (GRRR 2026)</text>"
+        f"<circle cx='234' cy='{ly - 4}' r='4.5' fill='{INC}'/><text x='244' y='{ly}' fill='{QUIET}'>the model the framework was designed on, named under each framework</text>"
+        f"<line x1='640' x2='668' y1='{ly - 4}' y2='{ly - 4}' stroke='{QUIET}' stroke-width='3' stroke-opacity='0.4' stroke-linecap='round'/><text x='676' y='{ly}' fill='{QUIET}'>90% interval</text>"
+    )
     out.append("</svg>")
     return "".join(out)

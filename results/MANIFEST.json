@@ -1326,6 +1326,26 @@
    },
    "rows": 295
   },
+  "ledger/auc.csv": {
+   "sha256": "9818601993b68b564c4c6e5950d706fdfe25b0580cc463cb187b20f1953a5da5",
+   "bytes": 2441,
+   "script": "scripts/year_ledger.py",
+   "commit": "883ef81",
+   "written": "2026-12-08",
+   "inputs": {
+    "grrr_2023": "gs://flood-forecasting/hydrologic_predictions/model_id_8583a5c2_v0/",
+    "grrr_2026": "gs://flood-forecasting/hydrologic_predictions/distributed_model_2026_11/",
+    "stations": "results/stations/stations.csv",
+    "framework_facts": "reference/frameworks.toml (backtest years and windows, return periods, Somalia's model per season)",
+    "incumbents": "spoke GloFAS copies plus the EWDS extension (incumbents.py)",
+    "observed": "DRE (blob), GRDC Yidere Bode (projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc), DHM ($AA_DATA_DIR/private/exploration/npl/dhm/processed/water_level_processed_updated.csv), SWALIM (blob), FFWC ($AA_DATA_DIR)",
+    "emdat_snapshot": "2025-09-16",
+    "cerf_feed": "2026-11-12",
+    "baseline": "1998-2023",
+    "bootstrap": "1000 resamples of years, seed 0"
+   },
+   "rows": 18
+  },
   "ledger/impact_corr.csv": {
    "sha256": "11b7d85521e02b04397e008243babf5fa1d9e78cdecdd4ba9e3ef0b5764d701a",
    "bytes": 7107,
@@ -1392,6 +1412,26 @@
    "script": "scripts/year_ledger.py",
    "commit": "d0e5849",
    "written": "2026-12-04",
+   "inputs": {
+    "grrr_2023": "gs://flood-forecasting/hydrologic_predictions/model_id_8583a5c2_v0/",
+    "grrr_2026": "gs://flood-forecasting/hydrologic_predictions/distributed_model_2026_11/",
+    "stations": "results/stations/stations.csv",
+    "framework_facts": "reference/frameworks.toml (backtest years and windows, return periods, Somalia's model per season)",
+    "incumbents": "spoke GloFAS copies plus the EWDS extension (incumbents.py)",
+    "observed": "DRE (blob), GRDC Yidere Bode (projects/ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc), DHM ($AA_DATA_DIR/private/exploration/npl/dhm/processed/water_level_processed_updated.csv), SWALIM (blob), FFWC ($AA_DATA_DIR)",
+    "emdat_snapshot": "2025-09-16",
+    "cerf_feed": "2026-11-12",
+    "baseline": "1998-2023",
+    "bootstrap": "1000 resamples of years, seed 0"
+   },
+   "rows": 168
+  },
+  "ledger/year_scores.csv": {
+   "sha256": "77d0ac744f579b6c985525442abddef56930bee2d086e58f598d46bd2fdb9d32",
+   "bytes": 7634,
+   "script": "scripts/year_ledger.py",
+   "commit": "883ef81",
+   "written": "2026-12-08",
    "inputs": {
     "grrr_2023": "gs://flood-forecasting/hydrologic_predictions/model_id_8583a5c2_v0/",
     "grrr_2026": "gs://flood-forecasting/hydrologic_predictions/distributed_model_2026_11/",

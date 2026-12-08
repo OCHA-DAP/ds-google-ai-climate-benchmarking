@@ -1503,6 +1503,68 @@ def impact(C: Checks) -> dict:
 
 
 # ------------------------------------------------------------------------------------ the two models against each other
+AUC_EVENTS = (
+    ("observed", "Floods at the framework's gauge"),
+    ("emdat_basin", "EM-DAT basin impact years"),
+    ("cerf_flood_usd", "CERF flood-response years"),
+)
+
+
+def auc(C: Checks) -> dict:
+    """ROC AUC of each model's yearly score against three sets of event years, per framework
+    (ledger/auc.csv): GRRR 2026 beside the model the framework was designed on."""
+    table = rows("ledger/auc.csv")
+    fws = list(dict.fromkeys(r["framework"] for r in table))
+
+    def triple(r, key):
+        v = opt(r[key])
+        return None if v is None else (v, opt(r[key + "_lo"]), opt(r[key + "_hi"]))
+
+    out_rows = []
+    for fw in fws:
+        cells = {}
+        for ev, _ in AUC_EVENTS:
+            r = one(table, "auc", framework=fw, events=ev)
+            cells[ev] = {
+                "n_years": integer(r["n_years"]),
+                "n_events": integer(r["n_event_years"]),
+                "window": (integer(r["window_start"]), integer(r["window_end"])),
+                "g": triple(r, "auc_grrr_2026"),
+                "inc": triple(r, "auc_incumbent"),
+                "diff": triple(r, "auc_diff"),
+            }
+        incumbent = one(table, "auc", framework=fw, events="observed")["incumbent_label"]
+        name = fw.replace(" (Chatara)", "").replace(" (Bahadurabad)", "")
+        out_rows.append({"framework": fw, "name": name, "incumbent": incumbent, "cells": cells})
+    tally = {}
+    for ev, _ in AUC_EVENTS:
+        pairs = [(r["name"], r["cells"][ev]) for r in out_rows if r["cells"][ev]["diff"]]
+        tally[ev] = {
+            "n": len(pairs),
+            "up": [n for n, c in pairs if c["diff"][0] > 0],
+            "down": [n for n, c in pairs if c["diff"][0] < 0],
+            "same": [n for n, c in pairs if c["diff"][0] == 0],
+            # the 90% interval of the difference lies wholly on one side of zero
+            "clear_up": [n for n, c in pairs if c["diff"][1] is not None and c["diff"][1] > 0],
+            "clear_down": [n for n, c in pairs if c["diff"][2] is not None and c["diff"][2] < 0],
+            "no_incumbent": [r["name"] for r in out_rows if not r["cells"][ev]["inc"]],
+            "below_chance": [
+                (r["name"], who, c[k][0])
+                for r in out_rows
+                for c in [r["cells"][ev]]
+                for k, who in (("g", "GRRR 2026"), ("inc", r["incumbent"]))
+                if c[k] and c[k][0] < 0.5
+            ],
+        }
+    v4 = [r for r in out_rows if r["incumbent"] == "GloFAS v4"]
+    C.add(
+        "auc_three_frameworks_run_on_glofas_v4",
+        [r["name"] for r in v4] == ["Nepal 2025", "Chad 2025", "Bangladesh 2025"],
+        "the frameworks whose incumbent in the ledger is GloFAS v4 are Nepal, Chad and Bangladesh",
+    )
+    return {"rows": out_rows, "events": AUC_EVENTS, "tally": tally, "glofas_v4": v4}
+
+
 def timing(C: Checks, I: dict) -> dict:
     """The timing and place check on the country test (decision 0013): of each model's hits,
     how many have the model's rivers in flood inside the window of the recorded flood, and,
@@ -2104,6 +2166,7 @@ def build() -> tuple[dict, Checks]:
         "agree": agreement(C),
     }
     F["timing"] = timing(C, F["impact"])
+    F["auc"] = auc(C)
     F["by_framework"] = by_framework(F)
     F["q"] = questions(F, C)
     return F, C

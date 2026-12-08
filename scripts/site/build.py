@@ -296,6 +296,15 @@ def figures(F: dict) -> dict:
             ],
             ("Google's model higher", "equal", "GloFAS v4 higher"),
         ),
+        "auc": charts3.auc(
+            "Does each model put flood years above other years? ROC AUC, with no trigger level",
+            (
+                "The share of pairs of one event year and one other year in which the model's flood-season peak is higher in the event year.",
+                "1 is a perfect ordering and 0.5 is chance. Right of each panel: event years of the years scored. Few event years make wide intervals.",
+            ),
+            F["auc"]["rows"],
+            F["auc"]["events"],
+        ),
         "same_flood": charts3.passes(
             "Of each model's hits, how many were at the place and time of the recorded flood",
             (
