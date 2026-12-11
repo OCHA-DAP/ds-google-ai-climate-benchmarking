@@ -7,9 +7,11 @@ date: 2026-12-10
 
 ## Context and problem statement
 
-The team holds no GloFAS reforecast, so the benchmark can only compare reanalysis with
-reanalysis. The frameworks trigger on the forecast, and forecast skill by lead time is the thing
-left untested. [ADR 0003](0003-glofas-v4-mirror.md) mirrored the v4 reanalysis; this record
+The team holds no global GloFAS reforecast. What exists is per country: a Somalia box at
+leads 8 to 12 (v4.2, `ds-aa-som-floods`) and a Nigeria country download still in review
+(`ds-aa-nga-flooding#35`). So the benchmark can only compare reanalysis with reanalysis outside
+those two, while the frameworks trigger on the forecast, and forecast skill by lead time is the
+thing left untested. [ADR 0003](0003-glofas-v4-mirror.md) mirrored the v4 reanalysis; this record
 proposes the reforecast mirror that sits beside it. Four things need a team decision before
 anything is downloaded: which GloFAS version, which cells to keep, which lead times to download,
 and where the pipeline code lives.
@@ -20,7 +22,8 @@ The source changed while this was being written. On 9 December 2026 the EWDS dat
 
 - It now offers `version_5_0` and `version_4_0` only. Versions 2.2 and 3.1 are gone from the
   request form, and so is the old v4 set (about 3,500 issue dates, 2003 to 2023) that the
-  sizing of 13 November 2026 was based on.
+  sizing of 13 November 2026 was based on. The request keys changed with it, so the existing
+  Somalia and Nigeria downloaders, written for the old form, need checking.
 - Reforecasts are now organised by **reference date**: the real-time forecast date they were
   produced with. Each reference date carries the reforecasts for the same calendar day in the
   previous 20 years. Reference dates fall on the 1st, 5th, 9th, 13th, 17th, 21st, 25th and 29th
@@ -50,6 +53,9 @@ Cells kept in the store:
 - At or above 500 km² (1,047,616 cells)
 - At or above 1,000 km² (744,105 cells)
 
+The cell counts are from the v4 upstream-area map. v5 ships its own static files, and its
+counts have not been measured.
+
 Lead times downloaded:
 
 - Leads 1 to 15
@@ -70,11 +76,12 @@ Proposed, for the team to confirm or change:
 - **Cells: upstream area at or above 250 km².** This is ECMWF's own floor for fixed reporting
   points since v4.3 (it was 1,000 km² before). A store cut at 250 km² can be filtered to 500 or
   1,000 km² at read time for nothing; going the other way needs the raw files or a new
-  download. Cells keep the numbering of the reanalysis index (`cells.parquet`), so one cell id
-  addresses both stores.
-- **Leads: 1 to 15.** This is the horizon ECMWF uses for its own medium-range skill scores.
-  Whether it covers every framework's lead time has not been checked and should be before this
-  is accepted. This is the decision that is hardest to undo, because leads not downloaded mean
+  download. Cells keep the numbering of the reanalysis index of the same version
+  (`cells.parquet`), so one cell id addresses both stores. For v5 that index does not exist
+  yet; it comes with the v5 reanalysis mirror.
+- **Leads: 1 to 15.** This is the horizon ECMWF uses for its own medium-range skill scores, and
+  it covers the Somalia readiness window (leads 7 to 12). Whether it covers every other
+  framework's lead time has not been checked and should be before this is accepted. This is the decision that is hardest to undo, because leads not downloaded mean
   a second pass through the EWDS queue.
 - **Members: all 11.** They do not change the request cost.
 - **Raw files: keep the netCDF as served, in the Archive tier.** They are the only protection
@@ -120,6 +127,11 @@ measurement above and from the compression of the reanalysis store:
 | Store, at or above 500 km² | about 220 GB | about 660 GB |
 | Store, at or above 1,000 km² | about 155 GB | about 470 GB |
 
+The 2,520 runs include about four months of calendar slots twice, once from the 2025
+reference year and once from 2026. One full calendar cycle is about 1,900 runs (95 reference
+dates by 20 years), which is about 2.4 TB of download and about 230 GB of store at 250 km² for
+leads 1 to 15. Taking one cycle or everything on offer is part of the cut-off decision above.
+
 At Azure's list price of roughly $0.02 per GB a month (not checked against the team's bill),
 the 250 km² store for leads 1 to 15 is about $6 a month, and the raw files in the Archive tier
 a few dollars more.
@@ -139,7 +151,8 @@ a few dollars more.
 
 - Every land cell. Good, because nothing is judged in advance, as in ADR 0003. Bad, because the
   reforecast holds about 25 times more values per cell than the reanalysis, so the cells below
-  ECMWF's own reporting floor cost about 1 TB here against a few GB there.
+  ECMWF's own reporting floor cost about 1 TB here, against about a dollar a month in the
+  reanalysis store (ADR 0003).
 - At or above 250 km². Good, because it matches ECMWF's floor and still serves any tighter
   filter. Bad, because a river smaller than that cannot be added without the raw files.
 - At or above 500 or 1,000 km². Good, because the store is smaller by a few dollars a month.
@@ -159,7 +172,7 @@ a few dollars more.
   shared data pipeline is not part of a benchmark, and the branches here are stacked and
   unmerged.
 - `ds-raster-pipelines`. Good, because it is the team's home for gridded ingests and already
-  holds Copernicus credentials. Bad, because it writes one GeoTIFF per date to the `raster`
+  downloads from Copernicus. Bad, because it writes one GeoTIFF per date to the `raster`
   container on pinned older libraries, and this pipeline writes a sharded Zarr to `global`.
 - Its own repository. Good, because it matches the other mirrors and gives the pipeline its
   own job, releases and KB page. Bad, because it is one more repository to create and maintain.
