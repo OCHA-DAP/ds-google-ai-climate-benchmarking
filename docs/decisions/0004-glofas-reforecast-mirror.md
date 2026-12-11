@@ -34,9 +34,15 @@ The source changed while this was being written. On 9 December 2026 the EWDS dat
   2024. A notice dated 10 December 2026 says the v4 runs for reference dates from 29 August
   2025 to 5 December 2026 are still being archived and will appear progressively.
 
-ECMWF's v5 pre-operational page gives the operational switch as "Q4 2026, about one month after
-the release on stage"; stage release was 12 November 2026. v4.3 keeps running in parallel for a
-period after the switch.
+GloFAS v5.0 became the operational system on 9 December 2026 (GloFAS homepage). An EWDS notice
+of 10 December 2026 says v4 keeps being produced for 10 months after the v5 release. On EWDS
+the v5 reanalysis runs from 1 January 1980 to the present (consolidated and intermediate), and
+v5 real-time forecasts start on 9 December 2026 with no earlier archive.
+
+Checked on 11 December 2026 against ECMWF's v5 static files (`uparea_5.0.nc`, `ldd_5.0.nc`):
+the v5 river network is the v4 one. The 6,221,926 land cells are the same cells, and upstream
+area and drainage direction are identical on every one of them. ECMWF's v5 threshold maps cover
+the same cells. So the cell index built for the v4 mirror (`cells.parquet`) serves v5 unchanged.
 
 ## Considered options
 
@@ -53,12 +59,12 @@ Cells kept in the store:
 - At or above 500 km² (1,047,616 cells)
 - At or above 1,000 km² (744,105 cells)
 
-The cell counts are from the v4 upstream-area map. v5 ships its own static files, and its
-counts have not been measured.
+The counts are the same for v4 and v5 (see above).
 
 Lead times downloaded:
 
 - Leads 1 to 15
+- Leads 1 to 23 (the most that fit in one request per reference date)
 - All 46 leads
 
 Home of the pipeline code:
@@ -71,18 +77,19 @@ Home of the pipeline code:
 
 Proposed, for the team to confirm or change:
 
-- **Version: v5 first.** The frameworks will trigger on v5 once it is operational, so v5 is the
-  forecast whose skill matters. v4 is added only if a comparison across versions is wanted.
+- **Version: v5 first.** v5 is now the operational system, so it is what the frameworks
+  trigger on and the forecast whose skill matters. v4 is added only if a comparison across versions is wanted.
 - **Cells: upstream area at or above 250 km².** This is ECMWF's own floor for fixed reporting
   points since v4.3 (it was 1,000 km² before). A store cut at 250 km² can be filtered to 500 or
   1,000 km² at read time for nothing; going the other way needs the raw files or a new
-  download. Cells keep the numbering of the reanalysis index of the same version
-  (`cells.parquet`), so one cell id addresses both stores. For v5 that index does not exist
-  yet; it comes with the v5 reanalysis mirror.
+  download. Cells keep the numbering of the existing index (`cells.parquet`), which is valid
+  for v4 and v5 alike, so one cell id addresses the reanalysis and the reforecast.
 - **Leads: 1 to 15.** This is the horizon ECMWF uses for its own medium-range skill scores, and
   it covers the Somalia readiness window (leads 7 to 12). Whether it covers every other
-  framework's lead time has not been checked and should be before this is accepted. This is the decision that is hardest to undo, because leads not downloaded mean
-  a second pass through the EWDS queue.
+  framework's lead time has not been checked and should be before this is accepted. This is
+  the decision that is hardest to undo, because leads not downloaded mean a second pass through
+  the EWDS queue. Leads 16 to 23 would add bytes but no extra requests (see the request cost
+  below), so if anyone sees a use for them, now is the time to say.
 - **Members: all 11.** They do not change the request cost.
 - **Raw files: keep the netCDF as served, in the Archive tier.** They are the only protection
   against a mistake in our extraction; without them a rebuild is weeks of queue.
@@ -104,12 +111,18 @@ own record if it departs from ADR 0003.
   (about 2,290 of about 2,890, compared on 7 December 2026). The smallest station cell in a
   current framework is about 13,000 km².
 - Bad: thresholds come from the reanalysis and the mirror holds v4 only. A v5 reforecast needs
-  the v5 reanalysis beside it (EWDS has it, 1980 to 2026); that sibling mirror has to be run
-  first or alongside.
+  the v5 reanalysis beside it; that sibling mirror has to be run first or alongside. It is
+  about 47 yearly requests, as the v4 backfill was, and the mirror script's request is valid
+  for v5 with the version changed (checked with the EWDS cost estimator, not by a download).
 - Bad: every size below is an estimate. The one measurement (13 November 2026, v4, one issue
   date, 46 leads, 11 members, global) was 3.88 GB zipped netCDF, 7.7 MB per field, after a
-  queue of about 10.5 hours. The request form has changed since, so the request cost, the cap
-  on a request and the queue time must be measured again before the backfill is planned.
+  queue of about 10.5 hours. No v5 file has been downloaded yet, so file structure, real size
+  and queue time are untested.
+- Bad: requests are large. The EWDS cost estimator (11 December 2026) counts a reforecast
+  request as 2 x reforecast years x leads against a limit of 950, and does not let reference
+  dates be combined. That is one request per reference date for up to 23 leads: 126 requests
+  for v5 as offered, each about 25 GB at leads 1 to 15. EWDS dropped 2.4 GB downloads now and
+  then during the v4 backfill, so the download step needs resumable transfers.
 - Bad: the v5 set grows by eight reference dates a month, each adding 20 runs. A mirror needs
   either a scheduled top-up or a fixed cut-off date.
 - Bad: reforecasts of the same past date made from different reference years can differ (the
@@ -119,13 +132,14 @@ own record if it departs from ADR 0003.
 Estimated sizes for v5 as offered on 10 December 2026 (2,520 runs), scaled from the one
 measurement above and from the compression of the reanalysis store:
 
-| | Leads 1 to 15 | All 46 leads |
-|---|---|---|
-| Download (netCDF) | about 3.2 TB | about 9.8 TB |
-| Store, all land cells | about 1.3 TB | about 4 TB |
-| Store, at or above 250 km² | about 300 GB | about 930 GB |
-| Store, at or above 500 km² | about 220 GB | about 660 GB |
-| Store, at or above 1,000 km² | about 155 GB | about 470 GB |
+| | Leads 1 to 15 | Leads 1 to 23 | All 46 leads |
+|---|---|---|---|
+| EWDS requests | 126 | 126 | 252 |
+| Download (netCDF) | about 3.2 TB | about 4.9 TB | about 9.8 TB |
+| Store, all land cells | about 1.3 TB | about 2 TB | about 4 TB |
+| Store, at or above 250 km² | about 300 GB | about 460 GB | about 930 GB |
+| Store, at or above 500 km² | about 220 GB | about 330 GB | about 660 GB |
+| Store, at or above 1,000 km² | about 155 GB | about 235 GB | about 470 GB |
 
 The 2,520 runs include about four months of calendar slots twice, once from the 2025
 reference year and once from 2026. One full calendar cycle is about 1,900 runs (95 reference
@@ -163,6 +177,9 @@ a few dollars more.
 
 - Leads 1 to 15. Good, because it is a third of the download and queue. Bad, because sub-seasonal
   leads (16 to 46) need a second pass if a framework ever wants them.
+- Leads 1 to 23. Good, because it takes the same number of requests as leads 1 to 15. Bad,
+  because the download and the store are about half as large again, for leads no current
+  framework is known to use.
 - All 46 leads. Good, because nothing has to be fetched again. Bad, because it triples the
   download, the raw storage and the time on a shared queue.
 
@@ -181,5 +198,8 @@ a few dollars more.
 
 - EWDS catalogue API, `cems-glofas-reforecast`, constraints and notices, read 10 December 2026:
   <https://ewds.climate.copernicus.eu/api/catalogue/v1/collections/cems-glofas-reforecast>
-- ECMWF, "Pre-operational GloFAS release (v5)": <https://confluence.ecmwf.int/x/38QHIQ>
+- GloFAS homepage, v5.0 operational release notice: <https://global-flood.emergency.copernicus.eu/>
+- ECMWF, GloFAS auxiliary data (v5 static files and threshold maps):
+  <https://confluence.ecmwf.int/display/CEMS/Auxiliary+Data>
+- ECMWF, "GloFAS v5 reanalysis": <https://confluence.ecmwf.int/x/S8EnKQ>
 - ECMWF, reporting points and the 250 km² rule: <https://confluence.ecmwf.int/x/Tbr9Kw>
