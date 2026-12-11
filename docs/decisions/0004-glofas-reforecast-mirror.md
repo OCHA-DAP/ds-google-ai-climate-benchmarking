@@ -175,13 +175,13 @@ a few dollars more.
 
 ### Lead times
 
-- Leads 1 to 15. Good, because it is a third of the download and queue. Bad, because sub-seasonal
-  leads (16 to 46) need a second pass if a framework ever wants them.
+- Leads 1 to 15. Good, because it is a third of the full download and half the requests. Bad,
+  because later leads need a second pass if a framework ever wants them.
 - Leads 1 to 23. Good, because it takes the same number of requests as leads 1 to 15. Bad,
   because the download and the store are about half as large again, for leads no current
   framework is known to use.
 - All 46 leads. Good, because nothing has to be fetched again. Bad, because it triples the
-  download, the raw storage and the time on a shared queue.
+  download and the raw storage and doubles the requests on a shared queue.
 
 ### Home of the code
 
