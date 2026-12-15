@@ -509,6 +509,7 @@ def build(out: Path) -> list[str]:
     }
     pages = {
         "benchmark/index.html": ("benchmark.html.j2", "../"),
+        "benchmark/handout/index.html": ("handout.html.j2", "../../"),
         "stations/index.html": ("stations.html.j2", "../"),
         "points/index.html": ("points.html.j2", "../"),
         "outline/index.html": ("outline.html.j2", "../"),

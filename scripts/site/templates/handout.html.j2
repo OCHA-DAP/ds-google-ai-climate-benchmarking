@@ -1,0 +1,88 @@
+{% extends "base.html.j2" %}
+{% set I, A, P, LV, Q = F.impact, F.agree, F.proxy, F.live, F.q %}
+{% block title %}Handout{% endblock %}
+{% block description %}One page: Google's 2026 flood model against GloFAS for anticipatory action, how it was tested and what was found.{% endblock %}
+{% block style %}
+.handout{font-size:14px;line-height:1.45}
+.handout h2{font-size:17px;margin:18px 0 6px}
+.handout ul{margin:4px 0 8px;padding-left:20px} .handout li{margin:2px 0}
+.handout table.plan{font-size:13px}
+@media print{
+  .home-link{display:none}
+  body{background:#fff}
+  .handout{font-size:10px;line-height:1.32}
+  .foot{margin-top:6px;padding-top:4px}
+  .handout h1{font-size:18px;margin:0 0 4px}
+  .handout h2{font-size:12.5px;margin:7px 0 2px;padding-top:4px}
+  .handout li{margin:0 0 1px} .handout ul{margin:0 0 4px} .handout p{margin:0 0 4px}
+  .handout .lede{font-size:12px;margin:4px 0}
+  .handout table.plan{font-size:10px}
+  .handout table.plan td,.handout table.plan th{padding:2px 6px}
+  .handout p,.handout ul{max-width:none}
+  .foot,.foot p{font-size:8px;line-height:1.3;max-width:none;margin:0 0 3px}
+  @page{margin:9mm 11mm}
+  .handout .lede{margin:2px 0 4px}
+}
+{% endblock %}
+{% block body %}
+<div class="handout">
+<div class="eyebrow">Google.org grant · Deliverable 1 · handout · results computed {{ F.meta.updated|date }}</div>
+<h1>Google's 2026 flood model against GloFAS</h1>
+<p class="lede">{{ holds("q1_better_in_chad_and_somalia_deyr") }}{{ holds("q1_worse_in_bangladesh") }}{{ holds("q2_cerf_more_caught_fewer_false_alarms") }}On our own frameworks, Google's model is not a clear upgrade on GloFAS. Across the {{ I.n_scored }} CERF flood countries, it is slightly closer to what happened. Every number is from each model's simulation of past years, not from a forecast.</p>
+
+<h2>How it was tested</h2>
+<ul>
+<li><strong>Two questions, both against GloFAS.</strong> Would our frameworks do better on Google's model? Across every country CERF has funded a flood response in, which model is closer to what happened?</li>
+<li><strong>The same rule for both models.</strong> Each model is compared with its own flood level at the same return period, so neither is penalised for running high or low.</li>
+<li><strong>Three records of what happened.</strong> Floods measured at the frameworks' river gauges, by each framework's own definition. The years CERF made a rapid-response flood allocation. EM-DAT's count of people affected.</li>
+<li><strong>Two scales.</strong> The framework stations, with {{ Q.rows|map(attribute="n")|min }} to {{ Q.rows|map(attribute="n")|max }} recorded floods each. And whole countries: {{ I.n_scored }} countries, scored by the share of {{ I.points|n }} river points in flood each year. A river point is a place on a river where both models give a daily flow.</li>
+</ul>
+
+<h2>1. Our frameworks: no overall gain</h2>
+<table class="plan">
+<tr><th>Mechanism</th><th>Floods on the gauge record</th><th class="num">Caught, Google v GloFAS</th><th class="num">False alarms, Google v GloFAS</th><th>Google's model is</th></tr>
+{% for r in Q.rows %}
+<tr><td class="fw">{{ r.name }}</td><td>{{ r.n }} {{ r.event }} at {{ r.where }}</td><td class="num">{{ r.g }} v {{ r.gl }}</td><td class="num">{{ r.fa_g }} v {{ r.fa_gl }}</td><td><b>{{ r.word }}</b></td></tr>
+{% endfor %}
+</table>
+{% set lg = Q.ledger.glofas %}{% set v4 = F.auc.glofas_v4 %}{% set v4n = v4|map(attribute="cells")|map(attribute="observed")|map(attribute="n_events")|list %}
+<ul>
+<li>{{ holds("q1_ledger_glofas_cerf_fewer") }}<strong>CERF years at the framework stations:</strong> Google's model flags {{ lg.cerf.g }} of {{ lg.cerf.n }}, GloFAS v4 {{ lg.cerf.inc }}, in {{ lg.frameworks|andlist }}.</li>
+<li><strong>Without a trigger level</strong> (ROC AUC, 0.5 is chance): {% for r in v4 %}{{ r.name.split(" ")[0] }} {{ r.cells.observed.g[0]|dec }} against {{ r.cells.observed.inc[0]|dec }}{{ ", " if not loop.last else "." }}{% endfor %} Each rests on {{ min(v4n) }} to {{ max(v4n) }} flood years.</li>
+<li><strong>The counts are small.</strong> One flood either way changes a verdict.</li>
+</ul>
+
+<h2>2. Every CERF flood country: Google's model, by a small margin</h2>
+<ul>
+<li>{{ holds("impact_cerf_csi_google_higher_excludes_zero") }}<strong>CERF years:</strong> Google's model flags {{ I.c5.hits_google }} of {{ I.c5.n_impact_years }}, GloFAS v4 {{ I.c5.hits_glofas }}. False alarms {{ I.c5.fa_google }} against {{ I.c5.fa_glofas }}. The difference is small, and its 90% interval excludes zero.</li>
+<li>{{ holds("impact_rho_google_higher") }}<strong>EM-DAT people affected:</strong> rank correlation {{ I.e5.rho_emdat_google|dec }} against {{ I.e5.rho_emdat_glofas|dec }}. Google's is higher in {{ I.rho_wins }} of {{ I.n_scored }} countries.</li>
+<li>{{ holds("q2_countries_edge_is_thin") }}<strong>Country by country, on CERF years:</strong> Google's model is closer in {{ I.csi_wins }}, GloFAS v4 in {{ I.csi_losses }}, and they are equal in {{ I.csi_ties }}.</li>
+{% if F.timing.complete %}{% set tq = F.timing.place[0] %}
+<li><strong>Same place and dates:</strong> of the EM-DAT hits with a recorded place, {{ tq.google.in_place }} of {{ tq.google.placed }} pass for Google's model and {{ tq.glofas.in_place }} of {{ tq.glofas.placed }} for GloFAS v4. The same check moved to the models' other flagged years passes in {{ tq.google.base_in }} of {{ tq.google.base_years }} comparisons for Google's and {{ tq.glofas.base_in }} of {{ tq.glofas.base_years }} for GloFAS v4, so part of the gap is Google flagging more. Not a tested difference.</li>
+{% endif %}
+<li>{{ holds("agree_flags_mostly_differ") }}<strong>The models flag different years.</strong> At the same river point, both flag the year in {{ A.all.both_share|pct }} of the point-years either flags. A trigger moved from one to the other would fire in different years.</li>
+</ul>
+<p><strong>Why the two answers differ.</strong> Question 2's margin is {{ I.c5.hits_google - I.c5.hits_glofas }} CERF years out of {{ I.c5.n_impact_years }}. A gap that size cannot be seen at one station with {{ Q.rows|map(attribute="n")|min }} to {{ Q.rows|map(attribute="n")|max }} floods.</p>
+
+<h2>Operational points</h2>
+<ul>
+<li><strong>Nigeria.</strong> Google's live service moved to the new model on {{ LV.since|date }}. The action trigger's repository still holds the earlier model's levels, {{ LV.nga_endorsed_level|n }} m³/s where the new level is {{ LV.nga_level_old_new[1]|n }}, and the old gauge identifiers. Both must be replaced before the trigger is next monitored.</li>
+<li><strong>Somalia.</strong> The Gu windows were refitted on the new model. They are reached in {{ LV.som_gu_years_new|map("string")|list|andlist }}, where the earlier model's were reached in {{ LV.som_gu_years_design|map("string")|list|andlist }}.</li>
+<li><strong>Forecasts.</strong> Google's reforecast ranks seasonal peaks like its reanalysis to a week ahead at {{ P.n_hold7 }} of {{ P.n }} station-seasons. Nepal fails: {{ P.chatara.rho[7]|dec }} at Chatara at lead 7. No GloFAS reforecast is held, so the models cannot yet be compared at lead time.</li>
+</ul>
+
+<h2>Caveats</h2>
+<ul>
+<li>Flood levels are fitted on the years they are scored on. That is fair between the models, but both look better than they would on new years.</li>
+<li>Both models predict river flow. CERF and EM-DAT also reflect exposure, vulnerability and what gets reported.</li>
+</ul>
+
+<h2>Open decisions</h2>
+<ul>
+<li>Getting a GloFAS reforecast, so the models can be compared at the lead a trigger fires at.</li>
+<li>Decision 0013, still proposed: the rule for the same-place check, half of the river points in the area EM-DAT names.</li>
+<li>Whether the months EM-DAT floods started may be published with the results.</li>
+</ul>
+<p class="note">Full results, methods and every number's source: <a href="../">the results page</a>.</p>
+</div>
+{% endblock %}
