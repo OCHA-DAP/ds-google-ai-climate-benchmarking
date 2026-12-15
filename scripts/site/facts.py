@@ -1865,9 +1865,38 @@ def questions(F: dict, C: Checks) -> dict:
         "fa26": deyr["fa26"],
         "fa_inc": deyr["fa_inc"],
     }
+    # How each gauge test counts, one row per mechanism, shown as the table under the Question 1
+    # chart: the record, what a recorded flood is, what a model flood is, how the two are matched.
+    T, N, B = F["tcd"], F["npl"], F["bgd"]
+    method = {
+        "Chad": {
+            "record": f"N'Djamena, {T['first']} to {T['last']}",
+            "unit": "Year",
+            "model": "Its highest flow of the year reaches its own 1-in-4-year level",
+            "match": "Same year",
+        },
+        "Somalia, Deyr season": {
+            "record": f"{S['n_gauges']} SWALIM gauges, 2002 to 2023, episodes starting September to February",
+            "unit": "Episode",
+            "model": "A run of days at or above its own 1-in-3-year level",
+            "match": "Within 7 days",
+        },
+        "Nepal": {
+            "record": f"Chatara, up to {N['chatara_end'][:4]}",
+            "unit": "Event",
+            "model": "A run of days above its 1-in-5-year level. For GloFAS v4, the level the Copernicus dashboard publishes",
+            "match": "Within 7 days",
+        },
+        "Bangladesh": {
+            "record": f"Bahadurabad, floods from {B['event_years'][0]} to {B['event_years'][-1]}",
+            "unit": "Event",
+            "flood": "The measured level at or above the danger level plus 0.85 m for 3 days",
+            "model": "A run of days above its own 1-in-5-year level",
+            "match": "Within 7 days",
+        },
+    }
     # name, reference key, where, what counts as a flood on the gauge record, that record in a
     # sentence, the gauge-test row
-    T, N = F["tcd"], F["npl"]
     spec = [
         (
             "Chad",
@@ -1916,6 +1945,8 @@ def questions(F: dict, C: Checks) -> dict:
             "fa_g": r["fa26"],
             "fa_gl": r["fa_inc"],
             "word": _verdict(r["h26"], r["h_inc"], r["fa26"], r["fa_inc"]),
+            "flood": desc,  # a row's method may state it more exactly
+            **method[name],
         }
         for name, key, where, event, desc, r in spec
     ]
