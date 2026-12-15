@@ -189,3 +189,26 @@ def country(points: list[dict], grid: dict) -> tuple[str, dict]:
             out.append(f"<path d='{''.join(paths[i])}' fill='{RHO_BINS[i][1]}'/>")
     out.append("</svg>")
     return "".join(out), {"n": len(points), "low": counts[0], "counts": counts}
+
+
+def points_plain(points: list[dict], grid: dict, label: str) -> str:
+    """The kept points of one country in one colour, bigger for bigger rivers: what a river
+    point is, for a reader meeting the word. Sizes follow the three river-size classes."""
+    res = grid["res"]
+    lats = [grid["lat0"] - int(p["row"]) * res for p in points]
+    lons = [grid["lon0"] + int(p["col"]) * res for p in points]
+    la0, la1, lo0, lo1 = min(lats) - 0.3, max(lats) + 0.3, min(lons) - 0.3, max(lons) + 0.3
+    k = max(math.cos(math.radians((la0 + la1) / 2)), 0.2)
+    span_x, span_y = (lo1 - lo0) * k, la1 - la0
+    scale = PANEL / max(span_x, span_y)
+    w, h = max(span_x * scale, 40), max(span_y * scale, 40)
+    radius = {"1": 1.1, "2": 1.8, "3": 2.6}
+    dots = []
+    for p, la, lo in zip(points, lats, lons, strict=True):
+        x, y = (lo - lo0) * k * scale, (la1 - la) * scale
+        r = radius[p["size"]]
+        dots.append(f"M{x - r:.1f},{y:.1f}a{r},{r} 0 1,0 {2 * r},0a{r},{r} 0 1,0 -{2 * r},0")
+    return (
+        f"<svg viewBox='0 0 {w:.0f} {h:.0f}' width='{w:.0f}' height='{h:.0f}' role='img'"
+        f" aria-label='{label}'><path d='{''.join(dots)}' fill='var(--accent)'/></svg>"
+    )

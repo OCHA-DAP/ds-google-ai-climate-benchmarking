@@ -262,7 +262,17 @@ def figures(F: dict) -> dict:
             "fa_gl": e5["fa_glofas"],
         },
     ]
+    grid = load.js("impact_eval/points/grid.json")
+    kept = {p["iso3"]: p for p in I["points_table"]}
+    example = []
+    for iso in ("NGA", "SOM"):
+        pts = load.rows(f"impact_eval/points/{iso}.csv")
+        if len(pts) != kept[iso]["kept"]:
+            raise ValueError(f"{iso}: {len(pts)} points in its file, {kept[iso]['kept']} in the summary")
+        name = charts2.country_name(kept[iso]["country"])
+        example.append({"name": name, "n": len(pts), "svg": maps.points_plain(pts, grid, f"river points in {name}")})
     return {
+        "points_example": example,
         "q1": charts3.caught(
             "Floods recorded at the frameworks' river gauges, and how many each model also shows",
             (

@@ -5,7 +5,7 @@
 {% block body %}
 <div class="eyebrow">Point audit · results computed {{ F.meta.updated|date }}</div>
 <h1>Where the points of the country evaluation are</h1>
-<p class="lede">Section 6 of the results scores both models at {{ I.points|n }} river points in {{ I.n_scored }} countries. This page shows them: where they are, how many outlets were dropped and why, and where the two models' daily series do not move together.</p>
+<p class="lede">Question 2 of <a href="../benchmark/#q2">the results</a> scores both models at {{ I.points|n }} river points in {{ I.n_scored }} countries. This page shows them: where they are, how many outlets were dropped and why, and where the two models' daily series do not move together.</p>
 <h2>How a point is made</h2>
 <p>Each Google sub-basin outlet in a country is matched to the GloFAS river cell within 10 km whose drainage area is closest to the sub-basin's. The pair is kept when the cell drains at least 1,000 km² and the two areas agree within a factor of two. When several outlets land on one cell, the one whose area agrees best keeps it. A kept point is one river cell in both models.</p>
 <div class="tiles">
@@ -17,7 +17,7 @@
 </div>
 <h2>Is a kept pair the same river?</h2>
 <p>{{ holds("agree_low_pairs_mostly_dry_channels") }}{{ holds("agree_low_pairs_concentrated") }}The rule picks by drainage area, so a matching area proves nothing. What is independent of the rule is whether the two daily series move together. On a flowing river they should, whatever either model's skill. {{ A.low.n_low|n }} points ({{ A.all.low|pct }}) have a daily correlation under {{ A.low_rho }}. {{ A.low.dry_share|pct }} of those are channels where at least one model's mean flow is under {{ A.dry_m3s }} m³/s, and {{ A.low_top_share|pct }} are in {{ A.low_top|map(attribute="country")|map("replace", "Republic of the Sudan", "Sudan")|list|andlist }}. That leaves {{ A.low.flowing|n }} points, {{ A.low.flowing_share|pct(1) }} of all, where both models have flow and barely correlate. They are the candidates for a mismatched pair, and they are red on the maps below wherever they are.</p>
-<p>Not done: checking whether the points a model flags in a bad year lie in the districts EM-DAT names for that year's floods. The country score treats every point in a country alike.</p>
+<p>The country score treats every point in a country alike. <a href="../benchmark/#timing">Appendix C of the results</a> checks whether the points a model flags lie in the admin units EM-DAT names for a flood.</p>
 <h2>Country by country</h2>
 <p class="key">Each square is a kept point at its GloFAS cell, larger for larger rivers, coloured by the daily correlation between the two models there:{% for edge, col, lab in rho_bins %}<i style="background:{{ col }}"></i>{{ lab }}{% endfor %}. No boundaries are drawn; the points trace the rivers.</p>
 <div class="countrygrid">
