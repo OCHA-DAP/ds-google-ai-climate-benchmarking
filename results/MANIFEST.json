@@ -125,6 +125,18 @@
    },
    "rows": 61
   },
+  "impact_eval/country_years.csv": {
+   "sha256": "f7cdc1f4dd6a2d5634ec3c1cf2d40adf473c0adacf9732adccc87689d5e151d1",
+   "bytes": 56070,
+   "script": "scripts/impact_eval/country_years.py",
+   "commit": "a578cd5",
+   "written": "2026-12-15",
+   "inputs": {
+    "country_year": "outputs/impact_eval/country_year.csv (score.py)",
+    "rule": "pooled within-country ranks at RP 5, as score.py"
+   },
+   "rows": 1475
+  },
   "impact_eval/emdat_subtypes_by_period.csv": {
    "sha256": "9255cbb0b81f603bcbca7975314e9990215d3bafcfb42d04daa5053dc0b5a5a2",
    "bytes": 731,

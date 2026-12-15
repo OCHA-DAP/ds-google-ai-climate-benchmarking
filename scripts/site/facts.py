@@ -1565,6 +1565,42 @@ def auc(C: Checks) -> dict:
     return {"rows": out_rows, "events": AUC_EVENTS, "tally": tally, "glofas_v4": v4}
 
 
+EXAMPLE = "PAK"  # the worked example of the country test: floods readers know, a result near the pooled one
+
+
+def example(C: Checks, I: dict) -> dict:
+    """One country's CERF years, 2006 on, as the pooled country test counts them."""
+    t = rows("impact_eval/country_years.csv")
+    cerf = [r for r in t if r["cerf_year"] != ""]
+    for m, key in (("google", "hits_google"), ("glofas", "hits_glofas")):
+        got = sum(integer(r[f"flag_{m}_cerf"]) * integer(r["cerf_year"]) for r in cerf)
+        C.add(
+            f"country_years_{m}_cerf_hits_are_the_headline",
+            got == I["c5"][key],
+            f"country_years.csv gives {got} CERF hits for {m}, the page's headline {I['c5'][key]}",
+        )
+    ex = sorted((r for r in cerf if r["iso3"] == EXAMPLE), key=lambda r: int(r["year"]))
+    if not ex:
+        raise ValueError(f"{EXAMPLE} has no CERF-scored years in country_years.csv")
+    name = one(rows("impact_eval/countries.csv"), "example", iso3=EXAMPLE)["country"]
+    out = {
+        "iso3": EXAMPLE,
+        "name": name,
+        "years": [integer(r["year"]) for r in ex],
+        "cerf": [integer(r["cerf_year"]) for r in ex],
+    }
+    for m in ("google", "glofas"):
+        out[m] = {
+            "share": [num(r[f"share_{m}"]) for r in ex],
+            "flag": [integer(r[f"flag_{m}_cerf"]) for r in ex],
+        }
+        out[m]["hits"] = sum(f * c for f, c in zip(out[m]["flag"], out["cerf"], strict=True))
+        out[m]["fa"] = sum(f * (1 - c) for f, c in zip(out[m]["flag"], out["cerf"], strict=True))
+    out["n_cerf"] = sum(out["cerf"])
+    out["cerf_years"] = [y for y, c in zip(out["years"], out["cerf"], strict=True) if c]
+    return out
+
+
 def timing(C: Checks, I: dict) -> dict:
     """The timing and place check on the country test (decision 0013): of each model's hits,
     how many have the model's rivers in flood inside the window of the recorded flood, and,
@@ -2197,6 +2233,7 @@ def build() -> tuple[dict, Checks]:
         "agree": agreement(C),
     }
     F["timing"] = timing(C, F["impact"])
+    F["example"] = example(C, F["impact"])
     F["auc"] = auc(C)
     F["by_framework"] = by_framework(F)
     F["q"] = questions(F, C)

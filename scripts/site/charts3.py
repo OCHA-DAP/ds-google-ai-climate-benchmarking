@@ -416,3 +416,67 @@ def auc(title: str, subtitles: tuple[str, ...], rows: list[dict], events: tuple)
     )
     out.append("</svg>")
     return "".join(out)
+
+
+def worked(
+    title: str,
+    subtitles: tuple[str, ...],
+    years: list[int],
+    models: list[tuple[str, str, list[float], list[int]]],
+    record: tuple[str, list[int]],
+) -> str:
+    """One country's years as columns. For each model (name, colour, share, flag) a bar per year
+    of the share of its river points in flood, solid where it flags the year and pale where it
+    does not; then a row marking the record's years, shaded down through the model rows so a
+    hit is a solid bar in a shaded column. The counts per model are printed at the right."""
+    rec_name, rec = record
+    if any(len(m[2]) != len(years) or len(m[3]) != len(years) for m in models) or len(rec) != len(
+        years
+    ):
+        raise ValueError("every series must have one value per year")
+    w, x0, x1 = 760, 120, 600
+    top = 46 + 14 * len(subtitles)
+    bh, gap, rrow = 56, 18, 22
+    cw = (x1 - x0) / len(years)
+    peak = max(max(m[2]) for m in models)
+    h = top + len(models) * (bh + gap) + rrow + 34
+    out = [svg_open(w, h, title, size=12), *head(title, *subtitles)]
+    y_end = top + len(models) * (bh + gap) + rrow
+    for j, r in enumerate(rec):
+        if r:
+            out.append(
+                f"<rect x='{x0 + j * cw + 1:.1f}' y='{top - 4}' width='{cw - 2:.1f}' height='{y_end - top + 4}' fill='{QUIET}' fill-opacity='0.12' rx='3'/>"
+            )
+    for i, (name, col, share, flag) in enumerate(models):
+        y = top + i * (bh + gap)
+        base = y + bh
+        out.append(f"<text x='8' y='{y + bh / 2 + 4}' fill='{INK}' font-weight='600'>{esc(name)}</text>")
+        out.append(f"<line x1='{x0}' x2='{x1}' y1='{base}' y2='{base}' stroke='{LINE}'/>")
+        for j, (s, f) in enumerate(zip(share, flag, strict=True)):
+            bhj = max(bh * s / peak, 1.5)
+            op = "1" if f else "0.28"
+            out.append(
+                f"<rect x='{x0 + j * cw + cw * 0.18:.1f}' y='{base - bhj:.1f}' width='{cw * 0.64:.1f}' height='{bhj:.1f}' fill='{col}' fill-opacity='{op}' rx='2'/>"
+            )
+        hits = sum(1 for f, r in zip(flag, rec, strict=True) if f and r)
+        fa = sum(1 for f, r in zip(flag, rec, strict=True) if f and not r)
+        out.append(
+            f"<text x='{x1 + 14}' y='{y + bh / 2 - 2}' fill='{INK}'>{hits} of {sum(rec)} {esc(rec_name)} years</text>"
+        )
+        out.append(
+            f"<text x='{x1 + 14}' y='{y + bh / 2 + 14}' fill='{QUIET}'>{fa} other year{'' if fa == 1 else 's'} flagged</text>"
+        )
+    y = top + len(models) * (bh + gap)
+    out.append(f"<text x='8' y='{y + 15}' fill='{INK}' font-weight='600'>{esc(rec_name)} year</text>")
+    for j, r in enumerate(rec):
+        if r:
+            cx = x0 + j * cw + cw / 2
+            out.append(
+                f"<path d='M{cx:.1f},{y + 4} l6,7 l-6,7 l-6,-7 z' fill='{INK}'/>"
+            )
+    for j, yr in enumerate(years):
+        out.append(
+            f"<text x='{x0 + j * cw + cw / 2:.1f}' y='{y_end + 16}' fill='{QUIET}' font-size='10' text-anchor='middle'>{'’' + str(yr)[2:] if j else yr}</text>"
+        )
+    out.append("</svg>")
+    return "".join(out)

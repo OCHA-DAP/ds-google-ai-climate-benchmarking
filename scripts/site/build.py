@@ -271,7 +271,21 @@ def figures(F: dict) -> dict:
             raise ValueError(f"{iso}: {len(pts)} points in its file, {kept[iso]['kept']} in the summary")
         name = charts2.country_name(kept[iso]["country"])
         example.append({"name": name, "n": len(pts), "svg": maps.points_plain(pts, grid, f"river points in {name}")})
+    E = F["example"]
     return {
+        "worked": charts3.worked(
+            f"{E['name']}, {E['years'][0]} to {E['years'][-1]}: the country test year by year",
+            (
+                "Bars: the share of the country's river points whose highest flow that year reached their own 5-year level.",
+                "Solid where the model flags the year, pale where it does not. A shaded column is a CERF year: a solid bar in one is a hit.",
+            ),
+            E["years"],
+            [
+                ("Google 2026", charts.C26, E["google"]["share"], E["google"]["flag"]),
+                ("GloFAS v4", charts.INC, E["glofas"]["share"], E["glofas"]["flag"]),
+            ],
+            ("CERF", E["cerf"]),
+        ),
         "points_example": example,
         "q1": charts3.caught(
             "Floods recorded at the frameworks' river gauges, and how many each model also shows",
