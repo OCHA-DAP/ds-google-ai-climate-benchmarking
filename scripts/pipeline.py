@@ -92,6 +92,7 @@ STAGES: list[tuple[str, str, list[list[str]]]] = [
             [S + "impact_eval/score.py", "--from-blob"],
             [S + "impact_eval/admin_units.py"],
             [S + "impact_eval/score_timing.py", "--from-blob"],
+            [S + "impact_eval/country_years.py"],
             [S + "impact_eval/agreement.py", "--from-blob"],
             [S + "impact_eval/point_maps.py"],
         ],
