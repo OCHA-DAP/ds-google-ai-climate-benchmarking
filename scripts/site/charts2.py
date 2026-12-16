@@ -7,6 +7,8 @@ import load
 from charts import C23, C26, INC, INK, LINE, QUIET, dumbbell, esc, head, svg_open, wrap
 from load import opt
 
+OLD = "var(--old)"  # Google's earlier model as the incumbent, in the per-station gauge chart
+
 LEDGER_COLS = [
     ("framework_fired", "framework\nbacktest", "flag"),
     ("incumbent", "designed on\n{inc}", "flag"),
@@ -399,7 +401,7 @@ def gauge(G: dict) -> str:
         )
         v = vals(r)
         composite = ", " in r["incumbent"]  # one model per season (Somalia)
-        inc_col = C23 if r["incumbent"].startswith("GRRR") else INC
+        inc_col = OLD if r["incumbent"].startswith("GRRR") else INC
         for p, (dk, _) in enumerate(panels):
             x0 = label_w + 10 + p * (pw + gap)
             sx = lambda t, x0=x0: x0 + t * pw
@@ -414,27 +416,28 @@ def gauge(G: dict) -> str:
                 out.append(
                     f"<line x1='{sx(vi):.1f}' x2='{sx(v6):.1f}' y1='{cy:.1f}' y2='{cy:.1f}' stroke='{QUIET}' stroke-width='2' stroke-opacity='0.6'/>"
                 )
-            if vi is not None and composite:
-                out.append(
-                    f"<circle cx='{sx(vi):.1f}' cy='{cy:.1f}' r='3.4' fill='{INC}' stroke='{C23}' stroke-width='2.2'/>"
-                )
-            elif vi is not None:
-                out.append(f"<circle cx='{sx(vi):.1f}' cy='{cy:.1f}' r='4.5' fill='{inc_col}'/>")
+            # GRRR 2026 filled, the incumbent an open ring on top, so a tie shows both
             if v6 is not None:
                 out.append(f"<circle cx='{sx(v6):.1f}' cy='{cy:.1f}' r='4.5' fill='{C26}'/>")
+            if vi is not None:
+                dash = " stroke-dasharray='2.2 1.6'" if composite else ""
+                col = INC if composite else inc_col
+                out.append(
+                    f"<circle cx='{sx(vi):.1f}' cy='{cy:.1f}' r='5.5' fill='none' stroke='{col}' stroke-width='2.4'{dash}/>"
+                )
         first = False
         out.append(
             f"<text x='{xr}' y='{cy + 4:.1f}' fill='{INK}' font-size='10'>CSI {r['csi26']:.2f} v {r['csi_inc']:.2f} · {r['h26']} v {r['h_inc']} of {r['n']} · FA {r['fa26']} v {r['fa_inc']}</text>"
         )
     ly = y + 2 + rh * len(rows) + 36
     out.append(
-        f"<circle cx='16' cy='{ly - 4}' r='4.5' fill='{INC}'/><text x='26' y='{ly}' fill='{QUIET}'>GloFAS v4</text>"
+        f"<circle cx='16' cy='{ly - 4}' r='5.5' fill='none' stroke='{INC}' stroke-width='2.4'/><text x='28' y='{ly}' fill='{QUIET}'>GloFAS v4</text>"
     )
     out.append(
-        f"<circle cx='110' cy='{ly - 4}' r='4.5' fill='{C23}'/><text x='120' y='{ly}' fill='{QUIET}'>GRRR 2023, Google's earlier model (Nigeria)</text>"
+        f"<circle cx='110' cy='{ly - 4}' r='5.5' fill='none' stroke='{OLD}' stroke-width='2.4'/><text x='122' y='{ly}' fill='{QUIET}'>GRRR 2023, Google's earlier model (Nigeria)</text>"
     )
     out.append(
-        f"<circle cx='400' cy='{ly - 4}' r='3.4' fill='{INC}' stroke='{C23}' stroke-width='2.2'/><text x='411' y='{ly}' fill='{QUIET}'>Somalia: GRRR 2023 for Gu, GloFAS v5 for Deyr</text>"
+        f"<circle cx='400' cy='{ly - 4}' r='5.5' fill='none' stroke='{INC}' stroke-width='2.4' stroke-dasharray='2.2 1.6'/><text x='412' y='{ly}' fill='{QUIET}'>Somalia: GRRR 2023 for Gu, GloFAS v5 for Deyr</text>"
     )
     out.append(
         f"<circle cx='720' cy='{ly - 4}' r='4.5' fill='{C26}'/><text x='730' y='{ly}' fill='{QUIET}'>GRRR November 2026</text>"
