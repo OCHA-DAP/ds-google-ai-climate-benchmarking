@@ -277,7 +277,8 @@ def figures(F: dict) -> dict:
             f"{E['name']}, {E['years'][0]} to {E['years'][-1]}: the country test year by year",
             (
                 "Bars: the share of the country's river points whose highest flow that year reached their own 5-year level.",
-                "Solid where the model flags the year, pale where it does not. A shaded column is a CERF year: a solid bar in one is a hit.",
+                "Solid: the bar is in the country's top fifth for that model, so the test counts the year as a flood year. Pale: it is not.",
+                "A shaded column is a CERF year: a solid bar in one is a hit.",
             ),
             E["years"],
             [
