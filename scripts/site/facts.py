@@ -1672,6 +1672,22 @@ def example(C: Checks, I: dict) -> dict:
         out[m]["fa"] = sum(f * (1 - c) for f, c in zip(out[m]["flag"], out["cerf"], strict=True))
     out["n_cerf"] = sum(out["cerf"])
     out["cerf_years"] = [y for y, c in zip(out["years"], out["cerf"], strict=True) if c]
+    # step 1 of the method figure: one year of the example, point by point
+    pts = rows("impact_eval/method_example.csv")
+    yr = integer(load.manifest()["impact_eval/method_example.csv"]["inputs"]["year"])
+    i = out["years"].index(yr)
+    step = {"year": yr, "n": len(pts), "points": pts, "cerf": out["cerf"][i]}
+    ok = True
+    for m in ("google", "glofas"):
+        k = sum(integer(r[f"flag_{m}"]) for r in pts)
+        step[m] = {"flagged": k, "share": k / len(pts), "flag": out[m]["flag"][i]}
+        ok = ok and abs(k / len(pts) - out[m]["share"][i]) < 5e-5
+    C.add(
+        "method_example_is_the_worked_year",
+        ok,
+        f"the points flagged in {EXAMPLE} {yr} give the shares country_years.csv holds for that year",
+    )
+    out["step"] = step
     return out
 
 

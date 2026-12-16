@@ -214,6 +214,22 @@
    },
    "rows": 63
   },
+  "impact_eval/method_example.csv": {
+   "sha256": "354cec6eead1edcb21d6bccb1448b5587b8d3d8b29348c9d0676bbab053d7a90",
+   "bytes": 27861,
+   "script": "scripts/impact_eval/method_example.py",
+   "commit": "60c8f94",
+   "written": "2026-12-16",
+   "inputs": {
+    "country": "PAK",
+    "year": 2010,
+    "point_year": "outputs/impact_eval/point_year/PAK.parquet (pull.py)",
+    "points": "outputs/impact_eval/points.parquet (points.py)",
+    "agreement": "outputs/impact_eval/agreement_points.parquet (agreement.py), complete points only",
+    "level": "each point's own 5-year level"
+   },
+   "rows": 1739
+  },
   "impact_eval/points/AGO.csv": {
    "sha256": "1bfb0adabdf8057ec1e53d5804da1992677c8817f27d39b951d01cb328d3603d",
    "bytes": 43407,

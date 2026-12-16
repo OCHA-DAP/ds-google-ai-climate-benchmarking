@@ -212,3 +212,28 @@ def points_plain(points: list[dict], grid: dict, label: str) -> str:
         f"<svg viewBox='0 0 {w:.0f} {h:.0f}' width='{w:.0f}' height='{h:.0f}' role='img'"
         f" aria-label='{label}'><path d='{''.join(dots)}' fill='var(--accent)'/></svg>"
     )
+
+
+def points_flagged(points: list[dict], grid: dict, key: str, colour: str, label: str) -> str:
+    """One country's points for one year and model: grey where the point stayed under its own
+    5-year level, in the model's colour where its highest flow reached it. Step 1 of the
+    country test, drawn."""
+    res = grid["res"]
+    lats = [grid["lat0"] - int(p["row"]) * res for p in points]
+    lons = [grid["lon0"] + int(p["col"]) * res for p in points]
+    la0, la1, lo0, lo1 = min(lats) - 0.3, max(lats) + 0.3, min(lons) - 0.3, max(lons) + 0.3
+    k = max(math.cos(math.radians((la0 + la1) / 2)), 0.2)
+    span_x, span_y = (lo1 - lo0) * k, la1 - la0
+    scale = PANEL / max(span_x, span_y)
+    w, h = max(span_x * scale, 40), max(span_y * scale, 40)
+    radius = {"1": 1.1, "2": 1.8, "3": 2.6}
+    paths = {"0": [], "1": []}
+    for p, la, lo in zip(points, lats, lons, strict=True):
+        x, y = (lo - lo0) * k * scale, (la1 - la) * scale
+        r = radius[p["size"]]
+        paths[p[key]].append(f"M{x - r:.1f},{y:.1f}a{r},{r} 0 1,0 {2 * r},0a{r},{r} 0 1,0 -{2 * r},0")
+    return (
+        f"<svg viewBox='0 0 {w:.0f} {h:.0f}' width='{w:.0f}' height='{h:.0f}' role='img'"
+        f" aria-label='{label}'><path d='{''.join(paths['0'])}' fill='var(--line)'/>"
+        f"<path d='{''.join(paths['1'])}' fill='{colour}'/></svg>"
+    )

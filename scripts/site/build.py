@@ -287,6 +287,17 @@ def figures(F: dict) -> dict:
             ("CERF", E["cerf"]),
         ),
         "points_example": example,
+        "method_maps": [
+            {
+                "label": lab,
+                "n": E["step"][m]["flagged"],
+                "svg": maps.points_flagged(
+                    E["step"]["points"], grid, f"flag_{m}", col,
+                    f"{lab}: river points of {E['name']} at or above their own 5-year level in {E['step']['year']}",
+                ),
+            }
+            for m, lab, col in (("google", "Google 2026", charts.C26), ("glofas", "GloFAS v4", charts.INC))
+        ],
         "q1": charts3.caught(
             "Floods recorded at the frameworks' river gauges, and how many each model also shows",
             (
