@@ -8,9 +8,12 @@ Somalia's Deyr windows) are each set against the measured river level, in the fl
                highest level of the season, across seasons. This is what a trigger leans on.
                90% interval from drawing the seasons again 1,000 times, seed 1.
   peak_diff    Google's peak_rho minus GloFAS's, on the same draws.
-  daily_rho    rank correlation of daily flow with daily level inside the season, at the shift
-               between -10 and +45 days where it is highest (a positive shift: the model runs
-               that many days ahead of the gauge). At least 60 paired days.
+  daily_rho    rank correlation of daily flow with daily level on the days of the counted
+               seasons, at the shift between -10 and +45 days where it is highest (a positive
+               shift: the model runs that many days ahead of the gauge). Both models are read on
+               the days both have. At least 60 paired days. Somalia's Appendix A numbers are
+               from rescore_som.py, over 1998 to 2023 with shifts of -10 to +30 days, so they
+               differ slightly from these.
   trend_rho    rank correlation of the season's peak with the year, for the gauge and for
                each model.
   drift_rho    rank correlation of the year with the gauge's rank among its seasons minus the
@@ -128,9 +131,12 @@ def season_peaks(s: pd.Series, months: list[int], need: float) -> pd.Series:
     return x.groupby(x.index.year).max().loc[ok]
 
 
-def best_shift(gauge: pd.Series, model: pd.Series, months: list[int]) -> tuple[float, int, int]:
-    """(rho, shift, paired days) at the shift where daily rank correlation is highest."""
-    g = gauge[gauge.index.month.isin(months)]
+def best_shift(
+    gauge: pd.Series, model: pd.Series, months: list[int], years: list[int]
+) -> tuple[float, int, int]:
+    """(rho, shift, paired days) at the shift where daily rank correlation is highest, over the
+    gauge's days in the counted seasons only."""
+    g = gauge[gauge.index.month.isin(months) & gauge.index.year.isin(years)]
     best = (np.nan, 0, 0)
     for k in SHIFTS:
         m = model.copy()
@@ -169,6 +175,7 @@ def score(st: dict, rng) -> list[dict]:
         }
     ]
     g = gp.loc[years].values
+    common = st["google"].index.intersection(st["glofas"].index)
     draws = rng.integers(0, n, size=(BOOT, n)) if n >= MIN_SEASONS else None
     reps = {}
     for key, label in (("google", "Google 2026"), ("glofas", st["incumbent"])):
@@ -182,7 +189,8 @@ def score(st: dict, rng) -> list[dict]:
             # drift: the gauge's rank among its seasons minus the model's, against the year
             gap = stats.rankdata(g) - stats.rankdata(m)
             r["drift_rho"] = _rho(np.array(years), gap)
-        rho, shift, nd = best_shift(st["gauge"], st[key], months)
+        # the days both models have, so the two are scored on the same days of the same seasons
+        rho, shift, nd = best_shift(st["gauge"], st[key].loc[common], months, years)
         r.update({"daily_rho": rho, "daily_shift": shift, "n_days": nd})
         rows.append(r)
     if reps:

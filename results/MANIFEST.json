@@ -1509,10 +1509,10 @@
    "rows": 3
   },
   "rescore/gauge_skill.csv": {
-   "sha256": "03285e935fb56af49dddeae97a2c09102ec3f3f32e3fb3f35c6e80b4e9db4e5f",
-   "bytes": 3464,
+   "sha256": "07d55d0fddb6d9746a1db734c87ddd37b13901a8ccf8b7b79ddad3ac57d24a03",
+   "bytes": 3658,
    "script": "scripts/gauge_skill.py",
-   "commit": "a1bb138",
+   "commit": "15aa31f",
    "written": "2026-12-15",
    "inputs": {
     "gauges": "DRE N'Djamena (blob), DHM Chatara ($AA_DATA_DIR), FFWC Bahadurabad ($AA_DATA_DIR), SWALIM (blob)",
