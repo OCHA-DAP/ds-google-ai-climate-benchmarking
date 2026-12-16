@@ -1565,6 +1565,80 @@ def auc(C: Checks) -> dict:
     return {"rows": out_rows, "events": AUC_EVENTS, "tally": tally, "glofas_v4": v4}
 
 
+def gauge_skill(C: Checks) -> dict:
+    """Question 1 without a trigger level (rescore/gauge_skill.csv): each model's rank
+    correlation with the framework's gauge, daily and on seasonal peaks, Google beside the GloFAS
+    the mechanism runs on."""
+    t = rows("rescore/gauge_skill.csv")
+    out = []
+    for g in (r for r in t if r["series"] == "gauge"):
+        key = dict(framework=g["framework"], station=g["station"])
+        go = one(t, "gauge skill", series="google", **key)
+        gl = one(t, "gauge skill", series="glofas", **key)
+        peaks = opt(go["peak_rho"]) is not None
+        out.append(
+            {
+                "framework": g["framework"],
+                "station": g["station"],
+                "incumbent": gl["label"],
+                "n": integer(g["n_seasons"]),
+                "years": (opt(g["first_year"]), opt(g["last_year"])),
+                "daily": (num(go["daily_rho"]), num(gl["daily_rho"])),
+                "peak": (opt(go["peak_rho"]), opt(gl["peak_rho"])),
+                "diff": (opt(go["peak_diff"]), opt(go["peak_diff_lo"]), opt(go["peak_diff_hi"]))
+                if peaks
+                else None,
+            }
+        )
+    daily_up = [r["station"] for r in out if r["daily"][0] > r["daily"][1]]
+    peaked = [r for r in out if r["diff"]]
+    clear_down = [r["station"] for r in peaked if r["diff"][2] < 0]
+    clear_up = [r["station"] for r in peaked if r["diff"][1] > 0]
+    no_peaks = [r["station"] for r in out if not r["diff"]]
+    C.add(
+        "skill_google_daily_higher_everywhere",
+        len(daily_up) == len(out),
+        f"Google's daily rank correlation is the higher at {len(daily_up)} of {len(out)} gauges",
+    )
+    C.add(
+        "skill_peaks_level_but_chatara",
+        clear_down == ["Chatara"] and clear_up == [],
+        f"peak-correlation differences clear of zero: Google ahead {clear_up}, GloFAS ahead {clear_down}",
+    )
+    led = rows("ledger/year_ledger.csv")
+    npl_years = [
+        integer(r["year"])
+        for r in led
+        if r["framework"] == "Nepal 2025 (Chatara)" and r["observed"] not in ("", "0.0", "0")
+    ]
+    npl_after = [
+        integer(r["year"])
+        for r in led
+        if r["framework"] == "Nepal 2025 (Chatara)"
+        and r["observed"] in ("0.0", "0")
+        and integer(r["year"]) > max(npl_years)
+    ]
+    cha = next(r for r in out if r["station"] == "Chatara")
+    return {
+        "rows": out,
+        "n": len(out),
+        "daily_up": daily_up,
+        "daily_rng": (
+            min(r["daily"][0] for r in out),
+            max(r["daily"][0] for r in out),
+            min(r["daily"][1] for r in out),
+            max(r["daily"][1] for r in out),
+        ),
+        "n_peaked": len(peaked),
+        "clear_down": clear_down,
+        "clear_up": clear_up,
+        "no_peaks": no_peaks,
+        "chatara": cha,
+        "npl_flood_years": npl_years,
+        "npl_after": npl_after,
+    }
+
+
 EXAMPLE = "PAK"  # the worked example of the country test: floods readers know, a result near the pooled one
 
 
@@ -2234,6 +2308,7 @@ def build() -> tuple[dict, Checks]:
     }
     F["timing"] = timing(C, F["impact"])
     F["example"] = example(C, F["impact"])
+    F["skill"] = gauge_skill(C)
     F["auc"] = auc(C)
     F["by_framework"] = by_framework(F)
     F["q"] = questions(F, C)

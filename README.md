@@ -63,7 +63,9 @@ questions against GloFAS, and Google's own update is an appendix),
 [0012](docs/decisions/0012-every-cerf-allocation-year-counts-in-the-framework-test.md) (every
 CERF flood allocation year counts in the framework test),
 [0013](docs/decisions/0013-timing-check-on-the-country-test.md) (proposed: a timing check
-on the country test's hits).
+on the country test's hits),
+[0014](docs/decisions/0014-rank-correlations-with-the-gauge.md) (proposed: rank correlations
+with the gauge, not R² or discharge scores, for Question 1 without a trigger level).
 
 ## The site
 

@@ -48,8 +48,8 @@
 {% set lg = Q.ledger.glofas %}{% set v4 = F.auc.glofas_v4 %}{% set v4n = v4|map(attribute="cells")|map(attribute="observed")|map(attribute="n_events")|list %}
 <ul>
 <li>{{ holds("q1_ledger_glofas_cerf_fewer") }}<strong>CERF years at the framework stations:</strong> Google's model flags {{ lg.cerf.g }} of {{ lg.cerf.n }}, GloFAS v4 {{ lg.cerf.inc }}, in {{ lg.frameworks|andlist }}.</li>
-<li><strong>Without a trigger level</strong> (ROC AUC, 0.5 is chance): {% for r in v4 %}{{ r.name.split(" ")[0] }} {{ r.cells.observed.g[0]|dec }} against {{ r.cells.observed.inc[0]|dec }}{{ ", " if not loop.last else "." }}{% endfor %} Each rests on {{ min(v4n) }} to {{ max(v4n) }} flood years.</li>
-<li><strong>The counts are small.</strong> One flood either way changes a verdict.</li>
+{% set SK = F.skill %}<li><strong>Without a trigger level:</strong> day to day, Google's model follows the gauge more closely at all {{ SK.n|word }} gauges. On flood-season peaks the two are level, except at {{ SK.clear_down|andlist }}, where GloFAS is ahead. ROC AUC, 0.5 is chance: {% for r in v4 %}{{ r.name.split(" ")[0] }} {{ r.cells.observed.g[0]|dec }} against {{ r.cells.observed.inc[0]|dec }}{{ ", " if not loop.last else "," }}{% endfor %} on {{ min(v4n) }} to {{ max(v4n) }} flood years each.</li>
+<li><strong>Chatara's record changes partway through.</strong> All {{ SK.npl_flood_years|length|word }} of its flood years fall from {{ SK.npl_flood_years[0] }} to {{ SK.npl_flood_years[-1] }}, none in the {{ SK.npl_after|length }} seasons after, so Nepal's numbers may say more about the gauge than the models. All these counts are small: one flood either way changes a verdict.</li>
 </ul>
 
 <h2>2. Every CERF flood country: Google's model, by a small margin</h2>
@@ -58,7 +58,7 @@
 <li>{{ holds("impact_rho_google_higher") }}<strong>EM-DAT people affected:</strong> rank correlation {{ I.e5.rho_emdat_google|dec }} against {{ I.e5.rho_emdat_glofas|dec }}. Google's is higher in {{ I.rho_wins }} of {{ I.n_scored }} countries.</li>
 <li>{{ holds("q2_countries_edge_is_thin") }}<strong>Country by country, on CERF years:</strong> Google's model is closer in {{ I.csi_wins }}, GloFAS v4 in {{ I.csi_losses }}, and they are equal in {{ I.csi_ties }}.</li>
 {% if F.timing.complete %}{% set tq = F.timing.place[0] %}
-<li><strong>Same place and dates:</strong> of the EM-DAT hits with a recorded place, {{ tq.google.in_place }} of {{ tq.google.placed }} pass for Google's model and {{ tq.glofas.in_place }} of {{ tq.glofas.placed }} for GloFAS v4. The same check moved to the models' other flagged years passes in {{ tq.google.base_in }} of {{ tq.google.base_years }} comparisons for Google's and {{ tq.glofas.base_in }} of {{ tq.glofas.base_years }} for GloFAS v4, so part of the gap is Google flagging more. Not a tested difference.</li>
+<li><strong>Same place and dates:</strong> of the EM-DAT hits with a recorded place, {{ tq.google.in_place }} of {{ tq.google.placed }} pass for Google's model and {{ tq.glofas.in_place }} of {{ tq.glofas.placed }} for GloFAS v4. The same check moved to the models' other flagged years passes in {{ tq.google.base_in }} of {{ tq.google.base_years }} comparisons for Google's and {{ tq.glofas.base_in }} of {{ tq.glofas.base_years }} for GloFAS v4, so Google's model also passes more often in years that are not among EM-DAT's highest. Not a tested difference.</li>
 {% endif %}
 <li>{{ holds("agree_flags_mostly_differ") }}<strong>The models flag different years.</strong> At the same river point, both flag the year in {{ A.all.both_share|pct }} of the point-years either flags. A trigger moved from one to the other would fire in different years.</li>
 </ul>

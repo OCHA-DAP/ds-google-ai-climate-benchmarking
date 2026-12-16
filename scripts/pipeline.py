@@ -76,6 +76,7 @@ STAGES: list[tuple[str, str, list[list[str]]]] = [
                 for r in ("2023", "2026")
             ],
             [S + "gauge_tests.py"],
+            [S + "gauge_skill.py"],
         ],
     ),
     (
