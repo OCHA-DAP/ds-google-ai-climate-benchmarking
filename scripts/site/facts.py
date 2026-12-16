@@ -1999,26 +1999,26 @@ def questions(F: dict, C: Checks) -> dict:
             "record": f"N'Djamena, {T['first']} to {T['last']}",
             "unit": "Year",
             "model": "Its highest flow of the year reaches its own 1-in-4-year level",
-            "match": "Same year",
+            "match": "Same calendar year",
         },
         "Somalia, Deyr season": {
             "record": f"{S['n_gauges']} SWALIM gauges, 2002 to 2023, episodes starting September to February",
             "unit": "Episode",
             "model": "A run of days at or above its own 1-in-3-year level",
-            "match": "Within 7 days",
+            "match": "Within 7 days of a recorded flood",
         },
         "Nepal": {
             "record": f"Chatara, up to {N['chatara_end'][:4]}",
             "unit": "Event",
             "model": "A run of days above its 1-in-5-year level. For GloFAS v4, the level the Copernicus dashboard publishes",
-            "match": "Within 7 days",
+            "match": "Within 7 days of a recorded flood",
         },
         "Bangladesh": {
             "record": f"Bahadurabad, floods from {B['event_years'][0]} to {B['event_years'][-1]}",
             "unit": "Event",
             "flood": "The measured level at or above the danger level plus 0.85 m for 3 days",
             "model": "A run of days above its own 1-in-5-year level",
-            "match": "Within 7 days",
+            "match": "Within 7 days of a recorded flood",
         },
     }
     # name, reference key, where, what counts as a flood on the gauge record, that record in a
