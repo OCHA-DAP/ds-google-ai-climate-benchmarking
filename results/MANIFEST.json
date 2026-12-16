@@ -1508,6 +1508,22 @@
    },
    "rows": 3
   },
+  "rescore/gauge_skill.csv": {
+   "sha256": "03285e935fb56af49dddeae97a2c09102ec3f3f32e3fb3f35c6e80b4e9db4e5f",
+   "bytes": 3464,
+   "script": "scripts/gauge_skill.py",
+   "commit": "a1bb138",
+   "written": "2026-12-15",
+   "inputs": {
+    "gauges": "DRE N'Djamena (blob), DHM Chatara ($AA_DATA_DIR), FFWC Bahadurabad ($AA_DATA_DIR), SWALIM (blob)",
+    "models": "GRRR 2026 reanalysis; GloFAS v4 (Chad, Nepal, Bangladesh) and v5 (Somalia) as in incumbents.py",
+    "season_cover": 0.8,
+    "min_seasons": 8,
+    "shifts_days": "-10 to 45",
+    "bootstrap": "1000 draws of seasons, seed 1"
+   },
+   "rows": 30
+  },
   "rescore/gauge_tests.csv": {
    "sha256": "69cff0560623a0f36913065d90281d324e2eb41f1b12e4f43e038b249c541864",
    "bytes": 3705,

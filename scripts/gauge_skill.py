@@ -11,11 +11,15 @@ Somalia's Deyr windows) are each set against the measured river level, in the fl
   daily_rho    rank correlation of daily flow with daily level inside the season, at the shift
                between -10 and +45 days where it is highest (a positive shift: the model runs
                that many days ahead of the gauge). At least 60 paired days.
-  trend_rho    rank correlation of the season's peak with the year. Given for the gauge and
-               for each model: a gauge whose peaks fall or rise over the years while neither
-               model's do has a record that is not the same measurement throughout (a moved
-               gauge, a new datum, a riverbed that changed), and its flood years bunch at one
-               end. It is reported beside the other numbers, not used to drop anything.
+  trend_rho    rank correlation of the season's peak with the year, for the gauge and for
+               each model.
+  drift_rho    rank correlation of the year with the gauge's rank among its seasons minus the
+               model's. Near zero when the gauge and the model rank the seasons alike from
+               start to end; far from zero when the gauge drifts away from the model, by a
+               slow trend or by one step. A gauge that drifts from both models has a record
+               that is probably not the same measurement throughout (a moved gauge, a new
+               datum, a riverbed that changed), and its flood years bunch at one end. It is
+               reported beside the other numbers, not used to drop anything.
 
 Rank correlations only. Every gauge here records water level, not discharge: level and flow are
 tied by a rating curve that is not a straight line, so a linear correlation, R² or a
@@ -175,6 +179,9 @@ def score(st: dict, rng) -> list[dict]:
             reps[key] = np.array([_rho(g[i], m[i]) for i in draws])
             r["peak_rho_lo"], r["peak_rho_hi"] = np.nanpercentile(reps[key], [5, 95])
             r["trend_rho"] = _rho(np.array(years), m)
+            # drift: the gauge's rank among its seasons minus the model's, against the year
+            gap = stats.rankdata(g) - stats.rankdata(m)
+            r["drift_rho"] = _rho(np.array(years), gap)
         rho, shift, nd = best_shift(st["gauge"], st[key], months)
         r.update({"daily_rho": rho, "daily_shift": shift, "n_days": nd})
         rows.append(r)
@@ -195,7 +202,7 @@ def main() -> int:
             f"{st['framework']:16s} {st['station']:12s} seasons={r[0]['n_seasons']:>3} "
             f"peak G/I={r[0].get('peak_rho', np.nan):.2f}/{r[1].get('peak_rho', np.nan):.2f} "
             f"daily G/I={r[0]['daily_rho']:.2f}/{r[1]['daily_rho']:.2f} "
-            f"trend gauge={rows[-3]['trend_rho']:.2f}"
+            f"drift G/I={r[0].get('drift_rho', np.nan):.2f}/{r[1].get('drift_rho', np.nan):.2f}"
         )
     df = pd.DataFrame(rows)
     provenance.write_table(
