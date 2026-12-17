@@ -1,0 +1,19 @@
+# The countries the groundwork section reports coverage for: every country with an OCHA/CERF
+# anticipatory action framework or pilot.
+#
+# Source: the folder names under ds-knowledge-base/frameworks/ (read 3 Dec 2026, commit 8a7a186),
+# one folder per framework, named <iso3>-<hazard>. The regional `lac-dry-corridor` framework
+# covers Guatemala, Honduras, El Salvador and Nicaragua. `scripts/check_reference.py` compares
+# this list with the folders.
+
+countries = [
+  "AFG", "BFA", "BGD", "COD", "CUB", "ETH", "FJI", "GTM", "HND", "HTI", "KEN", "MDG", "MMR", "MOZ",
+  "MRT", "MWI", "NER", "NGA", "NIC", "NPL", "PHL", "SLV", "SOM", "SSD", "TCD", "UGA", "VUT", "YEM",
+]
+
+# Countries with a flood framework (a folder ending -flooding or -flood), plus Somalia, whose
+# flood mechanism is an analysis page (analysis/som-flooding-multisource.md), not yet a framework.
+flood = ["BFA", "BGD", "NER", "NGA", "NPL", "SOM", "SSD", "TCD", "UGA", "YEM"]
+
+[regional]
+lac-dry-corridor = ["GTM", "HND", "SLV", "NIC"]

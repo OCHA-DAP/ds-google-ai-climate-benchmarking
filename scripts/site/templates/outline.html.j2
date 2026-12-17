@@ -1,0 +1,14 @@
+{% extends "base.html.j2" %}
+{% block title %}Paper outline{% endblock %}
+{% block description %}Outline of the paper evaluating Google's 2026 flood model for OCHA/CERF flood anticipatory action, with tables and figures generated from the current results.{% endblock %}
+{% block style %}
+.outline table{font-size:13.5px} .outline th{white-space:normal} .outline td{vertical-align:top}
+.outline > table{display:block;overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--panel);margin:0 0 12px}
+.outline em{color:var(--muted)} .outline h1{margin-bottom:12px}
+{% endblock %}
+{% block body %}
+<div class="eyebrow">Paper outline · results computed {{ F.meta.updated|date }}</div>
+<div class="outline">
+{{ outline_html }}
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+release,station,source,hybas,basin_role,basin_label,rp_convention,rp,threshold_m3s,record_end,n_reference,n_source,n_matched,misses,false_alarms,n_source_book,n_matched_book,false_alarms_book
+2023,Chatara,GRRR,hybas_4120874300,used,containing,quantile_full,2,5561.415039,2012-12-31,9,22,2,7,20,23,2,21
+2023,Chatara,GRRR,hybas_4120874300,used,containing,quantile_full,5,6601.096289,2012-12-31,9,6,1,8,5,6,1,5
+2023,Chatara,GRRR,hybas_4120874300,used,containing,quantile_window,2,5455.094238,2012-12-31,9,25,2,7,23,27,2,25
+2023,Chatara,GRRR,hybas_4120874300,used,containing,quantile_window,5,6497.217578,2012-12-31,9,8,1,8,7,8,1,7
+2023,Chatara,GRRR,hybas_4120874300,used,containing,shipped,2,5671.254436,2012-12-31,9,17,1,8,16,18,1,17
+2023,Chatara,GRRR,hybas_4120874300,used,containing,shipped,5,6512.452196,2012-12-31,9,8,1,8,7,8,1,7
+2023,Chatara,GRRR,hybas_4120864110,recorded,spoke constants,quantile_full,2,4605.276123,2012-12-31,9,19,1,8,18,20,1,19
+2023,Chatara,GRRR,hybas_4120864110,recorded,spoke constants,quantile_full,5,5333.813281,2012-12-31,9,8,1,8,7,8,1,7
+2023,Chatara,GRRR,hybas_4120864110,recorded,spoke constants,quantile_window,2,4503.261719,2012-12-31,9,24,2,7,22,26,2,24
+2023,Chatara,GRRR,hybas_4120864110,recorded,spoke constants,quantile_window,5,5307.672363,2012-12-31,9,8,1,8,7,8,1,7
+2023,Chatara,GRRR,hybas_4120864110,recorded,spoke constants,shipped,2,4625.91307,2012-12-31,9,18,1,8,17,18,1,17
+2023,Chatara,GRRR,hybas_4120864110,recorded,spoke constants,shipped,5,5297.851628,2012-12-31,9,8,1,8,7,8,1,7
+glofas_v4,Chatara,GloFAS v4,,used,the framework's GloFAS series,dashboard,2,8113.0,2012-12-31,9,16,2,7,14,16,2,14
+glofas_v4,Chatara,GloFAS v4,,used,the framework's GloFAS series,dashboard,5,10306.0,2012-12-31,9,2,1,8,1,2,1,1
+2023,Chisapani,GRRR,hybas_4121455820,used,containing,quantile_full,2,5508.250732,2015-12-31,7,28,6,1,22,32,6,26
+2023,Chisapani,GRRR,hybas_4121455820,used,containing,quantile_full,5,6399.154004,2015-12-31,7,11,4,3,7,11,4,7
+2023,Chisapani,GRRR,hybas_4121455820,used,containing,quantile_window,2,5419.115967,2015-12-31,7,31,6,1,25,36,6,30
+2023,Chisapani,GRRR,hybas_4121455820,used,containing,quantile_window,5,6418.096191,2015-12-31,7,10,3,4,7,10,3,7
+2023,Chisapani,GRRR,hybas_4121455820,used,containing,shipped,2,5520.513944,2015-12-31,7,27,6,1,21,31,6,25
+2023,Chisapani,GRRR,hybas_4121455820,used,containing,shipped,5,6459.235676,2015-12-31,7,9,3,4,6,9,3,6
+glofas_v4,Chisapani,GloFAS v4,,used,the framework's GloFAS series,dashboard,2,5664.0,2015-12-31,7,32,5,2,26,37,5,32
+glofas_v4,Chisapani,GloFAS v4,,used,the framework's GloFAS series,dashboard,5,6797.0,2015-12-31,7,9,1,6,8,10,1,9

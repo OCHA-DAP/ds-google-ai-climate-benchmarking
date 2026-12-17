@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by [0005](0005-results-reference-site.md)
 date: 2026-11-09
 ---
 

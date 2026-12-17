@@ -1,0 +1,84 @@
+name: Pages site
+
+# Builds the site from results/ and reference/ on every pull request, and deploys it from main
+# once the repository variable PAGES_ENABLED is set to "true". Until the branch
+# `reproducible-site` is merged it deploys from that branch too (the default branch is still
+# empty): remove that branch from `push.branches` and from the two `if:` lines once it is on main.
+#
+# The build needs no credentials: it reads only what is committed. It fails when
+#   - a results table does not match results/MANIFEST.json, or was written from a tree with
+#     uncommitted code (provenance.py --strict);
+#   - a fact in reference/ does not match the passage quoted from its source, read at the
+#     commit pinned in reference/sources.toml (check_reference.py; public repositories only,
+#     through the GitHub API with the workflow's own token);
+#   - a statement in the site's text no longer holds on the tables (site/build.py).
+# A red build means the text and the data have come apart, which is what this workflow exists
+# to catch. Whether the sources have moved on since they were read is a different question,
+# asked by reference-drift.yml.
+#
+# Turning the site on is deliberate, because a Pages site on a public repository is
+# world-readable (ds-knowledge-base/methods/static-data-apps.md, "GitHub Pages gotchas"):
+#   gh api -X POST repos/OCHA-DAP/ds-google-ai-climate-benchmarking/pages -f build_type=workflow
+#   gh variable set PAGES_ENABLED --body true -R OCHA-DAP/ds-google-ai-climate-benchmarking
+# and allow the deploying branches in the github-pages environment's branch policy. Until then
+# the deploy job is skipped, not failed.
+
+on:
+  pull_request:
+  push:
+    branches: [main, reproducible-site]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Install the site's two dependencies
+        run: uv sync --only-group site --frozen
+
+      - name: Results match their manifest and were written by committed code
+        run: uv run --only-group site --frozen python scripts/provenance.py --strict
+
+      - name: Reference facts match their sources at the pinned commits
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: uv run --only-group site --frozen python scripts/check_reference.py
+
+      - name: Build the site
+        run: uv run --only-group site --frozen python scripts/site/build.py
+
+      - name: The pages that must exist
+        run: |
+          for p in index.html benchmark/index.html stations/index.html points/index.html outline/index.html data/index.html; do
+            test -s "_site/$p" || { echo "missing _site/$p"; exit 1; }
+          done
+
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request' && vars.PAGES_ENABLED == 'true' && contains(fromJSON('["refs/heads/main", "refs/heads/reproducible-site"]'), github.ref)
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request' && vars.PAGES_ENABLED == 'true' && contains(fromJSON('["refs/heads/main", "refs/heads/reproducible-site"]'), github.ref)
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

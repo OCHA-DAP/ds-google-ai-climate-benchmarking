@@ -9,6 +9,9 @@ spoke series:
 
     outputs/glofas_recent.parquet   columns: framework, station, version, date, q
 
+and copies it to the project blob (`incumbents.RECENT_BLOB`), which is where `incumbents.py`
+reads it from, so the hours of queueing are not held on one laptop.
+
 Cells are the ones the spokes use: Somali stations from `ds-aa-som-floods` constants (v5),
 Chatara from the Nepal spoke's GloFAS station list, N'Djamena from the Chad spoke constants,
 Bahadurabad from the Bangladesh spoke config (v4). Each request is a small box around the cell
@@ -17,8 +20,16 @@ Bahadurabad from the Bangladesh spoke config (v4). Each request is a small box a
 Needs a Copernicus key in ~/.cdsapirc (the EWDS endpoint accepts the CDS key). Requests queue
 on the EWDS side for hours, so all requests are submitted first and then polled together; the
 request ids are kept in outputs/glofas_recent/jobs.json and a rerun resumes from them. Raw boxes
-are kept under outputs/glofas_recent/ so a rerun only fetches what is missing. A request the
-store rejects (a year or version it does not serve) is reported and left out, not retried.
+are kept under outputs/glofas_recent/ so a rerun only fetches what is missing.
+
+Nothing is written or uploaded unless every request asked for was fetched. A selection the
+store refuses (HTTP 400: a year or version it does not serve) and a request that fails in its
+queue are recorded in jobs.json and named when the run stops; a rerun submits them again, and
+--years leaves out a year the store does not serve. Any other error (the key, the network, the
+store itself) raises where it happens, and a rerun resumes. The new rows are merged into the
+copy on the blob, not into a local file that may hold less, and the merged table must hold one
+value a day at every station, apart from the days the store did not serve
+(`incumbents.STORE_GAPS`).
 
 Usage:
     uv run scripts/fetch_glofas_recent.py                 # all missing years to the current year
@@ -29,12 +40,14 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import io
 import json
 import sys
 import time
 from pathlib import Path
 
 import cdsapi
+import ocha_stratus as stratus
 import pandas as pd
 import requests
 import xarray as xr
@@ -84,6 +97,9 @@ STAMP_SHIFT_DAYS = {
 
 
 JOBS = RAW / "jobs.json"
+REFUSED = 400  # the store's answer to a selection it does not serve ("invalid request")
+RETRY = ("rejected", "failed", "dismissed")  # outcomes recorded in JOBS that a rerun submits again
+MAX_WAIT_HOURS = 24.0
 
 
 def _client() -> cdsapi.Client:
@@ -111,23 +127,36 @@ def query_for(version: str, year: int, lat: float, lon: float) -> dict:
 
 
 def submit_all(client, wanted: list[tuple[str, str, str, int, float, float, Path]]) -> dict:
-    """Submit every missing request; returns {target name: request id}, persisted to JOBS."""
+    """Submit every missing request; returns {target name: request id}, persisted to JOBS.
+
+    Only the store's refusal of the selection itself (HTTP 400) is recorded, as `rejected: ...`,
+    so that the other requests still go out; `main` then stops and names it. Every other error
+    raises: a key or a licence that is not in order (401, 403), a dataset the store does not
+    know (404), a store or a network that cannot answer. A network error is not a refusal, and
+    recording it as one would drop the year for good. What was submitted before the error is
+    already in JOBS, and a rerun submits a recorded refusal or failure again."""
     RAW.mkdir(parents=True, exist_ok=True)
     jobs = json.loads(JOBS.read_text()) if JOBS.exists() else {}
     for fw, st, version, year, lat, lon, target in wanted:
-        if target.exists() or target.name in jobs:
+        if target.exists():
+            continue
+        if target.name in jobs and not jobs[target.name].startswith(RETRY):
             continue
         try:
             res = client.retrieve("cems-glofas-historical", query_for(version, year, lat, lon))
-            jobs[target.name] = res.request_id
-            print(f"submitted {fw} {st} {version} {year}: {res.request_id}", flush=True)
-        except Exception as e:  # noqa: BLE001 - cdsapi raises a bare Exception on a 4xx
+        except requests.HTTPError as e:
+            if e.response is None or e.response.status_code != REFUSED:
+                raise
+            reason = " ".join(str(e).split())[:300]
             print(
-                f"{fw} {st} {version} {year}: REJECTED at submission: {type(e).__name__}: {str(e)[:200]}",
+                f"{fw} {st} {version} {year}: REFUSED by the store: {reason}",
                 file=sys.stderr,
                 flush=True,
             )
-            jobs[target.name] = f"rejected: {type(e).__name__}"
+            jobs[target.name] = f"rejected: {reason}"
+        else:
+            jobs[target.name] = res.request_id
+            print(f"submitted {fw} {st} {version} {year}: {res.request_id}", flush=True)
         JOBS.write_text(json.dumps(jobs, indent=1))
     return jobs
 
@@ -138,22 +167,45 @@ def _headers() -> dict:
     return {"PRIVATE-TOKEN": lines["key"]}
 
 
-def poll_and_download(jobs: dict, poll_s: int = 300) -> dict:
-    """Poll the submitted requests on the EWDS jobs API until each is downloaded or failed."""
+def poll_and_download(
+    jobs: dict, poll_s: int = 300, max_wait_s: float = MAX_WAIT_HOURS * 3600
+) -> dict:
+    """Poll the submitted requests on the EWDS jobs API until each is downloaded or has failed,
+    for at most `max_wait_s`. A request that failed is recorded in JOBS, so a rerun submits it
+    again. Requests still queued at the limit raise TimeoutError; their ids stay in JOBS, so a
+    rerun waits on the same requests."""
     outcome = {}
     pending = {}
     for n, rid in jobs.items():
-        if rid.startswith("rejected"):
+        if rid.startswith(RETRY):
             outcome[n] = rid
         elif (RAW / n).exists():
             outcome[n] = "downloaded"
         else:
             pending[n] = rid
+
+    def failed(n: str, why: str) -> None:
+        outcome[n] = jobs[n] = why
+        JOBS.write_text(json.dumps(jobs, indent=1))
+        print(f"{n}: {why}", file=sys.stderr, flush=True)
+        del pending[n]
+
+    deadline = time.monotonic() + max_wait_s
     while pending:
         for n, rid in list(pending.items()):
             r = requests.get(f"{EWDS_URL}/retrieve/v1/jobs/{rid}", headers=_headers(), timeout=60)
+            if r.status_code in (401, 403):
+                raise PermissionError(
+                    f"EWDS answered {r.status_code} to the status query for {n}: the key in "
+                    "~/.cdsapirc is not accepted"
+                )
+            if r.status_code == 404:
+                failed(n, f"failed: the store no longer knows request {rid}")
+                continue
             if r.status_code != 200:
-                print(f"{n}: status query {r.status_code}", file=sys.stderr, flush=True)
+                print(
+                    f"{n}: status query {r.status_code}, asking again", file=sys.stderr, flush=True
+                )
                 continue
             status = r.json().get("status")
             if status == "successful":
@@ -162,21 +214,27 @@ def poll_and_download(jobs: dict, poll_s: int = 300) -> dict:
                 )
                 res.raise_for_status()
                 href = res.json()["asset"]["value"]["href"]
+                # written beside the target and renamed when whole: a download cut short leaves
+                # no file a rerun would take for the year
+                part = RAW / f"{n}.part"
                 with requests.get(href, stream=True, timeout=600) as dl:
                     dl.raise_for_status()
-                    with open(RAW / n, "wb") as f:
+                    with open(part, "wb") as f:
                         f.writelines(dl.iter_content(1 << 20))
+                part.replace(RAW / n)
                 outcome[n] = "downloaded"
                 print(f"downloaded {n}", flush=True)
                 del pending[n]
             elif status in ("failed", "dismissed", "rejected"):
-                detail = str(r.json().get("metadata", {}))[:200]
-                outcome[n] = f"{status}: {detail}"
-                print(f"{n}: {outcome[n]}", file=sys.stderr, flush=True)
-                del pending[n]
+                failed(n, f"{status}: {str(r.json().get('metadata', {}))[:200]}")
         if pending:
+            if time.monotonic() >= deadline:
+                raise TimeoutError(
+                    f"{len(pending)} request(s) still queued after {max_wait_s / 3600:g} hours: "
+                    f"{sorted(pending)}. Their ids are in {JOBS}; a rerun waits on the same requests."
+                )
             print(f"{len(pending)} pending at {dt.datetime.now(dt.UTC):%H:%MZ}", flush=True)
-            time.sleep(poll_s)
+            time.sleep(min(poll_s, max(0.0, deadline - time.monotonic())))
     return outcome
 
 
@@ -209,6 +267,12 @@ def main(argv=None) -> int:
         help="years to fetch (default: each framework's missing years to now)",
     )
     p.add_argument("--frameworks", nargs="*", default=list(POINTS))
+    p.add_argument(
+        "--max-wait-hours",
+        type=float,
+        default=MAX_WAIT_HOURS,
+        help="stop waiting on the store's queue after this long (a rerun resumes)",
+    )
     a = p.parse_args(argv)
     client = _client()
     this_year = dt.date.today().year
@@ -230,15 +294,23 @@ def main(argv=None) -> int:
                     )
                 )
     jobs = submit_all(client, wanted)
-    outcome = poll_and_download(jobs)
+    outcome = poll_and_download(jobs, max_wait_s=a.max_wait_hours * 3600)
+    missing = [
+        (fw, st, version, y, outcome.get(target.name, "never submitted"))
+        for fw, st, version, y, _, _, target in wanted
+        if not target.exists()
+    ]
+    if missing:
+        for fw, st, version, y, why in missing:
+            print(f"{fw} {st} {version} {y}: not fetched ({why})", file=sys.stderr)
+        raise SystemExit(
+            f"{len(missing)} of {len(wanted)} requests were not fetched, so nothing was written or "
+            "uploaded: a file short of a year would end or break a series without a trace. A rerun "
+            "submits them again; if the store does not serve a year, name the years it does with "
+            "--years."
+        )
     frames = []
     for fw, st, version, y, lat, lon, target in wanted:
-        if outcome.get(target.name) != "downloaded":
-            print(
-                f"{fw} {st} {version} {y}: not fetched ({outcome.get(target.name)})",
-                file=sys.stderr,
-            )
-            continue
         s = cell_series(target, lat, lon, STAMP_SHIFT_DAYS[fw])
         print(
             f"{fw} {st} {version} {y}: {s.index.min().date()} to {s.index.max().date()}, {len(s)} days"
@@ -251,14 +323,30 @@ def main(argv=None) -> int:
     if not frames:
         raise SystemExit("nothing fetched")
     new = pd.concat(frames, ignore_index=True)
-    if OUT.exists():
-        old = pd.read_parquet(OUT)
-        key = ["framework", "station", "date"]
+    from incumbents import RECENT_BLOB, daily_problem
+
+    import cache
+
+    # Merged into the copy on the blob, the one incumbents.py reads: a local file left by an
+    # earlier or a narrower run can hold fewer stations and years, and would replace it.
+    key = ["framework", "station", "date"]
+    blob = stratus.get_container_client("projects", "dev").get_blob_client(RECENT_BLOB)
+    if blob.exists():
+        old = pd.read_parquet(io.BytesIO(blob.download_blob().readall()))
         old = old.merge(new[key].drop_duplicates(), on=key, how="left", indicator=True)
         old = old[old["_merge"] == "left_only"].drop(columns="_merge")
         new = pd.concat([old, new], ignore_index=True)
-    new.sort_values(["framework", "station", "date"]).to_parquet(OUT, index=False)
-    print(f"wrote {OUT}: {len(new)} rows")
+    new = new.sort_values(key).reset_index(drop=True)
+    for (fw, st), g in new.groupby(["framework", "station"]):
+        problem = daily_problem(pd.DatetimeIndex(g["date"]), fw)
+        if problem:
+            raise ValueError(
+                f"{fw} {st}: the merged series does not hold one value a day ({problem}); "
+                "nothing written or uploaded"
+            )
+    new.to_parquet(OUT, index=False)
+    cache.blob_upload(OUT, RECENT_BLOB, overwrite=True)
+    print(f"wrote {OUT}: {len(new)} rows; copied to the blob as {RECENT_BLOB}")
     return 0
 
 

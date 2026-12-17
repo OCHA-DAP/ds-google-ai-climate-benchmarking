@@ -1,0 +1,20 @@
+framework,station,basin_role,basin_label,hybas,incumbent,test,n_obs,hits_incumbent,fa_incumbent,hits_grrr_2026,fa_grrr_2026,rho_incumbent,rho_grrr_2026,csi_incumbent,csi_grrr_2026,csi_direction
+Nigeria,Makurdi,used,containing,hybas_1120911010,GRRR 2023,"3-yr peak years at each GRDC station (the benchmark's test, not the framework's)",6,4,2,3,3,0.435294,0.394118,0.5,0.333333,lower
+Nigeria,Makurdi,recorded,Nigeria spoke notebook 08,hybas_1120911340,GRRR 2023,"3-yr peak years at each GRDC station (the benchmark's test, not the framework's)",6,4,2,3,3,0.426471,0.338235,0.5,0.333333,lower
+Nigeria,Lokoja,used,"adjacent, by area",hybas_1121997920,GRRR 2023,"3-yr peak years at each GRDC station (the benchmark's test, not the framework's)",14,10,3,10,3,0.61502,0.759884,0.588235,0.588235,same
+Nigeria,Lokoja,recorded,Nigeria spoke notebook 08,hybas_1120908000,GRRR 2023,"3-yr peak years at each GRDC station (the benchmark's test, not the framework's)",14,8,5,10,3,0.601624,0.771501,0.421053,0.588235,higher
+Nigeria,Kende,used,containing,hybas_1120755270,GRRR 2023,"3-yr peak years at each GRDC station (the benchmark's test, not the framework's)",6,5,1,4,2,0.580012,0.522379,0.714286,0.5,lower
+Nigeria,Kende,recorded,Nigeria spoke notebook 08,hybas_1120750570,GRRR 2023,"3-yr peak years at each GRDC station (the benchmark's test, not the framework's)",6,4,2,4,2,0.453709,0.521153,0.5,0.5,same
+Nigeria,Yidere Bode,used,containing,hybas_1121937370,GRRR 2023,"3-yr peak years at each GRDC station (the benchmark's test, not the framework's)",12,8,4,8,4,0.783012,0.834492,0.5,0.5,same
+Nigeria,Yidere Bode,recorded,Nigeria spoke notebook 08,hybas_1120755820,GRRR 2023,"3-yr peak years at each GRDC station (the benchmark's test, not the framework's)",12,10,2,8,4,0.760618,0.822394,0.714286,0.5,lower
+Somalia,Dollow,used,,,"GRRR 2023 in Gu, GloFAS v5 in Deyr","RP3 episodes at each SWALIM gauge, 2002 to 2023, by the season they start in",3,3,0,3,0,0.868105,0.90014,1.0,1.0,same
+Somalia,Luuq,used,,,"GRRR 2023 in Gu, GloFAS v5 in Deyr","RP3 episodes at each SWALIM gauge, 2002 to 2023, by the season they start in",9,4,6,4,5,0.857381,0.89316,0.266667,0.285714,higher
+Somalia,Bardheere,used,,,"GRRR 2023 in Gu, GloFAS v5 in Deyr","RP3 episodes at each SWALIM gauge, 2002 to 2023, by the season they start in",12,5,4,7,2,0.83696,0.876848,0.3125,0.5,higher
+Somalia,Bualle,used,,,"GRRR 2023 in Gu, GloFAS v5 in Deyr","RP3 episodes at each SWALIM gauge, 2002 to 2023, by the season they start in",7,3,3,4,3,0.827059,0.860018,0.3,0.4,higher
+Somalia,Belet Weyne,used,,,"GRRR 2023 in Gu, GloFAS v5 in Deyr","RP3 episodes at each SWALIM gauge, 2002 to 2023, by the season they start in",10,5,2,6,3,0.8173,0.883697,0.416667,0.461538,higher
+Somalia,Bulo Burti,used,,,"GRRR 2023 in Gu, GloFAS v5 in Deyr","RP3 episodes at each SWALIM gauge, 2002 to 2023, by the season they start in",9,4,4,4,5,0.802086,0.877032,0.307692,0.285714,lower
+Somalia,Jowhar,used,,,"GRRR 2023 in Gu, GloFAS v5 in Deyr","RP3 episodes at each SWALIM gauge, 2002 to 2023, by the season they start in",10,2,6,2,7,0.793861,0.86543,0.125,0.117647,lower
+Nepal 2025,Chatara,used,containing,hybas_4120874300,GloFAS v4,"DHM danger-level crossings at Chatara, model at RP5",9,1,1,1,5,,,0.1,0.071429,lower
+Nepal 2025,Chatara,recorded,spoke constants,hybas_4120864110,GloFAS v4,"DHM danger-level crossings at Chatara, model at RP5",9,1,1,1,5,,,0.1,0.071429,lower
+Chad 2025,N'Djamena,used,,hybas_1121923540,GloFAS v4,"4-yr peak years at N'Djamena, 2003 to 2022",5,3,2,4,1,0.690402,0.733746,0.428571,0.666667,higher
+Bangladesh 2025,Bahadurabad,used,,hybas_4121502870,GloFAS v4,"FFWC severe floods at Bahadurabad, model at RP5",6,3,6,1,6,,,0.25,0.083333,lower

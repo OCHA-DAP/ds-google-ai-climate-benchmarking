@@ -1,7 +1,11 @@
 """Nigeria: GRRR reanalysis against GRDC observed discharge, same code on both releases.
 
-Reproduces `ds-aa-nga-flooding` notebook `exploration/2026/08_grdc_gauge_compare.ipynb`
-(branch feat/niger-benue-multistate-monitoring) and re-runs it on the November 2026 release:
+This is the benchmark's own observational test. The endorsed Nigeria framework did not use
+GRDC: it selected and scored its gauges against FloodScan flood extent. GRDC is the only
+observed discharge held for Nigeria, and an exploration notebook in the spoke repository
+(`ds-aa-nga-flooding`, branch feat/niger-benue-multistate-monitoring,
+`exploration/2026/08_grdc_gauge_compare.ipynb`) had compared the 2023 bucket with it. This
+script reproduces that notebook and re-runs it on the November 2026 release:
 
 - GRDC daily discharge from blob (`ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc`), -999 masked;
 - daily Spearman over the overlapping days;
@@ -11,42 +15,49 @@ Reproduces `ds-aa-nga-flooding` notebook `exploration/2026/08_grdc_gauge_compare
   years each side flags; hits, misses, false alarms, F1; annual-peak Spearman.
 - years limited to 1981-2023, the years both releases cover in full, so they score the same years.
 
-The notebook's GRDC-to-gauge mapping is carried as is, including both candidates where it
-marks one as uncertain (Lokoja, Wuroboki) and Onitsha, which it marks "not qa".
+Each station is scored on the basin its GRDC coordinates fall in (results/stations/
+stations.csv, `basin_role` = "used") and, as labelled extra rows, on the basin the notebook
+used (`basin_role` = "recorded"), so the notebook's numbers can still be reproduced.
 
 Usage:
     uv run scripts/rescore_nga.py --release 2026
-Writes outputs/rescore_nga_<release>.csv.
+Writes results/rescore/nga_<release>.csv.
 """
 
 from __future__ import annotations
 
 import argparse
 import sys
-import tempfile
 from pathlib import Path
 
-import ocha_stratus as stratus
 import pandas as pd
 import xarray as xr
 from scipy import stats
 
 sys.path.insert(0, str(Path(__file__).parent))
-from grrr_releases import reanalysis
+import provenance
+import station_basins
+from grrr_releases import BASES, empirical_quantile_threshold, reanalysis
+from stations import STATIONS
 
-MAPPING = [  # (grdc_id, station, hybas id, note)
-    (1835020, "Makurdi", "hybas_1120911340", ""),
-    (1835025, "Umaisha", "hybas_1120904190", ""),
-    (1834101, "Lokoja", "hybas_1120908000", "notebook's first choice"),
-    (1834101, "Lokoja", "hybas_1120909890", "notebook's alternative"),
-    (1834010, "Kende", "hybas_1120750570", ""),
-    (1834110, "Yidere Bode", "hybas_1120755820", ""),
-    (1835010, "Wuroboki", "hybas_1121971560", "notebook's first choice"),
-    (1835010, "Wuroboki", "hybas_1120842550", "notebook's alternative; the 2025 trigger gauge"),
-    (1835900, "Ibi", "hybas_1120887720", ""),
-    (1834015, "Baro", "hybas_1120870480", ""),
-    (1834020, "Onitsha", "hybas_1120975380", "not QA'd in the notebook"),
-]
+import cache
+
+FRAMEWORK = "Nigeria, benchmark gauge test"
+GRDC_BLOB = "ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc"
+
+
+def mapping() -> list[tuple[int, str, str, str, str]]:
+    """(GRDC id, station, hybas id, basin role, label) for every basin listed per station."""
+    out = []
+    for st in STATIONS:
+        if st.framework != FRAMEWORK:
+            continue
+        name = st.name.split(" (GRDC")[0]
+        for hybas, role, label in station_basins.listed(st.name):
+            out.append((st.grdc_id, name, hybas, role, label))
+    return out
+
+
 WET = [7, 8, 9, 10, 11]
 PEAK = [8, 9, 10]
 MIN_WET_OBS, MAX_GAP, MIN_YEARS = 120, 14, 15
@@ -58,11 +69,7 @@ COMMON_YEARS = range(1981, 2024)
 
 
 def load_grdc() -> pd.DataFrame:
-    cc = stratus.get_container_client("projects", stage="dev")
-    raw = cc.get_blob_client("ds-aa-nga-flooding/raw/grdc/GRDC-Daily.nc").download_blob().readall()
-    with tempfile.NamedTemporaryFile(suffix=".nc", delete=False) as tmp:
-        tmp.write(raw)
-    ds = xr.open_dataset(tmp.name)
+    ds = xr.open_dataset(cache.blob(GRDC_BLOB), engine="netcdf4")
     df = (
         ds["runoff_mean"]
         .to_dataframe()
@@ -101,7 +108,7 @@ def main(argv=None) -> int:
     a = p.parse_args(argv)
     grdc = load_grdc()
     rows = []
-    for gid, station, hid, note in MAPPING:
+    for gid, station, hid, role, label in mapping():
         obs = grdc[grdc.grdc_id == gid].set_index("date")["obs"].sort_index()
         if obs.empty:
             raise KeyError(f"GRDC {gid} ({station}) has no data in GRDC-Daily.nc")
@@ -115,7 +122,8 @@ def main(argv=None) -> int:
             "grdc_id": gid,
             "station": station,
             "hybas": hid,
-            "note": note,
+            "basin_role": role,
+            "basin_label": label,
             "n_days_overlap": len(j),
             "daily_rho": daily_rho,
             "n_valid_years": len(years),
@@ -135,7 +143,8 @@ def main(argv=None) -> int:
         row["n_valid_years"] = len(years)
         row["peak_rho"] = float(stats.spearmanr(ann.obs_max, ann.q_max)[0])
         for rp in RPS:
-            to, tq = ann.obs_max.quantile(1 - 1 / rp), ann.q_max.quantile(1 - 1 / rp)
+            to = empirical_quantile_threshold(ann.obs_max, rp)
+            tq = empirical_quantile_threshold(ann.q_max, rp)
             oe, qe = ann.obs_max >= to, ann.q_max >= tq
             tp, fp, fn = int((oe & qe).sum()), int((~oe & qe).sum()), int((oe & ~qe).sum())
             row[f"obs_years_{rp}yr"] = ",".join(str(y) for y in ann.index[oe])
@@ -148,8 +157,19 @@ def main(argv=None) -> int:
             flush=True,
         )
     df = pd.DataFrame(rows)
-    Path("outputs").mkdir(exist_ok=True)
-    df.to_csv(f"outputs/rescore_nga_{a.release}.csv", index=False)
+    provenance.write_table(
+        df,
+        f"rescore/nga_{a.release}.csv",
+        script=__file__,
+        inputs={
+            "grrr": BASES[a.release],
+            "stations": "results/stations/stations.csv",
+            "grdc": f"projects/{GRDC_BLOB}",
+            "years": f"{COMMON_YEARS[0]}-{COMMON_YEARS[-1]}",
+            "wet_months": WET,
+            "min_valid_years": MIN_YEARS,
+        },
+    )
     return 0
 
 

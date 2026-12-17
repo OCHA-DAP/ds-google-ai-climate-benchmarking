@@ -1,0 +1,30 @@
+name: Reference drift
+
+# Have the documents and repositories behind reference/ moved on since the facts were read?
+#
+# The site build checks every fact against its source at a pinned commit, so an edit to a
+# knowledge-base page or a spoke repository never breaks it. This workflow asks the other
+# question: it re-reads every source at the head of its branch and fails, listing the facts,
+# when a quoted passage is no longer there. A failure here is not a broken build. It says
+# which facts to read again; after that, `uv run scripts/check_reference.py --latest
+# --update-pins` moves the pins.
+
+on:
+  schedule:
+    - cron: "17 6 1 * *" # the first of each month
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  latest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --only-group site --frozen
+      - name: Every quoted passage is still in its source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: uv run --only-group site --frozen python scripts/check_reference.py --latest

@@ -2,7 +2,7 @@
 
 > Exported on 4 Nov 2026 (rev 17) from the team's Claude Doc,
 > <https://claude.ai/artifact/9bZjp1k49Yfz51H3d5zrbV>, where comments and edits continue.
-> This copy is for the record. The embedded timeline chart does not export; it is in the doc.
+> This copy is for the record: a snapshot, not regenerated. The benchmark's current results are on the site built from this repository. The embedded timeline chart does not export; it is in the doc.
 > Written before Google's November 2026 release was known: the GRRR archive table and the
 > ERA5 paragraph below describe the previous bucket. See `grrr-2026-11.md` for the update.
 

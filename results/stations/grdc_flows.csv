@@ -1,0 +1,18 @@
+comparison,station,grdc_id,river,n_days,start,end,mean_m3s
+own record,Makurdi,1835020,Benue River,6939,1990-01-01,2023-10-29,3653.517578
+own record,Umaisha,1835025,Benue River,3752,1990-01-01,2024-12-31,2725.756348
+own record,Lokoja,1834101,River Niger,17917,1970-01-01,2024-12-31,5710.457031
+own record,Kende,1834010,Sokoto,6393,1990-04-02,2024-12-31,119.57029
+own record,Yidere Bode,1834110,River Niger,13642,1984-01-01,2024-12-31,1174.998169
+own record,Wuroboki,1835010,Benue River,4075,1991-03-08,2024-12-10,1137.84375
+own record,Ibi,1835900,Benue River,5892,1970-01-01,2002-10-30,1954.565552
+own record,Baro,1834015,River Niger,3751,1990-01-01,2023-02-09,2334.667236
+own record,Onitsha,1834020,River Niger,3128,1990-04-17,2017-12-03,5735.143066
+"Lokoja, Baro, Umaisha",Lokoja,1834101,River Niger,1095,1990-01-01,2023-02-09,6458.402832
+"Lokoja, Baro, Umaisha",Baro,1834015,River Niger,1095,1990-01-01,2023-02-09,2073.934814
+"Lokoja, Baro, Umaisha",Umaisha,1835025,Benue River,1095,1990-01-01,2023-02-09,2582.916504
+"Lokoja, Baro, Makurdi",Lokoja,1834101,River Niger,2172,1990-01-01,2022-06-30,7169.899414
+"Lokoja, Baro, Makurdi",Baro,1834015,River Niger,2172,1990-01-01,2022-06-30,2486.58667
+"Lokoja, Baro, Makurdi",Makurdi,1835020,Benue River,2172,1990-01-01,2022-06-30,3986.476074
+"Lokoja, Onitsha",Lokoja,1834101,River Niger,2796,1990-04-19,2017-12-03,6241.88623
+"Lokoja, Onitsha",Onitsha,1834020,River Niger,2796,1990-04-19,2017-12-03,5714.869629

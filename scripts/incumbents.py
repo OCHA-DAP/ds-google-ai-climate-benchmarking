@@ -1,9 +1,12 @@
-"""The model each framework actually ran on (the incumbent), as daily reanalysis series.
+"""The model each framework's design was scored on (the incumbent), as daily reanalysis series.
 
-The benchmark's headline comparison is incumbent vs GRRR November 2026. GRRR 2023 (the Flood
-Hub bucket) is the incumbent for Nigeria 2026 and one leg of the Somalia proposal; every other
-flood framework in the portfolio ran on GloFAS, and Niger on the ABN gauge alone. Sources, all
-read from the team's own copies (frameworks/ pages in the KB give the trigger detail):
+The benchmark's headline comparison is incumbent against GRRR November 2026. GRRR 2023 (the
+earlier Flood Hub model) is the incumbent for Nigeria 2026 and for the Gu windows of the
+Somalia mechanism; Somalia's Deyr windows and every other model-based flood framework in the
+portfolio ran on GloFAS, and Niger on the ABN gauge alone. Which model a framework ran on is
+a fact about the framework: it is recorded with its source in reference/frameworks.toml
+(`runs_on`), and the labels below are only the short names tables and figures print. Sources
+of the series, all read from the team's own copies:
 
 - Bangladesh 2025: GloFAS v4 reanalysis at Bahadurabad, the spoke's station-extracted per-year
   files on the shared drive (`public/processed/bgd/glofas/bgd_cems-glofas-historical_v4_<year>_*
@@ -18,10 +21,14 @@ read from the team's own copies (frameworks/ pages in the KB give the trigger de
 
 Every loader raises when the file, variable or station is missing; none returns a partial series.
 
-Years after the spoke copy's end come from `outputs/glofas_recent.parquet`, written by
-`scripts/fetch_glofas_recent.py` from the Copernicus Early Warning Data Store at the same cells.
-When that file exists, each loader appends its rows and raises if a gap would be left between
-the spoke record and the fetched years; when it does not, the series ends where the spoke's does.
+Years after the spoke copy's end come from the extension `scripts/fetch_glofas_recent.py`
+fetched from the Copernicus Early Warning Data Store at the same cells, kept on the project
+blob (`processed/glofas_recent/glofas_recent.parquet`) and read through cache/. Each loader
+appends its rows and raises if a gap would be left between the spoke record and the fetched
+years, or if the fetched years do not hold one value a day (the days the store did not
+serve, `STORE_GAPS`, apart). The extension is required: a loader that cannot read it raises, because
+a series that silently ended at the spoke copy would blank the last years of the ledger
+without a trace.
 """
 
 from __future__ import annotations
@@ -33,38 +40,18 @@ from pathlib import Path
 import ocha_stratus as stratus
 import pandas as pd
 import xarray as xr
+from paths import PROJECT_PREFIX
+
+import cache
 
 # framework -> label used in tables and figures for the incumbent column
 INCUMBENT = {
     "Nigeria 2026": "GRRR 2023",
-    "Somalia": "GloFAS v5",
+    "Somalia": "GRRR 2023 in Gu, GloFAS v5 in Deyr",
     "Nepal 2025 (Chatara)": "GloFAS v4",
     "Chad 2025": "GloFAS v4",
     "Bangladesh 2025 (Bahadurabad)": "GloFAS v4",
     "Niger 2025": "ABN gauge",
-}
-
-# what the framework's own trigger ran on, for the year-by-year panels
-TRIGGER_SOURCE = {
-    "Nigeria 2026": "Trigger: GRRR 2023 bucket, 10 Benue gauges, 6 of 10 over 4-yr levels; GloFAS readiness. Backtest years: framework doc.",
-    "Somalia": "Proposed trigger: GloFAS v5 + GRRR 2023 + GEOGloWS vote at SWALIM gauges. Backtest years: spoke analysis.",
-    "Nepal 2025 (Chatara)": "Trigger: GloFAS 7-day readiness at Chatara, RP5 at 50%; DHM bulletin action. No backtest years published; DHM record to 2019.",
-    "Chad 2025": "Trigger: GloFAS v4 ensemble mean at N'Djamena, 4,542 m³/s (~RP4). Backtest years: framework doc annex.",
-    "Bangladesh 2025 (Bahadurabad)": "Trigger: GloFAS v3.1-calibrated, run on v4, with FFWC danger level + 0.85 m for 3 days (the gauge column's rule). No backtest years published.",
-    "Niger 2025": "Trigger: ABN gauge at Niamey, 604 cm, no model. Backtest years: framework doc.",
-}
-
-
-# which ledger columns share a source with the framework's trigger, and whether impact data went
-# into the design (from the framework review: "Impact in the decision?"); the statistics drop the
-# anticipatory-allocation years for every column, this line says what circularity remains
-TAINT = {
-    "Nigeria 2026": "Backtest, ran-on and GRRR 2023 are one model. Gauges chosen on FloodScan, not EM-DAT or CERF, so both impact rows are independent of the design.",
-    "Somalia": "Backtest is the joint vote; GloFAS v5 and GRRR 2023 are two of its legs. The proposal's year table showed EM-DAT and CERF beside the trigger, so they informed the design.",
-    "Nepal 2025 (Chatara)": "No backtest. Thresholds set on GloFAS return periods; impact years were shown in the document, not used to set them.",
-    "Chad 2025": "Backtest and ran-on are one model. The document showed CERF years beside the trigger; the threshold was set on the GloFAS return period.",
-    "Bangladesh 2025 (Bahadurabad)": "No backtest. The 2020 design used impact years as input; thresholds on GloFAS and the FFWC danger level.",
-    "Niger 2025": "Backtest, ran-on and gauge are one list. Threshold set on the gauge's return period with CERF years as context.",
 }
 
 
@@ -72,17 +59,44 @@ def _root() -> Path:
     return Path(os.environ["AA_DATA_DIR"])
 
 
-RECENT = Path("outputs/glofas_recent.parquet")
+RECENT_BLOB = f"{PROJECT_PREFIX}/processed/glofas_recent/glofas_recent.parquet"
+
+# Days the store did not serve when the years were fetched (November 2026), in each series'
+# own day stamp. The GloFAS v4 consolidated files hold no value for the 24 hours of
+# 31 December 2024: the 2024 file ends one stamp early and the 2025 file starts on the next
+# one (the team mirror of the same product lacks it too, impact_eval/pull.py). Bangladesh
+# keeps the end-of-window stamp, so there the day is 1 January 2025. Chad's fetched years
+# start after it, and its spoke copy has the day; v5 (Somalia) has it. These are the only
+# days a fetched series may lack: any other hole raises.
+STORE_GAPS = {
+    "Nepal 2025 (Chatara)": ("2024-12-31",),
+    "Bangladesh 2025 (Bahadurabad)": ("2025-01-01",),
+}
+
+
+def daily_problem(days: pd.DatetimeIndex, framework: str) -> str | None:
+    """What stops a sorted run of days from holding each day once, or None when nothing does.
+    A day the store did not serve for the framework (STORE_GAPS) is not a problem."""
+    days = days.normalize()
+    if days.has_duplicates:
+        again = days[days.duplicated()]
+        return f"{len(again)} day(s) repeated, first {again[0].date()}"
+    lacking = pd.date_range(days[0], days[-1], freq="D").difference(days)
+    lacking = lacking.difference(pd.DatetimeIndex(STORE_GAPS.get(framework, ())))
+    if len(lacking):
+        return (
+            f"{len(lacking)} day(s) missing between {days[0].date()} and {days[-1].date()}, "
+            f"first {lacking[0].date()}"
+        )
+    return None
 
 
 def _extend(s: pd.Series, framework: str, station: str) -> pd.Series:
-    """Append the EWDS-fetched years for this station, if any, to the spoke series."""
-    if not RECENT.exists():
-        return s
-    r = pd.read_parquet(RECENT)
+    """Append the EWDS-fetched years for this station to the spoke series."""
+    r = pd.read_parquet(cache.blob(RECENT_BLOB))
     r = r[(r.framework == framework) & (r.station == station)]
     if r.empty:
-        return s
+        raise KeyError(f"the EWDS extension has no rows for {framework} / {station}")
     r = r.set_index(pd.to_datetime(r["date"]).dt.normalize())["q"].sort_index()
     r = r[r.index > s.index.max()]
     if r.empty:
@@ -91,6 +105,12 @@ def _extend(s: pd.Series, framework: str, station: str) -> pd.Series:
         raise ValueError(
             f"{framework}/{station}: spoke record ends {s.index.max().date()}, fetched years start "
             f"{r.index.min().date()}; fetch the missing years first"
+        )
+    problem = daily_problem(r.index, framework)
+    if problem:
+        raise ValueError(
+            f"{framework}/{station}: the fetched years do not hold one value a day ({problem}); "
+            "run fetch_glofas_recent.py for the missing years"
         )
     return pd.concat([s, r]).rename("q")
 

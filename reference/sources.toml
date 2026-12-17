@@ -1,0 +1,40 @@
+# The commits the facts in this folder were read at.
+#
+# `scripts/check_reference.py` verifies every quote against these commits, so the check gives
+# the same answer whenever and wherever it runs: an edit to a knowledge-base page cannot break
+# this repository's build. What it cannot tell you is that a source has moved on since.
+# `scripts/check_reference.py --latest` does that: it re-reads every source at the head of its
+# branch and lists the quotes that are gone. A quote that has gone means the fact it supports
+# needs another look. Advance a pin only after that look (`--latest --update-pins` rewrites this
+# file when every quote is still there at the heads).
+#
+# `commit` is the commit on the repository's default branch; `refs` pins another branch that a
+# source names with `ref`.
+
+read_on = 2026-12-03
+
+[kb]
+repo = "OCHA-DAP/ds-knowledge-base"
+commit = "994b0027f03161c25ad13f82326c79f69f2faae7"
+
+# The Nigeria replay page is on a feature branch, not on main. It is the one pin that is not on
+# a default branch: if that branch is squashed and deleted, its commit can become unreachable and
+# the facts quoted from it (nga-2026.on_new_model_*) need a new source.
+[repos."OCHA-DAP/ds-aa-nga-flooding"]
+commit = "ab96930544c85b3a6a2c5c202c6105f9326c9c86"
+refs = {"feat/niger-benue-multistate-monitoring" = "49462028bccc83e60acfd83b18f9c7385d796c40"}
+
+[repos."OCHA-DAP/ds-aa-som-floods"]
+commit = "7f331e6df4638d563332eff4b544f6b15a2e30f4"
+
+[repos."OCHA-DAP/ds-aa-npl-flooding"]
+commit = "cff4aee922e23a8f8be648b951efa63cfae5c376"
+
+[repos."OCHA-DAP/pa-aa-tcd-flooding"]
+commit = "1dea818c3db28be91c19293a91e4cb27a2e2e25e"
+
+[repos."OCHA-DAP/pa-aa-ner-flooding"]
+commit = "99997276d18f0f596a81ea39732e3728c5fa8252"
+
+[repos."OCHA-DAP/pa-aa-yem-flooding"]
+commit = "ba96098f017fe816bd7ed6fe826caa8b3222bfdc"

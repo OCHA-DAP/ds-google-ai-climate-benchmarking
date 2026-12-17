@@ -5,6 +5,9 @@ __pycache__/
 .DS_Store
 .claude/settings.local.json
 
-# written by the scripts; regenerate, do not commit
+# large intermediates and refillable copies of remote inputs; regenerate, do not commit
+# (the small tables the site is built from are in results/, which IS committed)
 outputs/
 cache/
+# the built site
+_site/

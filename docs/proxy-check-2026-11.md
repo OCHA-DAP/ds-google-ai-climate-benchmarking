@@ -1,5 +1,7 @@
 # Is the reanalysis a proxy for the reforecast? November 2026 release, 4 Nov 2026
 
+> **Snapshot of 4 November 2026.** The numbers below were typed from that run and are not regenerated; some stations have since moved to audited basins (decision 0006). The current table is on the site, built from `results/proxy/` (page `/benchmark/`, section 4).
+
 Step 1 of the replication plan. The same check the Somalia mechanism (forecast-vs-own-reanalysis skill) and the Nigeria Niger-Benue multistate script ran on the 2023 bucket, re-run on `distributed_model_2026_11` at every trigger station of the flood frameworks. Script: `scripts/proxy_check.py`; stations and mapping: `scripts/stations.py`, `scripts/map_stations.py`; raw results `outputs/proxy_check.csv` (one row per station and lead).
 
 ## Method

@@ -1,0 +1,7 @@
+framework,ref_key,baseline_start,baseline_end,rp,fired_n,backtest_start,backtest_end,grrr_2023_n,grrr_2023_years,incumbent_label,incumbent_n,incumbent_years,grrr_2026_n,observed_n,observed_years,observed_label,baseline_years
+Nigeria 2026,nga-2026,1998,2023,4.0,6.0,1998.0,2023.0,6,26,GRRR 2023,6,26,6,6,26,GRDC Yidere Bode,26
+Somalia,som,2002,2023,5.0,8.0,1999.0,2023.0,9,22,"GRRR 2023 in Gu, GloFAS v5 in Deyr",8,22,7,10,22,SWALIM gauges,22
+Nepal 2025 (Chatara),npl-2025,1998,2019,5.0,,,,4,22,GloFAS v4,4,22,4,4,22,DHM Chatara,22
+Chad 2025,tcd-2025,2003,2022,4.0,5.0,2003.0,2023.0,5,20,GloFAS v4,5,20,5,4,18,DRE N'Djamena,20
+Bangladesh 2025 (Bahadurabad),bgd-2025,1998,2023,5.0,,,,5,26,GloFAS v4,5,26,5,5,23,FFWC Bahadurabad,26
+Niger 2025,ner-2025,1998,2023,5.0,8.0,1979.0,2024.0,5,26,ABN gauge,8,26,5,8,26,ABN Niamey,26
