@@ -38,5 +38,7 @@ Benchmark of Google's AI flood forecasts against the models in the OCHA/CERF AA 
   see the forecast. Keep the distinction in every table and chart.
 - **Publishing is the owner's call.** The repository is public. Do not push, open a pull
   request, or turn the Pages site on without being asked.
+- **Colleagues comment on a review copy of the site in Claude artifacts** (`docs/review-copy.md`,
+  decision 0015). Never edit it; replace it whole from a deploy, at the slug recorded there.
 - Python: `uv` + `ruff` per `ds-knowledge-base/infrastructure/python-tooling.md`.
   `uv run ruff format . && uv run ruff check .` before committing.
